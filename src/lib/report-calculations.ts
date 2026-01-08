@@ -113,12 +113,20 @@ export function calculateInventoryReport(
     let totalSalesMT = 0
     let totalSalesAmount = 0
 
+    const purchaseBatches: { date: Date; quantityMT: number; rate: number; amount: number }[] = []
+
     purchaseInvoices.forEach(invoice => {
       if (invoice.items && Array.isArray(invoice.items)) {
         invoice.items.forEach(invItem => {
           if (invItem.itemId === item.id) {
             totalPurchaseMT += invItem.quantityMT
             totalPurchaseAmount += invItem.amount
+            purchaseBatches.push({
+              date: new Date(invoice.invoiceDate),
+              quantityMT: invItem.quantityMT,
+              rate: invItem.rate,
+              amount: invItem.amount
+            })
           }
         })
       }
@@ -138,7 +146,39 @@ export function calculateInventoryReport(
     const balanceMT = totalPurchaseMT - totalSalesMT
     const avgPurchaseRate = totalPurchaseMT > 0 ? totalPurchaseAmount / totalPurchaseMT : 0
     const avgSalesRate = totalSalesMT > 0 ? totalSalesAmount / totalSalesMT : 0
-    const currentStockValue = balanceMT * avgPurchaseRate
+    
+    let currentStockValue = 0
+    
+    if (balanceMT > 0 && purchaseBatches.length > 0) {
+      purchaseBatches.sort((a, b) => a.date.getTime() - b.date.getTime())
+      
+      let remainingSalesMT = totalSalesMT
+      const remainingBatches: { quantityMT: number; rate: number }[] = []
+      
+      for (const batch of purchaseBatches) {
+        if (remainingSalesMT >= batch.quantityMT) {
+          remainingSalesMT -= batch.quantityMT
+        } else if (remainingSalesMT > 0) {
+          const remainingQty = batch.quantityMT - remainingSalesMT
+          remainingBatches.push({
+            quantityMT: remainingQty,
+            rate: batch.rate
+          })
+          remainingSalesMT = 0
+        } else {
+          remainingBatches.push({
+            quantityMT: batch.quantityMT,
+            rate: batch.rate
+          })
+        }
+      }
+      
+      currentStockValue = remainingBatches.reduce((sum, batch) => {
+        return sum + (batch.quantityMT * batch.rate)
+      }, 0)
+    } else if (balanceMT < 0) {
+      currentStockValue = 0
+    }
 
     inventory.push({
       itemId: item.id,
