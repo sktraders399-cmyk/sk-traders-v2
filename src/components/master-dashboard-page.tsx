@@ -38,8 +38,10 @@ import {
   ChartLine,
   Target,
   Wallet,
-  ArrowRight
+  ArrowRight,
+  Trash
 } from '@phosphor-icons/react'
+import { toast } from 'sonner'
 
 interface MasterDashboardPageProps {
   suppliers: Supplier[]
@@ -187,8 +189,98 @@ export default function MasterDashboardPage({
     cdAtRiskData
   ])
 
+  const dataCheck = useMemo(() => ({
+    suppliers: suppliers.length,
+    customers: customers.length,
+    items: items.length,
+    purchaseInvoices: purchaseInvoices.length,
+    salesInvoices: salesInvoices.length,
+    payments: payments.length,
+    customerPayments: customerPayments.length,
+    expenseEntries: expenseEntries.length,
+    receivedDiscounts: receivedDiscounts.length,
+    fixedSchemes: fixedSchemes.length
+  }), [suppliers, customers, items, purchaseInvoices, salesInvoices, payments, customerPayments, expenseEntries, receivedDiscounts, fixedSchemes])
+
+  const hasAnyData = Object.values(dataCheck).some(count => count > 0)
+
   return (
     <div className="space-y-6">
+      {hasAnyData && (
+        <Card className="border-accent bg-accent/5">
+          <CardHeader className="pb-3 flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="text-sm font-medium">Data Source Status</CardTitle>
+              <p className="text-xs text-muted-foreground mt-1">All reports calculate LIVE from these source entries only</p>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-5 gap-3 text-xs">
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground">Suppliers</span>
+                <span className={`font-mono font-semibold ${dataCheck.suppliers > 0 ? 'text-primary' : 'text-muted-foreground'}`}>
+                  {dataCheck.suppliers}
+                </span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground">Customers</span>
+                <span className={`font-mono font-semibold ${dataCheck.customers > 0 ? 'text-primary' : 'text-muted-foreground'}`}>
+                  {dataCheck.customers}
+                </span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground">Items</span>
+                <span className={`font-mono font-semibold ${dataCheck.items > 0 ? 'text-primary' : 'text-muted-foreground'}`}>
+                  {dataCheck.items}
+                </span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground">Purchases</span>
+                <span className={`font-mono font-semibold ${dataCheck.purchaseInvoices > 0 ? 'text-primary' : 'text-muted-foreground'}`}>
+                  {dataCheck.purchaseInvoices}
+                </span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground">Sales</span>
+                <span className={`font-mono font-semibold ${dataCheck.salesInvoices > 0 ? 'text-primary' : 'text-muted-foreground'}`}>
+                  {dataCheck.salesInvoices}
+                </span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground">Payments</span>
+                <span className={`font-mono font-semibold ${dataCheck.payments > 0 ? 'text-primary' : 'text-muted-foreground'}`}>
+                  {dataCheck.payments}
+                </span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground">Cust. Payments</span>
+                <span className={`font-mono font-semibold ${dataCheck.customerPayments > 0 ? 'text-primary' : 'text-muted-foreground'}`}>
+                  {dataCheck.customerPayments}
+                </span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground">Expenses</span>
+                <span className={`font-mono font-semibold ${dataCheck.expenseEntries > 0 ? 'text-primary' : 'text-muted-foreground'}`}>
+                  {dataCheck.expenseEntries}
+                </span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground">Received Disc.</span>
+                <span className={`font-mono font-semibold ${dataCheck.receivedDiscounts > 0 ? 'text-primary' : 'text-muted-foreground'}`}>
+                  {dataCheck.receivedDiscounts}
+                </span>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground">Fixed Schemes</span>
+                <span className={`font-mono font-semibold ${dataCheck.fixedSchemes > 0 ? 'text-primary' : 'text-muted-foreground'}`}>
+                  {dataCheck.fixedSchemes}
+                </span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+      
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">Business Dashboard</h2>
@@ -200,7 +292,21 @@ export default function MasterDashboardPage({
           {currentFY}
         </Badge>
       </div>
+      
+      {!hasAnyData && (
+        <Card className="border-dashed">
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <div className="text-center space-y-2">
+              <p className="text-lg font-medium text-muted-foreground">No Data Available</p>
+              <p className="text-sm text-muted-foreground max-w-md">
+                All source entries have been cleared. Add suppliers, items, invoices, and payments to see reports and analytics.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
+      {hasAnyData && (
       <div className="space-y-6">
         <div>
           <h3 className="text-lg font-semibold mb-3">Financial Performance</h3>
@@ -553,6 +659,7 @@ export default function MasterDashboardPage({
           </div>
         </div>
       </div>
+      )}
     </div>
   )
 }
