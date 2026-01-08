@@ -45,7 +45,7 @@ export default function AnnualDiscountPage({
     [fyInvoices, suppliers]
   )
 
-  const annualAllocations = useMemo(() => 
+  const { allocations: annualAllocations, receivedStatus } = useMemo(() => 
     calculateAnnualDiscountAllocations(fyReceivedAnnual, expectedAnnual),
     [fyReceivedAnnual, expectedAnnual]
   )
@@ -72,8 +72,17 @@ export default function AnnualDiscountPage({
 
   const totalExpected = filteredExpected.reduce((sum, exp) => sum + exp.expectedAmount, 0)
   const totalReceived = filteredReceived.reduce((sum, rd) => sum + rd.amount, 0)
-  const totalAllocated = filteredReceived.filter(rd => rd.status === 'Allocated').reduce((sum, rd) => sum + rd.amount, 0)
-  const totalAdvance = filteredReceived.filter(rd => rd.status === 'Advance').reduce((sum, rd) => sum + rd.amount, 0)
+  
+  const totalAllocated = filteredReceived.reduce((sum, rd) => {
+    const status = receivedStatus.get(rd.id)
+    return sum + (status?.allocated || 0)
+  }, 0)
+  
+  const totalAdvance = filteredReceived.reduce((sum, rd) => {
+    const status = receivedStatus.get(rd.id)
+    return sum + (status?.advance || 0)
+  }, 0)
+  
   const totalPending = filteredPending.reduce((sum, pd) => sum + pd.pendingAmount, 0)
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -93,15 +102,16 @@ export default function AnnualDiscountPage({
 
     setReceivedDiscounts((prev) => {
       const updated = [...prev, newReceived]
-      const newAllocations = calculateAnnualDiscountAllocations(
+      const { receivedStatus: newStatus } = calculateAnnualDiscountAllocations(
         updated.filter(rd => rd.type === 'annual'),
         expectedAnnual
       )
       
       return updated.map(rd => {
         if (rd.id !== newReceived.id) return rd
-        const hasAllocation = newAllocations.some(a => a.receivedDiscountId === rd.id)
-        return { ...rd, status: hasAllocation ? 'Allocated' : 'Advance' }
+        const status = newStatus.get(rd.id)
+        if (!status) return { ...rd, status: 'Advance' }
+        return { ...rd, status: status.advance > 0 ? 'Advance' : 'Allocated' }
       })
     })
 
@@ -112,15 +122,16 @@ export default function AnnualDiscountPage({
     if (confirm('Are you sure you want to delete this received annual discount? This will recalculate all pending amounts.')) {
       setReceivedDiscounts((prev) => {
         const filtered = prev.filter(rd => rd.id !== id)
-        const newAllocations = calculateAnnualDiscountAllocations(
+        const { receivedStatus: newStatus } = calculateAnnualDiscountAllocations(
           filtered.filter(rd => rd.type === 'annual'),
           expectedAnnual
         )
         
         return filtered.map(rd => {
           if (rd.type !== 'annual') return rd
-          const hasAllocation = newAllocations.some(a => a.receivedDiscountId === rd.id)
-          return { ...rd, status: hasAllocation ? 'Allocated' : 'Advance' }
+          const status = newStatus.get(rd.id)
+          if (!status) return { ...rd, status: 'Advance' }
+          return { ...rd, status: status.advance > 0 ? 'Advance' : 'Allocated' }
         })
       })
     }
@@ -385,7 +396,9 @@ export default function AnnualDiscountPage({
                         <TableHead>Supplier</TableHead>
                         <TableHead>Discount Received Date</TableHead>
                         <TableHead>Notes</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
+                        <TableHead className="text-right">Total Amount</TableHead>
+                        <TableHead className="text-right">Allocated</TableHead>
+                        <TableHead className="text-right">Advance</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead className="w-[80px]"></TableHead>
                       </TableRow>
@@ -395,18 +408,23 @@ export default function AnnualDiscountPage({
                         .sort((a, b) => new Date(b.discountReceivedDate).getTime() - new Date(a.discountReceivedDate).getTime())
                         .map(rd => {
                           const supplier = supplierMap.get(rd.supplierId)
+                          const status = receivedStatus.get(rd.id)
+                          const allocatedAmt = status?.allocated || 0
+                          const advanceAmt = status?.advance || 0
                           
                           return (
                             <TableRow key={rd.id}>
                               <TableCell>{supplier?.name || 'Unknown'}</TableCell>
                               <TableCell>{new Date(rd.discountReceivedDate).toLocaleDateString('en-IN')}</TableCell>
                               <TableCell className="max-w-xs truncate text-muted-foreground text-sm">{rd.notes || '-'}</TableCell>
-                              <TableCell className="text-right font-mono">{formatCurrency(rd.amount)}</TableCell>
+                              <TableCell className="text-right font-mono font-semibold">{formatCurrency(rd.amount)}</TableCell>
+                              <TableCell className="text-right font-mono text-success">{formatCurrency(allocatedAmt)}</TableCell>
+                              <TableCell className="text-right font-mono text-accent">{formatCurrency(advanceAmt)}</TableCell>
                               <TableCell>
-                                {rd.status === 'Allocated' ? (
-                                  <Badge className="bg-success text-success-foreground">Allocated</Badge>
-                                ) : (
+                                {advanceAmt > 0 ? (
                                   <Badge className="bg-accent text-accent-foreground">Advance</Badge>
+                                ) : (
+                                  <Badge className="bg-success text-success-foreground">Allocated</Badge>
                                 )}
                               </TableCell>
                               <TableCell>

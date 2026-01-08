@@ -260,8 +260,9 @@ export function calculateExpectedDiscounts(
 export function calculateDiscountAllocations(
   receivedDiscounts: ReceivedDiscount[],
   expectedDiscounts: ExpectedDiscount[]
-): DiscountAllocation[] {
+): { allocations: DiscountAllocation[]; receivedStatus: Map<string, { allocated: number; advance: number }> } {
   const allocations: DiscountAllocation[] = []
+  const receivedStatus = new Map<string, { allocated: number; advance: number }>()
   
   const sortedReceived = [...receivedDiscounts]
     .filter(rd => rd.type === 'wallet')
@@ -279,6 +280,7 @@ export function calculateDiscountAllocations(
   
   for (const received of sortedReceived) {
     let remainingReceived = received.amount
+    let allocatedAmount = 0
     
     for (const expected of sortedExpected) {
       if (expected.supplierId !== received.supplierId) continue
@@ -297,12 +299,18 @@ export function calculateDiscountAllocations(
       
       expectedBalances.set(expected.id, expectedBalance - allocationAmount)
       remainingReceived -= allocationAmount
+      allocatedAmount += allocationAmount
       
       if (remainingReceived <= 0) break
     }
+    
+    receivedStatus.set(received.id, {
+      allocated: allocatedAmount,
+      advance: remainingReceived
+    })
   }
   
-  return allocations
+  return { allocations, receivedStatus }
 }
 
 export function calculatePendingDiscounts(
@@ -374,8 +382,9 @@ export function calculateExpectedAnnualDiscounts(
 export function calculateAnnualDiscountAllocations(
   receivedDiscounts: ReceivedDiscount[],
   expectedAnnual: ExpectedAnnualDiscount[]
-): DiscountAllocation[] {
+): { allocations: DiscountAllocation[]; receivedStatus: Map<string, { allocated: number; advance: number }> } {
   const allocations: DiscountAllocation[] = []
+  const receivedStatus = new Map<string, { allocated: number; advance: number }>()
   
   const sortedReceived = [...receivedDiscounts]
     .filter(rd => rd.type === 'annual')
@@ -389,6 +398,7 @@ export function calculateAnnualDiscountAllocations(
   
   for (const received of sortedReceived) {
     let remainingReceived = received.amount
+    let allocatedAmount = 0
     
     for (const expected of expectedAnnual) {
       if (expected.supplierId !== received.supplierId) continue
@@ -407,12 +417,18 @@ export function calculateAnnualDiscountAllocations(
       
       expectedBalances.set(expected.id, expectedBalance - allocationAmount)
       remainingReceived -= allocationAmount
+      allocatedAmount += allocationAmount
       
       if (remainingReceived <= 0) break
     }
+    
+    receivedStatus.set(received.id, {
+      allocated: allocatedAmount,
+      advance: remainingReceived
+    })
   }
   
-  return allocations
+  return { allocations, receivedStatus }
 }
 
 export function calculatePendingAnnualDiscounts(
