@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useKV } from '@github/spark/hooks'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,14 +14,29 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { Trash, Database } from '@phosphor-icons/react'
+import { 
+  Database, 
+  SquaresFour,
+  Users,
+  Package,
+  UsersThree,
+  Receipt,
+  CreditCard,
+  Wallet,
+  ChartBar,
+  FileText,
+  ChartPie,
+  Cube,
+  CalendarBlank,
+  Trash
+} from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { getCurrentFY } from '@/lib/calculations'
+import { cn } from '@/lib/utils'
 import {
   Supplier,
   PurchaseInvoice,
   Payment,
-  PaymentAllocation,
   ReceivedDiscount,
   Customer,
   Item,
@@ -52,6 +67,53 @@ import MasterDashboardPage from '@/components/master-dashboard-page'
 import PurchaseInvoiceDetailsPage from '@/components/purchase-invoice-details-page'
 import PaymentDetailsPage from '@/components/payment-details-page'
 
+type NavItem = {
+  id: string
+  label: string
+  icon: React.ComponentType<any>
+}
+
+type NavGroup = {
+  title: string
+  items: NavItem[]
+}
+
+const navGroups: NavGroup[] = [
+  {
+    title: 'Masters',
+    items: [
+      { id: 'suppliers', label: 'Suppliers', icon: Users },
+      { id: 'customers', label: 'Customers', icon: UsersThree },
+      { id: 'items', label: 'Items', icon: Package },
+      { id: 'expense-types', label: 'Expense Types', icon: FileText },
+      { id: 'fixed-schemes', label: 'Fixed Schemes', icon: CalendarBlank },
+    ]
+  },
+  {
+    title: 'Transactions',
+    items: [
+      { id: 'invoices', label: 'Purchase Invoice', icon: Receipt },
+      { id: 'payments', label: 'Supplier Payment', icon: CreditCard },
+      { id: 'sales-invoices', label: 'Sales Invoice', icon: Receipt },
+      { id: 'customer-payments', label: 'Customer Payment', icon: CreditCard },
+      { id: 'expense-entries', label: 'Expense Entries', icon: FileText },
+    ]
+  },
+  {
+    title: 'Reports',
+    items: [
+      { id: 'inventory', label: 'Inventory Report', icon: Cube },
+      { id: 'cd-risk', label: 'CD at Risk', icon: ChartBar },
+      { id: 'wallet', label: 'Discount Wallet', icon: Wallet },
+      { id: 'annual', label: 'Annual Discount', icon: ChartPie },
+      { id: 'ledgers', label: 'Ledgers', icon: FileText },
+      { id: 'item-reports', label: 'Item Reports', icon: Package },
+      { id: 'invoice-details', label: 'Invoice Details', icon: Receipt },
+      { id: 'payment-details', label: 'Payment Details', icon: CreditCard },
+    ]
+  }
+]
+
 function App() {
   const [currentFY] = useState(getCurrentFY())
   
@@ -67,8 +129,7 @@ function App() {
   const [expenseEntries, setExpenseEntriesRaw] = useKV<ExpenseEntry[]>('expense-entries', [])
   const [fixedSchemes, setFixedSchemesRaw] = useKV<FixedScheme[]>('fixed-schemes', [])
   
-  const [activeTab, setActiveTab] = useState('dashboard')
-  const [activeReportTab, setActiveReportTab] = useState('inventory')
+  const [activeView, setActiveView] = useState('dashboard')
 
   const safeSuppliers = suppliers || []
   const safeCustomers = customers || []
@@ -162,374 +223,372 @@ function App() {
   
   const totalDataCount = Object.values(dataCounts).reduce((sum, count) => sum + count, 0)
 
+  const renderContent = () => {
+    switch (activeView) {
+      case 'dashboard':
+        return (
+          <MasterDashboardPage
+            suppliers={safeSuppliers}
+            customers={safeCustomers}
+            items={safeItems}
+            purchaseInvoices={safeInvoices}
+            salesInvoices={safeSalesInvoices}
+            payments={safePayments}
+            customerPayments={safeCustomerPayments}
+            expenseEntries={safeExpenseEntries}
+            expenseTypes={safeExpenseTypes}
+            fixedSchemes={safeFixedSchemes}
+            receivedDiscounts={safeReceivedDiscounts}
+            currentFY={currentFY}
+            onNavigateToReport={(reportName) => setActiveView(reportName)}
+          />
+        )
+      case 'suppliers':
+        return <SuppliersPage suppliers={safeSuppliers} setSuppliers={setSuppliers} />
+      case 'customers':
+        return <CustomersPage customers={safeCustomers} setCustomers={setCustomers} />
+      case 'items':
+        return <ItemsPage items={safeItems} setItems={setItems} />
+      case 'invoices':
+        return (
+          <InvoicesPage
+            invoices={safeInvoices}
+            setInvoices={setInvoices}
+            suppliers={safeSuppliers}
+            items={safeItems}
+            currentFY={currentFY}
+          />
+        )
+      case 'payments':
+        return (
+          <PaymentsPage
+            payments={safePayments}
+            setPayments={setPayments}
+            invoices={safeInvoices}
+            suppliers={safeSuppliers}
+            currentFY={currentFY}
+          />
+        )
+      case 'sales-invoices':
+        return (
+          <SalesInvoicesPage
+            salesInvoices={safeSalesInvoices}
+            setSalesInvoices={setSalesInvoices}
+            customers={safeCustomers}
+            items={safeItems}
+            currentFY={currentFY}
+          />
+        )
+      case 'customer-payments':
+        return (
+          <CustomerPaymentsPage
+            customerPayments={safeCustomerPayments}
+            setCustomerPayments={setCustomerPayments}
+            customers={safeCustomers}
+            currentFY={currentFY}
+          />
+        )
+      case 'fixed-schemes':
+        return (
+          <FixedSchemesPage
+            fixedSchemes={safeFixedSchemes}
+            setFixedSchemes={setFixedSchemes}
+            suppliers={safeSuppliers}
+          />
+        )
+      case 'wallet':
+        return (
+          <DiscountWalletPage
+            suppliers={safeSuppliers}
+            invoices={safeInvoices}
+            payments={safePayments}
+            receivedDiscounts={safeReceivedDiscounts}
+            setReceivedDiscounts={setReceivedDiscounts}
+            fixedSchemes={safeFixedSchemes}
+            currentFY={currentFY}
+          />
+        )
+      case 'annual':
+        return (
+          <AnnualDiscountPage
+            suppliers={safeSuppliers}
+            invoices={safeInvoices}
+            receivedDiscounts={safeReceivedDiscounts}
+            setReceivedDiscounts={setReceivedDiscounts}
+            currentFY={currentFY}
+          />
+        )
+      case 'ledgers':
+        return (
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+            <SupplierLedgerPage
+              suppliers={safeSuppliers}
+              invoices={safeInvoices}
+              payments={safePayments}
+              currentFY={currentFY}
+            />
+            <CustomerLedgerPage
+              customers={safeCustomers}
+              salesInvoices={safeSalesInvoices}
+              customerPayments={safeCustomerPayments}
+              currentFY={currentFY}
+            />
+          </div>
+        )
+      case 'item-reports':
+        return (
+          <ItemReportsPage
+            items={safeItems}
+            purchaseInvoices={safeInvoices}
+            salesInvoices={safeSalesInvoices}
+            suppliers={safeSuppliers}
+            customers={safeCustomers}
+            expenseEntries={safeExpenseEntries}
+            expenseTypes={safeExpenseTypes}
+            currentFY={currentFY}
+          />
+        )
+      case 'expense-types':
+        return (
+          <ExpenseTypesPage
+            expenseTypes={safeExpenseTypes}
+            setExpenseTypes={setExpenseTypes}
+            expenseEntries={safeExpenseEntries}
+          />
+        )
+      case 'expense-entries':
+        return (
+          <ExpenseEntriesPage
+            expenseEntries={safeExpenseEntries}
+            setExpenseEntries={setExpenseEntries}
+            expenseTypes={safeExpenseTypes}
+            suppliers={safeSuppliers}
+            invoices={safeInvoices}
+            currentFY={currentFY}
+          />
+        )
+      case 'inventory':
+        return (
+          <InventoryReportPage
+            items={safeItems}
+            purchaseInvoices={safeInvoices}
+            salesInvoices={safeSalesInvoices}
+            currentFY={currentFY}
+          />
+        )
+      case 'cd-risk':
+        return (
+          <CDAtRiskReportPage
+            purchaseInvoices={safeInvoices}
+            payments={safePayments}
+            suppliers={safeSuppliers}
+            currentFY={currentFY}
+          />
+        )
+      case 'invoice-details':
+        return (
+          <PurchaseInvoiceDetailsPage
+            invoices={safeInvoices}
+            payments={safePayments}
+            suppliers={safeSuppliers}
+            items={safeItems}
+            fixedSchemes={safeFixedSchemes}
+            receivedDiscounts={safeReceivedDiscounts}
+            expenseEntries={safeExpenseEntries}
+            expenseTypes={safeExpenseTypes}
+            currentFY={currentFY}
+          />
+        )
+      case 'payment-details':
+        return (
+          <PaymentDetailsPage
+            payments={safePayments}
+            invoices={safeInvoices}
+            suppliers={safeSuppliers}
+            fixedSchemes={safeFixedSchemes}
+            receivedDiscounts={safeReceivedDiscounts}
+            currentFY={currentFY}
+          />
+        )
+      default:
+        return null
+    }
+  }
+
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card sticky top-0 z-50">
-        <div className="container mx-auto px-8 py-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-semibold text-foreground">
-                Steel Trading ERP
-              </h1>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Source-Driven Financial Management
-              </p>
+    <div className="flex h-screen bg-background overflow-hidden">
+      <aside className="w-64 bg-card border-r border-border flex flex-col">
+        <div className="p-6 border-b border-border">
+          <div className="flex items-center gap-3 mb-1">
+            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
+              <SquaresFour className="h-6 w-6 text-primary-foreground" weight="duotone" />
             </div>
-            <div className="flex items-center gap-3">
-              <Badge variant="outline" className="text-xs px-2.5 py-1 font-mono font-normal">
-                FY {currentFY}
-              </Badge>
-              
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    className="gap-2"
-                    disabled={totalDataCount === 0}
-                  >
-                    <Database className="h-4 w-4" />
-                    <span className="text-xs">Clear All Data</span>
-                    {totalDataCount > 0 && (
-                      <Badge variant="secondary" className="text-xs px-1.5 py-0 h-5">
-                        {totalDataCount}
-                      </Badge>
-                    )}
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle className="flex items-center gap-2">
-                      <Trash className="h-5 w-5 text-destructive" />
-                      Clear All Data
-                    </AlertDialogTitle>
-                    <AlertDialogDescription className="space-y-3">
-                      <p>
-                        This will permanently delete ALL data from the system:
-                      </p>
-                      <div className="grid grid-cols-2 gap-2 text-xs bg-muted p-3 rounded-md">
-                        <div className="flex justify-between">
-                          <span>Suppliers:</span>
-                          <span className="font-mono font-semibold">{dataCounts.suppliers}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Customers:</span>
-                          <span className="font-mono font-semibold">{dataCounts.customers}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Items:</span>
-                          <span className="font-mono font-semibold">{dataCounts.items}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Purchase Invoices:</span>
-                          <span className="font-mono font-semibold">{dataCounts.purchaseInvoices}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Sales Invoices:</span>
-                          <span className="font-mono font-semibold">{dataCounts.salesInvoices}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Payments:</span>
-                          <span className="font-mono font-semibold">{dataCounts.payments}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Cust. Payments:</span>
-                          <span className="font-mono font-semibold">{dataCounts.customerPayments}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Expense Types:</span>
-                          <span className="font-mono font-semibold">{dataCounts.expenseTypes}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Expense Entries:</span>
-                          <span className="font-mono font-semibold">{dataCounts.expenseEntries}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Received Discounts:</span>
-                          <span className="font-mono font-semibold">{dataCounts.receivedDiscounts}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Fixed Schemes:</span>
-                          <span className="font-mono font-semibold">{dataCounts.fixedSchemes}</span>
-                        </div>
-                      </div>
-                      <p className="text-destructive font-semibold">
-                        This action cannot be undone!
-                      </p>
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={handleClearAllData}
-                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                    >
-                      Yes, Clear All Data
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+            <div>
+              <h1 className="text-lg font-semibold text-foreground">Steel ERP</h1>
+              <p className="text-xs text-muted-foreground">Financial Suite</p>
             </div>
           </div>
         </div>
-      </header>
 
-      <main className="container mx-auto px-8 py-6">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-5">
-          <div className="flex flex-col gap-2">
-            <TabsList className="grid grid-cols-2 w-full max-w-xl h-9">
-              <TabsTrigger value="dashboard" className="text-sm">Dashboard</TabsTrigger>
-              <TabsTrigger value="reports" className="text-sm">Reports</TabsTrigger>
-            </TabsList>
-
-            <TabsList className="grid grid-cols-3 w-full max-w-xl h-9">
-              <TabsTrigger value="suppliers" className="text-sm">Suppliers</TabsTrigger>
-              <TabsTrigger value="customers" className="text-sm">Customers</TabsTrigger>
-              <TabsTrigger value="items" className="text-sm">Items</TabsTrigger>
-            </TabsList>
-            
-            <TabsList className="grid grid-cols-5 w-full max-w-4xl h-9">
-              <TabsTrigger value="invoices" className="text-sm">Purchase Invoice</TabsTrigger>
-              <TabsTrigger value="payments" className="text-sm">Supplier Payment</TabsTrigger>
-              <TabsTrigger value="sales-invoices" className="text-sm">Sales Invoice</TabsTrigger>
-              <TabsTrigger value="customer-payments" className="text-sm">Customer Payment</TabsTrigger>
-              <TabsTrigger value="fixed-schemes" className="text-sm">Fixed Schemes</TabsTrigger>
-            </TabsList>
-
-            <TabsList className="grid grid-cols-2 w-full max-w-xl h-9">
-              <TabsTrigger value="invoice-details" className="text-sm">Invoice Details</TabsTrigger>
-              <TabsTrigger value="payment-details" className="text-sm">Payment Details</TabsTrigger>
-            </TabsList>
-            
-            <TabsList className="grid grid-cols-4 w-full max-w-3xl h-9">
-              <TabsTrigger value="wallet" className="text-sm">Discount Wallet</TabsTrigger>
-              <TabsTrigger value="annual" className="text-sm">Annual Discount</TabsTrigger>
-              <TabsTrigger value="ledgers" className="text-sm">Ledgers</TabsTrigger>
-              <TabsTrigger value="item-reports" className="text-sm">Item Reports</TabsTrigger>
-            </TabsList>
-            
-            <TabsList className="grid grid-cols-2 w-full max-w-xl h-9">
-              <TabsTrigger value="expense-types" className="text-sm">Expense Types</TabsTrigger>
-              <TabsTrigger value="expense-entries" className="text-sm">Expense Entries</TabsTrigger>
-            </TabsList>
-          </div>
-
-          <TabsContent value="dashboard" className="space-y-5">
-            <MasterDashboardPage
-              suppliers={safeSuppliers}
-              customers={safeCustomers}
-              items={safeItems}
-              purchaseInvoices={safeInvoices}
-              salesInvoices={safeSalesInvoices}
-              payments={safePayments}
-              customerPayments={safeCustomerPayments}
-              expenseEntries={safeExpenseEntries}
-              expenseTypes={safeExpenseTypes}
-              fixedSchemes={safeFixedSchemes}
-              receivedDiscounts={safeReceivedDiscounts}
-              currentFY={currentFY}
-              onNavigateToReport={(reportName) => {
-                if (reportName === 'inventory' || reportName === 'cd-risk') {
-                  setActiveReportTab(reportName)
-                  setActiveTab('reports')
-                } else {
-                  setActiveTab(reportName)
-                }
-              }}
-            />
-          </TabsContent>
-
-          <TabsContent value="reports" className="space-y-5">
-            <Tabs value={activeReportTab} onValueChange={setActiveReportTab} className="space-y-5">
-              <TabsList className="grid grid-cols-2 w-full max-w-xl h-9">
-                <TabsTrigger value="inventory" className="text-sm">Inventory</TabsTrigger>
-                <TabsTrigger value="cd-risk" className="text-sm">CD at Risk</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="inventory">
-                <InventoryReportPage
-                  items={safeItems}
-                  purchaseInvoices={safeInvoices}
-                  salesInvoices={safeSalesInvoices}
-                  currentFY={currentFY}
-                />
-              </TabsContent>
-
-              <TabsContent value="cd-risk">
-                <CDAtRiskReportPage
-                  purchaseInvoices={safeInvoices}
-                  payments={safePayments}
-                  suppliers={safeSuppliers}
-                  currentFY={currentFY}
-                />
-              </TabsContent>
-            </Tabs>
-          </TabsContent>
-
-          <TabsContent value="suppliers" className="space-y-5">
-            <SuppliersPage 
-              suppliers={safeSuppliers}
-              setSuppliers={setSuppliers}
-            />
-          </TabsContent>
-
-          <TabsContent value="customers" className="space-y-5">
-            <CustomersPage 
-              customers={safeCustomers}
-              setCustomers={setCustomers}
-            />
-          </TabsContent>
-
-          <TabsContent value="items" className="space-y-5">
-            <ItemsPage 
-              items={safeItems}
-              setItems={setItems}
-            />
-          </TabsContent>
-
-          <TabsContent value="invoices" className="space-y-5">
-            <InvoicesPage
-              invoices={safeInvoices}
-              setInvoices={setInvoices}
-              suppliers={safeSuppliers}
-              items={safeItems}
-              currentFY={currentFY}
-            />
-          </TabsContent>
-
-          <TabsContent value="payments" className="space-y-5">
-            <PaymentsPage
-              payments={safePayments}
-              setPayments={setPayments}
-              invoices={safeInvoices}
-              suppliers={safeSuppliers}
-              currentFY={currentFY}
-            />
-          </TabsContent>
-
-          <TabsContent value="sales-invoices" className="space-y-5">
-            <SalesInvoicesPage
-              salesInvoices={safeSalesInvoices}
-              setSalesInvoices={setSalesInvoices}
-              customers={safeCustomers}
-              items={safeItems}
-              currentFY={currentFY}
-            />
-          </TabsContent>
-
-          <TabsContent value="customer-payments" className="space-y-5">
-            <CustomerPaymentsPage
-              customerPayments={safeCustomerPayments}
-              setCustomerPayments={setCustomerPayments}
-              customers={safeCustomers}
-              currentFY={currentFY}
-            />
-          </TabsContent>
-
-          <TabsContent value="fixed-schemes" className="space-y-5">
-            <FixedSchemesPage
-              fixedSchemes={safeFixedSchemes}
-              setFixedSchemes={setFixedSchemes}
-              suppliers={safeSuppliers}
-            />
-          </TabsContent>
-
-          <TabsContent value="wallet" className="space-y-5">
-            <DiscountWalletPage
-              suppliers={safeSuppliers}
-              invoices={safeInvoices}
-              payments={safePayments}
-              receivedDiscounts={safeReceivedDiscounts}
-              setReceivedDiscounts={setReceivedDiscounts}
-              fixedSchemes={safeFixedSchemes}
-              currentFY={currentFY}
-            />
-          </TabsContent>
-
-          <TabsContent value="annual" className="space-y-5">
-            <AnnualDiscountPage
-              suppliers={safeSuppliers}
-              invoices={safeInvoices}
-              receivedDiscounts={safeReceivedDiscounts}
-              setReceivedDiscounts={setReceivedDiscounts}
-              currentFY={currentFY}
-            />
-          </TabsContent>
-
-          <TabsContent value="ledgers" className="space-y-5">
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-              <SupplierLedgerPage
-                suppliers={safeSuppliers}
-                invoices={safeInvoices}
-                payments={safePayments}
-                currentFY={currentFY}
-              />
-              <CustomerLedgerPage
-                customers={safeCustomers}
-                salesInvoices={safeSalesInvoices}
-                customerPayments={safeCustomerPayments}
-                currentFY={currentFY}
-              />
+        <ScrollArea className="flex-1 px-3 py-4">
+          <nav className="space-y-6">
+            <div>
+              <button
+                onClick={() => setActiveView('dashboard')}
+                className={cn(
+                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                  activeView === 'dashboard'
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                )}
+              >
+                <SquaresFour className="h-5 w-5" weight="duotone" />
+                Dashboard
+              </button>
             </div>
-          </TabsContent>
 
-          <TabsContent value="item-reports" className="space-y-5">
-            <ItemReportsPage
-              items={safeItems}
-              purchaseInvoices={safeInvoices}
-              salesInvoices={safeSalesInvoices}
-              suppliers={safeSuppliers}
-              customers={safeCustomers}
-              expenseEntries={safeExpenseEntries}
-              expenseTypes={safeExpenseTypes}
-              currentFY={currentFY}
-            />
-          </TabsContent>
+            {navGroups.map((group) => (
+              <div key={group.title}>
+                <h3 className="px-3 mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  {group.title}
+                </h3>
+                <div className="space-y-1">
+                  {group.items.map((item) => {
+                    const Icon = item.icon
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => setActiveView(item.id)}
+                        className={cn(
+                          "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                          activeView === item.id
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                        )}
+                      >
+                        <Icon className="h-4 w-4" weight="duotone" />
+                        {item.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
+        </ScrollArea>
 
-          <TabsContent value="expense-types" className="space-y-5">
-            <ExpenseTypesPage
-              expenseTypes={safeExpenseTypes}
-              setExpenseTypes={setExpenseTypes}
-              expenseEntries={safeExpenseEntries}
-            />
-          </TabsContent>
+        <div className="p-3 border-t border-border">
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button 
+                variant="outline" 
+                size="sm"
+                className="w-full gap-2 justify-start"
+                disabled={totalDataCount === 0}
+              >
+                <Database className="h-4 w-4" />
+                <span className="text-xs">Clear All Data</span>
+                {totalDataCount > 0 && (
+                  <Badge variant="secondary" className="ml-auto text-xs px-1.5 py-0 h-5">
+                    {totalDataCount}
+                  </Badge>
+                )}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle className="flex items-center gap-2">
+                  <Trash className="h-5 w-5 text-destructive" />
+                  Clear All Data
+                </AlertDialogTitle>
+                <AlertDialogDescription className="space-y-3">
+                  <p>
+                    This will permanently delete ALL data from the system:
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 text-xs bg-muted p-3 rounded-md">
+                    <div className="flex justify-between">
+                      <span>Suppliers:</span>
+                      <span className="font-mono font-semibold">{dataCounts.suppliers}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Customers:</span>
+                      <span className="font-mono font-semibold">{dataCounts.customers}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Items:</span>
+                      <span className="font-mono font-semibold">{dataCounts.items}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Purchase Invoices:</span>
+                      <span className="font-mono font-semibold">{dataCounts.purchaseInvoices}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Sales Invoices:</span>
+                      <span className="font-mono font-semibold">{dataCounts.salesInvoices}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Payments:</span>
+                      <span className="font-mono font-semibold">{dataCounts.payments}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Cust. Payments:</span>
+                      <span className="font-mono font-semibold">{dataCounts.customerPayments}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Expense Types:</span>
+                      <span className="font-mono font-semibold">{dataCounts.expenseTypes}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Expense Entries:</span>
+                      <span className="font-mono font-semibold">{dataCounts.expenseEntries}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Received Discounts:</span>
+                      <span className="font-mono font-semibold">{dataCounts.receivedDiscounts}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Fixed Schemes:</span>
+                      <span className="font-mono font-semibold">{dataCounts.fixedSchemes}</span>
+                    </div>
+                  </div>
+                  <p className="text-destructive font-semibold">
+                    This action cannot be undone!
+                  </p>
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleClearAllData}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
+                  Yes, Clear All Data
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      </aside>
 
-          <TabsContent value="expense-entries" className="space-y-5">
-            <ExpenseEntriesPage
-              expenseEntries={safeExpenseEntries}
-              setExpenseEntries={setExpenseEntries}
-              expenseTypes={safeExpenseTypes}
-              suppliers={safeSuppliers}
-              invoices={safeInvoices}
-              currentFY={currentFY}
-            />
-          </TabsContent>
+      <main className="flex-1 flex flex-col overflow-hidden">
+        <header className="h-16 border-b border-border bg-card px-6 flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-semibold text-foreground">
+              {activeView === 'dashboard' ? 'Dashboard' : 
+               navGroups.flatMap(g => g.items).find(i => i.id === activeView)?.label || 'Dashboard'}
+            </h2>
+            <p className="text-xs text-muted-foreground">Source-Driven Financial Management</p>
+          </div>
+          <Badge variant="outline" className="text-xs px-3 py-1.5 font-mono font-normal">
+            FY {currentFY}
+          </Badge>
+        </header>
 
-          <TabsContent value="invoice-details" className="space-y-5">
-            <PurchaseInvoiceDetailsPage
-              invoices={safeInvoices}
-              payments={safePayments}
-              suppliers={safeSuppliers}
-              items={safeItems}
-              fixedSchemes={safeFixedSchemes}
-              receivedDiscounts={safeReceivedDiscounts}
-              expenseEntries={safeExpenseEntries}
-              expenseTypes={safeExpenseTypes}
-              currentFY={currentFY}
-            />
-          </TabsContent>
-
-          <TabsContent value="payment-details" className="space-y-5">
-            <PaymentDetailsPage
-              payments={safePayments}
-              invoices={safeInvoices}
-              suppliers={safeSuppliers}
-              fixedSchemes={safeFixedSchemes}
-              receivedDiscounts={safeReceivedDiscounts}
-              currentFY={currentFY}
-            />
-          </TabsContent>
-        </Tabs>
+        <div className="flex-1 overflow-auto">
+          <div className="p-6">
+            {renderContent()}
+          </div>
+        </div>
       </main>
     </div>
   )
