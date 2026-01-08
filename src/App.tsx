@@ -267,6 +267,7 @@ function App() {
             <ExpenseTypesPage
               expenseTypes={safeExpenseTypes}
               setExpenseTypes={setExpenseTypes}
+              expenseEntries={safeExpenseEntries}
             />
           </TabsContent>
 

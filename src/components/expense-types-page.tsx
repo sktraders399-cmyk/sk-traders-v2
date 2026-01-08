@@ -6,19 +6,23 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ExpenseType } from '@/lib/types'
-import { Plus, Trash, Receipt, LinkSimple, TrendDown } from '@phosphor-icons/react'
+import { ExpenseType, ExpenseEntry } from '@/lib/types'
+import { Plus, Trash, Receipt, LinkSimple, TrendDown, Warning } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 
 interface ExpenseTypesPageProps {
   expenseTypes: ExpenseType[]
   setExpenseTypes: (updater: (prev: ExpenseType[]) => ExpenseType[]) => void
+  expenseEntries: ExpenseEntry[]
 }
 
-export default function ExpenseTypesPage({ expenseTypes, setExpenseTypes }: ExpenseTypesPageProps) {
+export default function ExpenseTypesPage({ expenseTypes, setExpenseTypes, expenseEntries }: ExpenseTypesPageProps) {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
+  const [deleteAlertOpen, setDeleteAlertOpen] = useState(false)
+  const [expenseTypeToDelete, setExpenseTypeToDelete] = useState<ExpenseType | null>(null)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [linkType, setLinkType] = useState<'invoice' | 'netprofit'>('netprofit')
@@ -45,9 +49,26 @@ export default function ExpenseTypesPage({ expenseTypes, setExpenseTypes }: Expe
     toast.success('Expense type added successfully')
   }
 
+  const getExpenseEntriesCount = (expenseTypeId: string) => {
+    return expenseEntries.filter(entry => entry.expenseTypeId === expenseTypeId).length
+  }
+
+  const handleDeleteClick = (expenseType: ExpenseType) => {
+    const entriesCount = getExpenseEntriesCount(expenseType.id)
+    
+    if (entriesCount > 0) {
+      setExpenseTypeToDelete(expenseType)
+      setDeleteAlertOpen(true)
+    } else {
+      handleDeleteExpenseType(expenseType.id)
+    }
+  }
+
   const handleDeleteExpenseType = (id: string) => {
     setExpenseTypes((prev) => prev.filter(et => et.id !== id))
     toast.success('Expense type deleted')
+    setDeleteAlertOpen(false)
+    setExpenseTypeToDelete(null)
   }
 
   return (
@@ -152,46 +173,91 @@ export default function ExpenseTypesPage({ expenseTypes, setExpenseTypes }: Expe
                     <TableHead>Expense Type</TableHead>
                     <TableHead>Link Type</TableHead>
                     <TableHead>Description</TableHead>
+                    <TableHead className="text-center">Entries</TableHead>
                     <TableHead className="w-[100px]">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {expenseTypes.map((expenseType) => (
-                    <TableRow key={expenseType.id}>
-                      <TableCell className="font-medium">{expenseType.name}</TableCell>
-                      <TableCell>
-                        {expenseType.linkType === 'invoice' ? (
-                          <Badge variant="outline" className="gap-1">
-                            <LinkSimple size={14} />
-                            Linked to Invoice
+                  {expenseTypes.map((expenseType) => {
+                    const entriesCount = getExpenseEntriesCount(expenseType.id)
+                    return (
+                      <TableRow key={expenseType.id}>
+                        <TableCell className="font-medium">{expenseType.name}</TableCell>
+                        <TableCell>
+                          {expenseType.linkType === 'invoice' ? (
+                            <Badge variant="outline" className="gap-1">
+                              <LinkSimple size={14} />
+                              Linked to Invoice
+                            </Badge>
+                          ) : (
+                            <Badge variant="secondary" className="gap-1">
+                              <TrendDown size={14} />
+                              Reduce from Net Profit
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {expenseType.description || '-'}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Badge variant={entriesCount > 0 ? "default" : "outline"}>
+                            {entriesCount}
                           </Badge>
-                        ) : (
-                          <Badge variant="secondary" className="gap-1">
-                            <TrendDown size={14} />
-                            Reduce from Net Profit
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {expenseType.description || '-'}
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDeleteExpenseType(expenseType.id)}
-                        >
-                          <Trash size={16} className="text-destructive" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDeleteClick(expenseType)}
+                          >
+                            <Trash size={16} className="text-destructive" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
                 </TableBody>
               </Table>
             </div>
           )}
         </CardContent>
       </Card>
+
+      <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <div className="flex items-center gap-3 mb-2">
+              <div className="flex items-center justify-center w-12 h-12 rounded-full bg-destructive/10">
+                <Warning className="text-destructive" weight="duotone" size={24} />
+              </div>
+              <AlertDialogTitle>Cannot Delete Expense Type</AlertDialogTitle>
+            </div>
+            <AlertDialogDescription className="space-y-3">
+              <p>
+                The expense type <strong>"{expenseTypeToDelete?.name}"</strong> cannot be deleted because it has{' '}
+                <strong>{expenseTypeToDelete ? getExpenseEntriesCount(expenseTypeToDelete.id) : 0} expense entries</strong>{' '}
+                associated with it.
+              </p>
+              <p className="text-foreground font-medium">
+                To delete this expense type:
+              </p>
+              <ol className="list-decimal list-inside space-y-1 text-sm">
+                <li>Go to the Expense Entries tab</li>
+                <li>Delete all entries using this expense type</li>
+                <li>Return here to delete the expense type</li>
+              </ol>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => {
+              setDeleteAlertOpen(false)
+              setExpenseTypeToDelete(null)
+            }}>
+              Close
+            </AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
