@@ -19,19 +19,26 @@ This is a full-featured ERP with multiple interconnected modules including purch
 - **Progression**: App loads → Current FY detected → FY locked → All transactions scoped to FY
 - **Success criteria**: FY cannot be changed accidentally, all data filtered by active FY
 
-### Master Data Management (Suppliers & Customers)
-- **Functionality**: Create and manage supplier profiles with discount rules, payment terms, and annual targets
+### Master Data Management (Suppliers, Items & Customers)
+- **Functionality**: Create and manage supplier profiles with discount rules, payment terms, and annual targets; manage item master with steel products
 - **Purpose**: Foundation for all purchase and discount calculations
 - **Trigger**: User navigates to Masters section
-- **Progression**: Masters menu → Supplier/Customer form → Enter details → Save → Persisted to DB
-- **Success criteria**: Data survives browser refresh, discount rules apply correctly in calculations
+- **Progression**: Masters menu → Supplier/Item/Customer form → Enter details → Save → Persisted to DB
+- **Success criteria**: Data survives browser refresh, discount rules apply correctly in calculations, items available for invoice entry
 
-### Purchase Invoice Entry
-- **Functionality**: Record purchase invoices with supplier, date, quantity (MT), and amount
-- **Purpose**: Primary source data for all financial calculations
+### Item Master Management
+- **Functionality**: Create and manage items (steel products) with name, unit (MT/KG/TON/PCS), and description
+- **Purpose**: Maintain product catalog for purchase invoice line items
+- **Trigger**: User clicks "Items" tab
+- **Progression**: Click Items → Add Item → Enter name/unit/description → Save → Available for selection in invoices
+- **Success criteria**: Items stored persistently, appear in invoice item dropdowns, support multiple units of measurement
+
+### Purchase Invoice Entry with Item Selection
+- **Functionality**: Record purchase invoices with supplier, date, and multiple line items (item, quantity, rate, amount)
+- **Purpose**: Primary source data for all financial calculations with detailed item-level tracking
 - **Trigger**: User clicks "New Purchase Invoice"
-- **Progression**: Click New → Select supplier → Calendar date → Enter MT + Amount → Save → FIFO allocations recalculated
-- **Success criteria**: Invoice stored, appears in pending allocations, triggers discount expectations
+- **Progression**: Click New → Select supplier → Calendar date → Add items → For each: select item, enter quantity/rate → Auto-calculate amount → Total calculated → Save → FIFO allocations recalculated
+- **Success criteria**: Invoice stored with multiple items, totals calculated correctly, appears in pending allocations, triggers discount expectations
 
 ### Payment Entry & Auto-Allocation
 - **Functionality**: Record payments with FIFO-based automatic allocation to oldest pending invoices; system automatically detects advance payments
@@ -89,7 +96,9 @@ This is a full-featured ERP with multiple interconnected modules including purch
 
 **Concurrent Calculations** - FIFO engine handles multiple pending items correctly, oldest first always
 
-**Empty States** - Graceful handling when no invoices, payments, or discounts exist yet
+**Empty States** - Graceful handling when no suppliers, items, invoices, payments, or discounts exist yet
+
+**Item Validation** - Invoice entry requires items to be added first, prevents creating invoices without item master data
 
 ## Design Direction
 
@@ -140,8 +149,8 @@ Animations should emphasize **live recalculation and data flow** through the sys
 ## Component Selection
 
 **Components**:
-- **Navigation**: Tabs component for main sections (Invoices, Payments, Discount Wallet, Annual Discount)
-- **Forms**: Dialog with Form fields for all data entry (Invoice, Payment, Discount Receipt)
+- **Navigation**: Tabs component for main sections (Suppliers, Items, Invoices, Payments, Discount Wallet, Annual Discount)
+- **Forms**: Dialog with Form fields for all data entry (Supplier, Item, Invoice with line items, Payment, Discount Receipt)
 - **Data Display**: Table component with sortable columns for all list views
 - **Summary Cards**: Card component with custom styling for KPI display
 - **Filters**: Select and Calendar components at page top
@@ -150,12 +159,15 @@ Animations should emphasize **live recalculation and data flow** through the sys
 - **Alerts**: Alert component for validation messages
 - **Confirmations**: AlertDialog for delete confirmations
 - **Date Selection**: Calendar with Popover for all date inputs
+- **Scrollable Content**: ScrollArea for long forms with multiple items
 
 **Customizations**:
 - Custom calculation badge component showing "LIVE" indicator with pulse animation
 - Custom FIFO flow visualization (simple arrow/line indicators)
 - Enhanced table rows with expandable detail views
 - Custom currency formatting component using JetBrains Mono
+- Dynamic invoice item rows with add/remove functionality
+- Real-time total calculation display in invoice forms
 
 **States**:
 - Buttons: Distinct hover (scale 102%), active (scale 98%), disabled (opacity 50%)
@@ -165,11 +177,13 @@ Animations should emphasize **live recalculation and data flow** through the sys
 
 **Icon Selection**:
 - Receipt (Invoice icon)
+- Package (Item/Product icon)
 - CurrencyDollar (Payment icon)
 - TrendingUp (Discount wallet icon)
 - Target (Annual target icon)
 - Plus (Add new entries)
 - Trash (Delete)
+- X (Remove item from list)
 - FunnelSimple (Filters)
 - CalendarBlank (Date selection)
 - ArrowRight (FIFO allocation indicator)
@@ -189,8 +203,10 @@ Animations should emphasize **live recalculation and data flow** through the sys
 **Mobile**:
 - Tables switch to stacked card layout below 768px
 - Summary cards stack vertically on mobile
-- Forms remain full-width dialogs
+- Forms remain full-width dialogs with scrollable content
+- Multi-item invoice forms scroll within dialog
 - Filters collapse into a sheet drawer
-- Navigation tabs scroll horizontally with swipe
+- Navigation tabs scroll horizontally with swipe (6 tabs total)
 - Touch targets minimum 44px height
 - Reduced padding (p-4 instead of p-6)
+- Item selection dropdowns adapt to mobile width

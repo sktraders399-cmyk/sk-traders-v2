@@ -1,3 +1,10 @@
+export interface Item {
+  id: string
+  name: string
+  unit: 'MT' | 'KG' | 'PCS' | 'TON'
+  description?: string
+}
+
 export interface Supplier {
   id: string
   name: string
@@ -30,11 +37,19 @@ export interface Customer {
   name: string
 }
 
+export interface InvoiceItem {
+  itemId: string
+  quantityMT: number
+  rate: number
+  amount: number
+}
+
 export interface PurchaseInvoice {
   id: string
   supplierId: string
   invoiceNo: string
   invoiceDate: string
+  items: InvoiceItem[]
   quantityMT: number
   invoiceAmount: number
   fy: string

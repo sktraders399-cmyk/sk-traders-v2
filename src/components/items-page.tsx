@@ -1,0 +1,166 @@
+import { useState } from 'react'
+import { Item } from '@/lib/types'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Plus, Package, Trash } from '@phosphor-icons/react'
+import { Textarea } from '@/components/ui/textarea'
+
+interface ItemsPageProps {
+  items: Item[]
+  setItems: (updater: (prev: Item[]) => Item[]) => void
+}
+
+export default function ItemsPage({ items, setItems }: ItemsPageProps) {
+  const [open, setOpen] = useState(false)
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const formData = new FormData(e.currentTarget)
+
+    const item: Item = {
+      id: `item-${Date.now()}`,
+      name: formData.get('name') as string,
+      unit: formData.get('unit') as 'MT' | 'KG' | 'PCS' | 'TON',
+      description: formData.get('description') as string || undefined
+    }
+
+    setItems((prev) => [...prev, item])
+    setOpen(false)
+  }
+
+  const handleDelete = (id: string) => {
+    if (confirm('Are you sure you want to delete this item?')) {
+      setItems((prev) => prev.filter(item => item.id !== id))
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight">Item Master</h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Manage all steel products and items
+          </p>
+        </div>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <Plus className="mr-2" size={18} />
+              Add Item
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add New Item</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">Item Name</Label>
+                <Input 
+                  id="name" 
+                  name="name" 
+                  placeholder="e.g., HR Coil 2.5mm"
+                  required 
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="unit">Unit</Label>
+                <Select name="unit" required defaultValue="MT">
+                  <SelectTrigger id="unit">
+                    <SelectValue placeholder="Select unit" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="MT">MT (Metric Ton)</SelectItem>
+                    <SelectItem value="KG">KG (Kilogram)</SelectItem>
+                    <SelectItem value="TON">TON (Ton)</SelectItem>
+                    <SelectItem value="PCS">PCS (Pieces)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="description">Description (Optional)</Label>
+                <Textarea 
+                  id="description" 
+                  name="description" 
+                  placeholder="Additional details about this item"
+                  rows={3}
+                />
+              </div>
+
+              <Button type="submit" className="w-full">
+                Add Item
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <Card>
+        <CardContent className="pt-6">
+          <div className="text-sm text-muted-foreground mb-1">Total Items</div>
+          <div className="text-2xl font-mono font-semibold">{items.length}</div>
+        </CardContent>
+      </Card>
+
+      {items.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <Package size={48} className="text-muted-foreground mb-4" />
+            <p className="text-muted-foreground text-center">
+              No items yet. Add your first steel product or item.
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Item Name</TableHead>
+                  <TableHead>Unit</TableHead>
+                  <TableHead>Description</TableHead>
+                  <TableHead className="w-[80px]"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items
+                  .sort((a, b) => a.name.localeCompare(b.name))
+                  .map(item => (
+                    <TableRow key={item.id}>
+                      <TableCell className="font-medium">{item.name}</TableCell>
+                      <TableCell>
+                        <span className="px-2 py-1 bg-muted rounded text-xs font-mono">
+                          {item.unit}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {item.description || '-'}
+                      </TableCell>
+                      <TableCell>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => handleDelete(item.id)}
+                        >
+                          <Trash size={16} className="text-destructive" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  )
+}

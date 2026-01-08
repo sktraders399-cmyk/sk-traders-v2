@@ -9,9 +9,11 @@ import {
   Payment,
   PaymentAllocation,
   ReceivedDiscount,
-  Customer
+  Customer,
+  Item
 } from '@/lib/types'
 import SuppliersPage from '@/components/suppliers-page'
+import ItemsPage from '@/components/items-page'
 import InvoicesPage from '@/components/invoices-page'
 import PaymentsPage from '@/components/payments-page'
 import DiscountWalletPage from '@/components/discount-wallet-page'
@@ -22,6 +24,7 @@ function App() {
   
   const [suppliers, setSuppliersRaw] = useKV<Supplier[]>('suppliers', [])
   const [customers, setCustomersRaw] = useKV<Customer[]>('customers', [])
+  const [items, setItemsRaw] = useKV<Item[]>('items', [])
   const [invoices, setInvoicesRaw] = useKV<PurchaseInvoice[]>('invoices', [])
   const [payments, setPaymentsRaw] = useKV<Payment[]>('payments', [])
   const [receivedDiscounts, setReceivedDiscountsRaw] = useKV<ReceivedDiscount[]>('received-discounts', [])
@@ -29,12 +32,17 @@ function App() {
   const [activeTab, setActiveTab] = useState('suppliers')
 
   const safeSuppliers = suppliers || []
+  const safeItems = items || []
   const safeInvoices = invoices || []
   const safePayments = payments || []
   const safeReceivedDiscounts = receivedDiscounts || []
   
   const setSuppliers = (updater: (prev: Supplier[]) => Supplier[]) => {
     setSuppliersRaw((prev) => updater(prev || []))
+  }
+  
+  const setItems = (updater: (prev: Item[]) => Item[]) => {
+    setItemsRaw((prev) => updater(prev || []))
   }
   
   const setInvoices = (updater: (prev: PurchaseInvoice[]) => PurchaseInvoice[]) => {
@@ -76,8 +84,9 @@ function App() {
 
       <main className="container mx-auto px-6 py-6">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid grid-cols-5 w-full max-w-3xl mx-auto">
+          <TabsList className="grid grid-cols-6 w-full max-w-4xl mx-auto">
             <TabsTrigger value="suppliers">Suppliers</TabsTrigger>
+            <TabsTrigger value="items">Items</TabsTrigger>
             <TabsTrigger value="invoices">Invoices</TabsTrigger>
             <TabsTrigger value="payments">Payments</TabsTrigger>
             <TabsTrigger value="wallet">Discount Wallet</TabsTrigger>
@@ -91,11 +100,19 @@ function App() {
             />
           </TabsContent>
 
+          <TabsContent value="items" className="space-y-6">
+            <ItemsPage 
+              items={safeItems}
+              setItems={setItems}
+            />
+          </TabsContent>
+
           <TabsContent value="invoices" className="space-y-6">
             <InvoicesPage
               invoices={safeInvoices}
               setInvoices={setInvoices}
               suppliers={safeSuppliers}
+              items={safeItems}
               currentFY={currentFY}
             />
           </TabsContent>
