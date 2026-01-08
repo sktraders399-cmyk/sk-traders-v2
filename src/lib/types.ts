@@ -169,3 +169,20 @@ export interface LedgerEntry {
   type: 'invoice' | 'payment'
   refId: string
 }
+
+export interface ExpenseType {
+  id: string
+  name: string
+  description?: string
+}
+
+export interface ExpenseEntry {
+  id: string
+  supplierId: string
+  expenseTypeId: string
+  expenseDate: string
+  amount: number
+  linkedInvoiceId?: string
+  notes?: string
+  fy: string
+}

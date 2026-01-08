@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Item, PurchaseInvoice, SalesInvoice, Supplier, Customer } from '@/lib/types'
+import { Item, PurchaseInvoice, SalesInvoice, Supplier, Customer, ExpenseEntry, ExpenseType } from '@/lib/types'
 import { Download, Package } from '@phosphor-icons/react'
 import { exportItemReportToPDF } from '@/lib/pdf-export'
 
@@ -15,6 +15,8 @@ interface ItemReportsPageProps {
   salesInvoices: SalesInvoice[]
   suppliers: Supplier[]
   customers: Customer[]
+  expenseEntries: ExpenseEntry[]
+  expenseTypes: ExpenseType[]
   currentFY: string
 }
 
@@ -52,12 +54,29 @@ interface ItemTransactionDetail {
   amount: number
 }
 
+interface InvoiceItemCostDetail {
+  invoiceId: string
+  invoiceNo: string
+  invoiceDate: string
+  supplierName: string
+  itemId: string
+  itemName: string
+  quantity: number
+  rate: number
+  itemAmount: number
+  linkedExpenses: number
+  totalCost: number
+  costPerMT: number
+}
+
 export default function ItemReportsPage({
   items,
   purchaseInvoices,
   salesInvoices,
   suppliers,
   customers,
+  expenseEntries,
+  expenseTypes,
   currentFY
 }: ItemReportsPageProps) {
   const [selectedItemId, setSelectedItemId] = useState<string>('all')
@@ -190,6 +209,51 @@ export default function ItemReportsPage({
     return transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
   }, [selectedItemId, purchaseInvoices, salesInvoices, suppliers, customers])
 
+  const invoiceItemCosts = useMemo(() => {
+    const costs: InvoiceItemCostDetail[] = []
+    
+    const filterItemId = selectedItemId === 'all' ? null : selectedItemId
+    
+    purchaseInvoices.forEach(invoice => {
+      if (!invoice.items || !Array.isArray(invoice.items)) return
+      
+      const supplier = suppliers.find(s => s.id === invoice.supplierId)
+      const linkedExpensesForInvoice = expenseEntries.filter(e => e.linkedInvoiceId === invoice.id)
+      
+      const totalInvoiceExpenses = linkedExpensesForInvoice.reduce((sum, e) => sum + e.amount, 0)
+      const totalInvoiceItemAmount = invoice.items.reduce((sum, item) => sum + item.amount, 0)
+      
+      invoice.items.forEach(item => {
+        if (filterItemId && item.itemId !== filterItemId) return
+        
+        const itemData = items.find(i => i.id === item.itemId)
+        const itemExpenseShare = totalInvoiceItemAmount > 0 
+          ? (item.amount / totalInvoiceItemAmount) * totalInvoiceExpenses 
+          : 0
+        
+        const totalCost = item.amount + itemExpenseShare
+        const costPerMT = item.quantityMT > 0 ? totalCost / item.quantityMT : 0
+        
+        costs.push({
+          invoiceId: invoice.id,
+          invoiceNo: invoice.invoiceNo,
+          invoiceDate: invoice.invoiceDate,
+          supplierName: supplier?.name || 'Unknown',
+          itemId: item.itemId,
+          itemName: itemData?.name || 'Unknown',
+          quantity: item.quantityMT,
+          rate: item.rate,
+          itemAmount: item.amount,
+          linkedExpenses: itemExpenseShare,
+          totalCost,
+          costPerMT
+        })
+      })
+    })
+    
+    return costs.sort((a, b) => new Date(b.invoiceDate).getTime() - new Date(a.invoiceDate).getTime())
+  }, [selectedItemId, purchaseInvoices, suppliers, items, expenseEntries])
+
   const filteredPurchaseDetails = selectedItemId === 'all' 
     ? purchaseDetails 
     : purchaseDetails.filter(d => d.itemId === selectedItemId)
@@ -308,9 +372,10 @@ export default function ItemReportsPage({
       </div>
 
       <Tabs defaultValue="purchase" className="space-y-4">
-        <TabsList className="grid w-full max-w-md mx-auto grid-cols-3">
+        <TabsList className="grid w-full max-w-2xl mx-auto grid-cols-4">
           <TabsTrigger value="purchase">Purchase</TabsTrigger>
           <TabsTrigger value="sale">Sales</TabsTrigger>
+          <TabsTrigger value="invoice-cost">Invoice-Wise Cost</TabsTrigger>
           {selectedItemId !== 'all' && <TabsTrigger value="transactions">Transactions</TabsTrigger>}
         </TabsList>
 
@@ -439,6 +504,71 @@ export default function ItemReportsPage({
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">
                             {new Date(detail.lastSaleDate).toLocaleDateString('en-IN')}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="invoice-cost" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>Invoice-Wise Item Cost</CardTitle>
+                  <CardDescription>Purchase invoice items with allocated expenses</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {invoiceItemCosts.length === 0 ? (
+                <div className="text-center py-12 text-muted-foreground">
+                  No invoice data available
+                </div>
+              ) : (
+                <div className="border rounded-lg">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Invoice No</TableHead>
+                        <TableHead>Supplier</TableHead>
+                        <TableHead>Item</TableHead>
+                        <TableHead className="text-right">Qty (MT)</TableHead>
+                        <TableHead className="text-right">Rate (₹/MT)</TableHead>
+                        <TableHead className="text-right">Item Amount (₹)</TableHead>
+                        <TableHead className="text-right">Linked Expenses (₹)</TableHead>
+                        <TableHead className="text-right">Total Cost (₹)</TableHead>
+                        <TableHead className="text-right">Cost/MT (₹)</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {invoiceItemCosts.map((cost, index) => (
+                        <TableRow key={index}>
+                          <TableCell className="text-sm">
+                            {new Date(cost.invoiceDate).toLocaleDateString('en-IN')}
+                          </TableCell>
+                          <TableCell className="font-mono text-sm">{cost.invoiceNo}</TableCell>
+                          <TableCell>{cost.supplierName}</TableCell>
+                          <TableCell className="font-medium">{cost.itemName}</TableCell>
+                          <TableCell className="text-right font-mono">{cost.quantity.toFixed(2)}</TableCell>
+                          <TableCell className="text-right font-mono">₹{cost.rate.toFixed(2)}</TableCell>
+                          <TableCell className="text-right font-mono">
+                            ₹{cost.itemAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                          </TableCell>
+                          <TableCell className="text-right font-mono text-warning">
+                            {cost.linkedExpenses > 0 ? `₹${cost.linkedExpenses.toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : '-'}
+                          </TableCell>
+                          <TableCell className="text-right font-mono font-semibold">
+                            ₹{cost.totalCost.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                          </TableCell>
+                          <TableCell className="text-right font-mono font-semibold text-accent">
+                            ₹{cost.costPerMT.toFixed(2)}
                           </TableCell>
                         </TableRow>
                       ))}

@@ -12,7 +12,9 @@ import {
   Customer,
   Item,
   SalesInvoice,
-  CustomerPayment
+  CustomerPayment,
+  ExpenseType,
+  ExpenseEntry
 } from '@/lib/types'
 import SuppliersPage from '@/components/suppliers-page'
 import ItemsPage from '@/components/items-page'
@@ -26,6 +28,8 @@ import CustomerPaymentsPage from '@/components/customer-payments-page'
 import SupplierLedgerPage from '@/components/supplier-ledger-page'
 import CustomerLedgerPage from '@/components/customer-ledger-page'
 import ItemReportsPage from '@/components/item-reports-page'
+import ExpenseTypesPage from '@/components/expense-types-page'
+import ExpenseEntriesPage from '@/components/expense-entries-page'
 
 function App() {
   const [currentFY] = useState(getCurrentFY())
@@ -38,6 +42,8 @@ function App() {
   const [receivedDiscounts, setReceivedDiscountsRaw] = useKV<ReceivedDiscount[]>('received-discounts', [])
   const [salesInvoices, setSalesInvoicesRaw] = useKV<SalesInvoice[]>('sales-invoices', [])
   const [customerPayments, setCustomerPaymentsRaw] = useKV<CustomerPayment[]>('customer-payments', [])
+  const [expenseTypes, setExpenseTypesRaw] = useKV<ExpenseType[]>('expense-types', [])
+  const [expenseEntries, setExpenseEntriesRaw] = useKV<ExpenseEntry[]>('expense-entries', [])
   
   const [activeTab, setActiveTab] = useState('suppliers')
 
@@ -49,6 +55,8 @@ function App() {
   const safeReceivedDiscounts = receivedDiscounts || []
   const safeSalesInvoices = salesInvoices || []
   const safeCustomerPayments = customerPayments || []
+  const safeExpenseTypes = expenseTypes || []
+  const safeExpenseEntries = expenseEntries || []
   
   const setSuppliers = (updater: (prev: Supplier[]) => Supplier[]) => {
     setSuppliersRaw((prev) => updater(prev || []))
@@ -80,6 +88,14 @@ function App() {
   
   const setCustomerPayments = (updater: (prev: CustomerPayment[]) => CustomerPayment[]) => {
     setCustomerPaymentsRaw((prev) => updater(prev || []))
+  }
+  
+  const setExpenseTypes = (updater: (prev: ExpenseType[]) => ExpenseType[]) => {
+    setExpenseTypesRaw((prev) => updater(prev || []))
+  }
+  
+  const setExpenseEntries = (updater: (prev: ExpenseEntry[]) => ExpenseEntry[]) => {
+    setExpenseEntriesRaw((prev) => updater(prev || []))
   }
 
   return (
@@ -128,6 +144,11 @@ function App() {
               <TabsTrigger value="annual">Annual Discount</TabsTrigger>
               <TabsTrigger value="ledgers">Ledgers</TabsTrigger>
               <TabsTrigger value="item-reports">Item Reports</TabsTrigger>
+            </TabsList>
+            
+            <TabsList className="grid grid-cols-2 w-full max-w-2xl mx-auto">
+              <TabsTrigger value="expense-types">Expense Types</TabsTrigger>
+              <TabsTrigger value="expense-entries">Expense Entries</TabsTrigger>
             </TabsList>
           </div>
 
@@ -236,6 +257,26 @@ function App() {
               salesInvoices={safeSalesInvoices}
               suppliers={safeSuppliers}
               customers={safeCustomers}
+              expenseEntries={safeExpenseEntries}
+              expenseTypes={safeExpenseTypes}
+              currentFY={currentFY}
+            />
+          </TabsContent>
+
+          <TabsContent value="expense-types" className="space-y-6">
+            <ExpenseTypesPage
+              expenseTypes={safeExpenseTypes}
+              setExpenseTypes={setExpenseTypes}
+            />
+          </TabsContent>
+
+          <TabsContent value="expense-entries" className="space-y-6">
+            <ExpenseEntriesPage
+              expenseEntries={safeExpenseEntries}
+              setExpenseEntries={setExpenseEntries}
+              expenseTypes={safeExpenseTypes}
+              suppliers={safeSuppliers}
+              invoices={safeInvoices}
               currentFY={currentFY}
             />
           </TabsContent>

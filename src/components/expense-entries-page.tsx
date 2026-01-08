@@ -1,0 +1,409 @@
+import { useState } from 'react'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Badge } from '@/components/ui/badge'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ExpenseEntry, ExpenseType, Supplier, PurchaseInvoice } from '@/lib/types'
+import { Plus, Trash, CurrencyInr, LinkSimple } from '@phosphor-icons/react'
+import { toast } from 'sonner'
+
+interface ExpenseEntriesPageProps {
+  expenseEntries: ExpenseEntry[]
+  setExpenseEntries: (updater: (prev: ExpenseEntry[]) => ExpenseEntry[]) => void
+  expenseTypes: ExpenseType[]
+  suppliers: Supplier[]
+  invoices: PurchaseInvoice[]
+  currentFY: string
+}
+
+export default function ExpenseEntriesPage({
+  expenseEntries,
+  setExpenseEntries,
+  expenseTypes,
+  suppliers,
+  invoices,
+  currentFY
+}: ExpenseEntriesPageProps) {
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
+  const [supplierId, setSupplierId] = useState('')
+  const [expenseTypeId, setExpenseTypeId] = useState('')
+  const [expenseDate, setExpenseDate] = useState('')
+  const [amount, setAmount] = useState('')
+  const [linkedInvoiceId, setLinkedInvoiceId] = useState<string>('')
+  const [notes, setNotes] = useState('')
+  const [linkType, setLinkType] = useState<'invoice' | 'netprofit'>('netprofit')
+
+  const resetForm = () => {
+    setSupplierId('')
+    setExpenseTypeId('')
+    setExpenseDate('')
+    setAmount('')
+    setLinkedInvoiceId('')
+    setNotes('')
+    setLinkType('netprofit')
+  }
+
+  const handleAddExpense = () => {
+    if (!supplierId) {
+      toast.error('Please select a supplier')
+      return
+    }
+    if (!expenseTypeId) {
+      toast.error('Please select an expense type')
+      return
+    }
+    if (!expenseDate) {
+      toast.error('Please select expense date')
+      return
+    }
+    if (!amount || parseFloat(amount) <= 0) {
+      toast.error('Please enter a valid amount')
+      return
+    }
+
+    const newExpense: ExpenseEntry = {
+      id: `exp-${Date.now()}`,
+      supplierId,
+      expenseTypeId,
+      expenseDate,
+      amount: parseFloat(amount),
+      linkedInvoiceId: linkType === 'invoice' && linkedInvoiceId ? linkedInvoiceId : undefined,
+      notes: notes.trim() || undefined,
+      fy: currentFY
+    }
+
+    setExpenseEntries((prev) => [...prev, newExpense])
+    
+    resetForm()
+    setIsAddDialogOpen(false)
+    toast.success('Expense entry added successfully')
+  }
+
+  const handleDeleteExpense = (id: string) => {
+    setExpenseEntries((prev) => prev.filter(e => e.id !== id))
+    toast.success('Expense entry deleted')
+  }
+
+  const supplierInvoices = supplierId 
+    ? invoices.filter(inv => inv.supplierId === supplierId && inv.fy === currentFY)
+    : []
+
+  const invoiceLinkedExpenses = expenseEntries.filter(e => e.linkedInvoiceId && e.fy === currentFY)
+  const netProfitExpenses = expenseEntries.filter(e => !e.linkedInvoiceId && e.fy === currentFY)
+
+  const totalInvoiceLinked = invoiceLinkedExpenses.reduce((sum, e) => sum + e.amount, 0)
+  const totalNetProfit = netProfitExpenses.reduce((sum, e) => sum + e.amount, 0)
+
+  const renderExpenseTable = (expenses: ExpenseEntry[]) => {
+    if (expenses.length === 0) {
+      return (
+        <div className="text-center py-12 text-muted-foreground">
+          <CurrencyInr size={48} className="mx-auto mb-4 opacity-50" />
+          <p>No expense entries found</p>
+        </div>
+      )
+    }
+
+    return (
+      <div className="border rounded-lg">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Date</TableHead>
+              <TableHead>Supplier</TableHead>
+              <TableHead>Expense Type</TableHead>
+              <TableHead className="text-right">Amount (₹)</TableHead>
+              <TableHead>Linked To</TableHead>
+              <TableHead>Notes</TableHead>
+              <TableHead className="w-[100px]">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {expenses.map((expense) => {
+              const supplier = suppliers.find(s => s.id === expense.supplierId)
+              const expenseType = expenseTypes.find(et => et.id === expense.expenseTypeId)
+              const invoice = expense.linkedInvoiceId 
+                ? invoices.find(inv => inv.id === expense.linkedInvoiceId)
+                : null
+
+              return (
+                <TableRow key={expense.id}>
+                  <TableCell className="text-sm">
+                    {new Date(expense.expenseDate).toLocaleDateString('en-IN')}
+                  </TableCell>
+                  <TableCell className="font-medium">{supplier?.name || 'Unknown'}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{expenseType?.name || 'Unknown'}</Badge>
+                  </TableCell>
+                  <TableCell className="text-right font-mono">
+                    ₹{expense.amount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                  </TableCell>
+                  <TableCell>
+                    {invoice ? (
+                      <div className="flex items-center gap-2">
+                        <LinkSimple size={16} className="text-accent" />
+                        <span className="text-sm font-mono">{invoice.invoiceNo}</span>
+                      </div>
+                    ) : (
+                      <Badge variant="secondary">Net Profit</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
+                    {expense.notes || '-'}
+                  </TableCell>
+                  <TableCell>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleDeleteExpense(expense.id)}
+                    >
+                      <Trash size={16} className="text-destructive" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-accent/20">
+            <CurrencyInr className="text-accent" weight="duotone" size={24} />
+          </div>
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight">Expense Entries</h2>
+            <p className="text-sm text-muted-foreground">Track expenses linked to invoices or net profit</p>
+          </div>
+        </div>
+        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+          <DialogTrigger asChild>
+            <Button disabled={expenseTypes.length === 0}>
+              <Plus className="mr-2" size={18} weight="bold" />
+              Add Expense
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Add Expense Entry</DialogTitle>
+              <DialogDescription>Record a new expense for cost tracking</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="supplier">Supplier *</Label>
+                  <Select value={supplierId} onValueChange={setSupplierId}>
+                    <SelectTrigger id="supplier">
+                      <SelectValue placeholder="Select supplier" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {suppliers.map(supplier => (
+                        <SelectItem key={supplier.id} value={supplier.id}>
+                          {supplier.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="expenseType">Expense Type *</Label>
+                  <Select value={expenseTypeId} onValueChange={setExpenseTypeId}>
+                    <SelectTrigger id="expenseType">
+                      <SelectValue placeholder="Select expense type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {expenseTypes.map(type => (
+                        <SelectItem key={type.id} value={type.id}>
+                          {type.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="expenseDate">Expense Date *</Label>
+                  <Input
+                    id="expenseDate"
+                    type="date"
+                    value={expenseDate}
+                    onChange={(e) => setExpenseDate(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="amount">Amount (₹) *</Label>
+                  <Input
+                    id="amount"
+                    type="number"
+                    placeholder="0"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    min="0"
+                    step="0.01"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <Label>Link To</Label>
+                <Tabs value={linkType} onValueChange={(v) => setLinkType(v as 'invoice' | 'netprofit')}>
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="netprofit">Reduce from Net Profit</TabsTrigger>
+                    <TabsTrigger value="invoice">Link to Invoice</TabsTrigger>
+                  </TabsList>
+
+                  <TabsContent value="invoice" className="space-y-2 mt-3">
+                    <Label htmlFor="linkedInvoice">Select Invoice</Label>
+                    <Select 
+                      value={linkedInvoiceId} 
+                      onValueChange={setLinkedInvoiceId}
+                      disabled={!supplierId}
+                    >
+                      <SelectTrigger id="linkedInvoice">
+                        <SelectValue placeholder={supplierId ? "Select invoice" : "Select supplier first"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {supplierInvoices.map(invoice => (
+                          <SelectItem key={invoice.id} value={invoice.id}>
+                            {invoice.invoiceNo} - {new Date(invoice.invoiceDate).toLocaleDateString('en-IN')} - ₹{invoice.invoiceAmount.toLocaleString('en-IN')}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </TabsContent>
+
+                  <TabsContent value="netprofit" className="mt-3">
+                    <p className="text-sm text-muted-foreground">
+                      This expense will be deducted from net profit calculations
+                    </p>
+                  </TabsContent>
+                </Tabs>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="notes">Notes</Label>
+                <Textarea
+                  id="notes"
+                  placeholder="Additional notes (optional)"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  rows={3}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => {
+                setIsAddDialogOpen(false)
+                resetForm()
+              }}>
+                Cancel
+              </Button>
+              <Button onClick={handleAddExpense}>
+                Add Expense
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {expenseTypes.length === 0 && (
+        <Card className="border-warning bg-warning/5">
+          <CardContent className="pt-6">
+            <p className="text-sm text-warning-foreground">
+              No expense types available. Please create expense types first before adding expense entries.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Invoice Linked Expenses</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-baseline gap-2">
+              <span className="text-3xl font-semibold font-mono">
+                ₹{totalInvoiceLinked.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+              </span>
+              <Badge variant="outline" className="ml-2">{invoiceLinkedExpenses.length} entries</Badge>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Net Profit Expenses</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-baseline gap-2">
+              <span className="text-3xl font-semibold font-mono">
+                ₹{totalNetProfit.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+              </span>
+              <Badge variant="outline" className="ml-2">{netProfitExpenses.length} entries</Badge>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Tabs defaultValue="all" className="space-y-4">
+        <TabsList className="grid w-full max-w-md mx-auto grid-cols-3">
+          <TabsTrigger value="all">All</TabsTrigger>
+          <TabsTrigger value="invoice">Invoice Linked</TabsTrigger>
+          <TabsTrigger value="netprofit">Net Profit</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="all">
+          <Card>
+            <CardHeader>
+              <CardTitle>All Expense Entries</CardTitle>
+              <CardDescription>Complete list of all expenses for FY {currentFY}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {renderExpenseTable(expenseEntries.filter(e => e.fy === currentFY))}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="invoice">
+          <Card>
+            <CardHeader>
+              <CardTitle>Invoice Linked Expenses</CardTitle>
+              <CardDescription>Expenses directly linked to purchase invoices</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {renderExpenseTable(invoiceLinkedExpenses)}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="netprofit">
+          <Card>
+            <CardHeader>
+              <CardTitle>Net Profit Expenses</CardTitle>
+              <CardDescription>Expenses reducing from net profit</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {renderExpenseTable(netProfitExpenses)}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}
