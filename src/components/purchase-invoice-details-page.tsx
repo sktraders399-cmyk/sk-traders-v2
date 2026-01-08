@@ -157,15 +157,7 @@ export default function PurchaseInvoiceDetailsPage({
           totalCDPerMT: cdPerMT
         }
 
-        const allocatedAnnualDiscounts = receivedDiscounts
-          .filter(rd => rd.type === 'annual' && rd.supplierId === supplier.id && rd.status === 'Allocated')
-        
-        const totalAnnualDiscountReceived = allocatedAnnualDiscounts.reduce((sum, rd) => sum + rd.amount, 0)
-        
-        const supplierInvoices = invoices.filter(inv => inv.supplierId === supplier.id && inv.fy === currentFY)
-        const totalSupplierQty = supplierInvoices.reduce((sum, inv) => sum + inv.quantityMT, 0)
-        
-        const annualDiscountPerMT = totalSupplierQty > 0 ? totalAnnualDiscountReceived / totalSupplierQty : 0
+        const annualDiscountPerMT = supplier.annualTarget?.ratePerMT || 0
 
         const itemCostBreakdowns: ItemCostBreakdown[] = (invoice.items || []).map(item => {
           const itemData = itemMap.get(item.itemId)
