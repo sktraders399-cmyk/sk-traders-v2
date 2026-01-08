@@ -1,0 +1,529 @@
+import { useState, useMemo } from 'react'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { 
+  PurchaseInvoice, 
+  Payment, 
+  PaymentAllocation, 
+  Supplier, 
+  Item,
+  FixedScheme,
+  ReceivedDiscount,
+  ExpenseEntry,
+  ExpenseType
+} from '@/lib/types'
+import { formatCurrency, formatMT, calculatePaymentAllocations, calculateExpectedDiscounts } from '@/lib/calculations'
+import { FileText, Calendar, Package, CurrencyDollar, CreditCard, TrendDown, Calculator } from '@phosphor-icons/react'
+import { format } from 'date-fns'
+
+interface PurchaseInvoiceDetailsPageProps {
+  invoices: PurchaseInvoice[]
+  payments: Payment[]
+  suppliers: Supplier[]
+  items: Item[]
+  fixedSchemes: FixedScheme[]
+  receivedDiscounts: ReceivedDiscount[]
+  expenseEntries: ExpenseEntry[]
+  expenseTypes: ExpenseType[]
+  currentFY: string
+}
+
+interface InvoiceDetails {
+  invoice: PurchaseInvoice
+  supplier: Supplier
+  allocatedPayments: Array<{
+    payment: Payment
+    allocatedAmount: number
+  }>
+  paidAmount: number
+  pendingAmount: number
+  status: 'Open' | 'Partially Paid' | 'Closed'
+  totalCDEarned: number
+  cdPerMT: number
+  linkedExpenses: Array<{
+    expense: ExpenseEntry
+    expenseType: ExpenseType
+  }>
+  totalLinkedExpense: number
+  netInvoiceAmount: number
+}
+
+export default function PurchaseInvoiceDetailsPage({
+  invoices,
+  payments,
+  suppliers,
+  items,
+  fixedSchemes,
+  receivedDiscounts,
+  expenseEntries,
+  expenseTypes,
+  currentFY
+}: PurchaseInvoiceDetailsPageProps) {
+  const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
+  const [selectedStatus, setSelectedStatus] = useState<string>('all')
+  const [searchInvoiceNo, setSearchInvoiceNo] = useState('')
+  const [fromDate, setFromDate] = useState('')
+  const [toDate, setToDate] = useState('')
+
+  const supplierMap = useMemo(() => new Map(suppliers.map(s => [s.id, s])), [suppliers])
+  const itemMap = useMemo(() => new Map(items.map(i => [i.id, i])), [items])
+  const expenseTypeMap = useMemo(() => new Map(expenseTypes.map(e => [e.id, e])), [expenseTypes])
+
+  const paymentAllocations = useMemo(
+    () => calculatePaymentAllocations(payments, invoices),
+    [payments, invoices]
+  )
+
+  const expectedDiscounts = useMemo(
+    () => calculateExpectedDiscounts(invoices, payments, paymentAllocations, suppliers, fixedSchemes),
+    [invoices, payments, paymentAllocations, suppliers, fixedSchemes]
+  )
+
+  const invoiceDetails = useMemo((): InvoiceDetails[] => {
+    return invoices
+      .filter(inv => inv.fy === currentFY)
+      .map(invoice => {
+        const supplier = supplierMap.get(invoice.supplierId)!
+        
+        const invAllocations = paymentAllocations.filter(a => a.invoiceId === invoice.id)
+        const allocatedPayments = invAllocations.map(alloc => {
+          const payment = payments.find(p => p.id === alloc.paymentId)!
+          return {
+            payment,
+            allocatedAmount: alloc.allocatedAmount
+          }
+        })
+
+        const paidAmount = invAllocations.reduce((sum, a) => sum + a.allocatedAmount, 0)
+        const pendingAmount = invoice.invoiceAmount - paidAmount
+
+        let status: 'Open' | 'Partially Paid' | 'Closed' = 'Open'
+        if (paidAmount >= invoice.invoiceAmount) {
+          status = 'Closed'
+        } else if (paidAmount > 0) {
+          status = 'Partially Paid'
+        }
+
+        const invoiceExpectedDiscounts = expectedDiscounts.filter(ed => ed.invoiceId === invoice.id)
+        const totalCDEarned = invoiceExpectedDiscounts.reduce((sum, ed) => sum + ed.expectedAmount, 0)
+        const cdPerMT = invoice.quantityMT > 0 ? totalCDEarned / invoice.quantityMT : 0
+
+        const linkedExpenses = expenseEntries
+          .filter(exp => exp.linkedInvoiceId === invoice.id)
+          .map(expense => {
+            const expenseType = expenseTypeMap.get(expense.expenseTypeId)!
+            return { expense, expenseType }
+          })
+
+        const totalLinkedExpense = linkedExpenses.reduce((sum, le) => sum + le.expense.amount, 0)
+        const netInvoiceAmount = invoice.invoiceAmount - totalLinkedExpense
+
+        return {
+          invoice,
+          supplier,
+          allocatedPayments,
+          paidAmount,
+          pendingAmount,
+          status,
+          totalCDEarned,
+          cdPerMT,
+          linkedExpenses,
+          totalLinkedExpense,
+          netInvoiceAmount
+        }
+      })
+  }, [invoices, payments, paymentAllocations, suppliers, expectedDiscounts, expenseEntries, expenseTypes, currentFY, supplierMap, expenseTypeMap])
+
+  const filteredInvoiceDetails = useMemo(() => {
+    return invoiceDetails.filter(detail => {
+      if (selectedSupplier !== 'all' && detail.invoice.supplierId !== selectedSupplier) return false
+      if (selectedStatus !== 'all' && detail.status !== selectedStatus) return false
+      if (searchInvoiceNo && !detail.invoice.invoiceNo.toLowerCase().includes(searchInvoiceNo.toLowerCase())) return false
+      if (fromDate && detail.invoice.invoiceDate < fromDate) return false
+      if (toDate && detail.invoice.invoiceDate > toDate) return false
+      return true
+    })
+  }, [invoiceDetails, selectedSupplier, selectedStatus, searchInvoiceNo, fromDate, toDate])
+
+  const summaryStats = useMemo(() => {
+    const totalInvoices = filteredInvoiceDetails.length
+    const totalAmount = filteredInvoiceDetails.reduce((sum, d) => sum + d.invoice.invoiceAmount, 0)
+    const totalPaid = filteredInvoiceDetails.reduce((sum, d) => sum + d.paidAmount, 0)
+    const totalPending = filteredInvoiceDetails.reduce((sum, d) => sum + d.pendingAmount, 0)
+    const totalCDEarned = filteredInvoiceDetails.reduce((sum, d) => sum + d.totalCDEarned, 0)
+    const totalQty = filteredInvoiceDetails.reduce((sum, d) => sum + d.invoice.quantityMT, 0)
+    const avgCDPerMT = totalQty > 0 ? totalCDEarned / totalQty : 0
+
+    return {
+      totalInvoices,
+      totalAmount,
+      totalPaid,
+      totalPending,
+      totalCDEarned,
+      totalQty,
+      avgCDPerMT
+    }
+  }, [filteredInvoiceDetails])
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'Closed':
+        return <Badge className="bg-success text-success-foreground">Closed</Badge>
+      case 'Partially Paid':
+        return <Badge className="bg-warning text-warning-foreground">Partially Paid</Badge>
+      case 'Open':
+        return <Badge variant="destructive">Open</Badge>
+      default:
+        return <Badge variant="outline">{status}</Badge>
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileText className="text-primary" />
+            Purchase Invoice Details
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div>
+              <Label>Supplier</Label>
+              <Select value={selectedSupplier} onValueChange={setSelectedSupplier}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Suppliers</SelectItem>
+                  {suppliers.map(supplier => (
+                    <SelectItem key={supplier.id} value={supplier.id}>
+                      {supplier.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label>Status</Label>
+              <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="Open">Open</SelectItem>
+                  <SelectItem value="Partially Paid">Partially Paid</SelectItem>
+                  <SelectItem value="Closed">Closed</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label>From Date</Label>
+              <Input 
+                type="date" 
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+              />
+            </div>
+
+            <div>
+              <Label>To Date</Label>
+              <Input 
+                type="date" 
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <Label>Search Invoice No</Label>
+              <Input 
+                placeholder="Search by invoice number..."
+                value={searchInvoiceNo}
+                onChange={(e) => setSearchInvoiceNo(e.target.value)}
+              />
+            </div>
+
+            <div className="flex items-end gap-2">
+              <Button 
+                variant="outline" 
+                className="flex-1"
+                onClick={() => {
+                  setSelectedSupplier('all')
+                  setSelectedStatus('all')
+                  setSearchInvoiceNo('')
+                  setFromDate('')
+                  setToDate('')
+                }}
+              >
+                Clear Filters
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 mb-6">
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-sm text-muted-foreground mb-1">Total Invoices</div>
+                <div className="text-2xl font-bold">{summaryStats.totalInvoices}</div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-sm text-muted-foreground mb-1">Total Amount</div>
+                <div className="text-lg font-semibold text-primary">{formatCurrency(summaryStats.totalAmount)}</div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-sm text-muted-foreground mb-1">Total Paid</div>
+                <div className="text-lg font-semibold text-success">{formatCurrency(summaryStats.totalPaid)}</div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-sm text-muted-foreground mb-1">Total Pending</div>
+                <div className="text-lg font-semibold text-destructive">{formatCurrency(summaryStats.totalPending)}</div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-sm text-muted-foreground mb-1">Total CD Earned</div>
+                <div className="text-lg font-semibold text-accent">{formatCurrency(summaryStats.totalCDEarned)}</div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-sm text-muted-foreground mb-1">Total Qty</div>
+                <div className="text-lg font-semibold">{formatMT(summaryStats.totalQty)}</div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-sm text-muted-foreground mb-1">Avg CD/MT</div>
+                <div className="text-lg font-semibold text-accent">{formatCurrency(summaryStats.avgCDPerMT)}</div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="space-y-4">
+            {filteredInvoiceDetails.map(detail => (
+              <Card key={detail.invoice.id} className="border-l-4 border-l-primary">
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <div className="flex items-center gap-3 mb-2">
+                        <CardTitle className="text-xl">{detail.invoice.invoiceNo}</CardTitle>
+                        {getStatusBadge(detail.status)}
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        <span className="font-medium">{detail.supplier.name}</span>
+                        {' • '}
+                        <span className="flex items-center gap-1 inline-flex">
+                          <Calendar size={14} />
+                          {format(new Date(detail.invoice.invoiceDate), 'dd MMM yyyy')}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-2xl font-bold text-primary">
+                        {formatCurrency(detail.invoice.invoiceAmount)}
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        {formatMT(detail.invoice.quantityMT)}
+                      </div>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {detail.invoice.items && detail.invoice.items.length > 0 && (
+                    <div>
+                      <h4 className="font-semibold mb-2 flex items-center gap-2">
+                        <Package size={16} className="text-primary" />
+                        Invoice Items
+                      </h4>
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Item</TableHead>
+                            <TableHead className="text-right">Quantity (MT)</TableHead>
+                            <TableHead className="text-right">Rate</TableHead>
+                            <TableHead className="text-right">Amount</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {detail.invoice.items.map((item, idx) => {
+                            const itemData = itemMap.get(item.itemId)
+                            return (
+                              <TableRow key={idx}>
+                                <TableCell className="font-medium">
+                                  {itemData?.name || 'Unknown Item'}
+                                </TableCell>
+                                <TableCell className="text-right">{formatMT(item.quantityMT)}</TableCell>
+                                <TableCell className="text-right">{formatCurrency(item.rate)}</TableCell>
+                                <TableCell className="text-right font-semibold">{formatCurrency(item.amount)}</TableCell>
+                              </TableRow>
+                            )
+                          })}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <h4 className="font-semibold mb-2 flex items-center gap-2">
+                        <CurrencyDollar size={16} className="text-success" />
+                        Payment Status
+                      </h4>
+                      <div className="bg-muted rounded-lg p-3 space-y-2">
+                        <div className="flex justify-between">
+                          <span className="text-sm text-muted-foreground">Invoice Amount:</span>
+                          <span className="font-semibold">{formatCurrency(detail.invoice.invoiceAmount)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-sm text-muted-foreground">Paid Amount:</span>
+                          <span className="font-semibold text-success">{formatCurrency(detail.paidAmount)}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span className="text-sm text-muted-foreground">Pending Amount:</span>
+                          <span className="font-bold text-destructive">{formatCurrency(detail.pendingAmount)}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <h4 className="font-semibold mb-2 flex items-center gap-2">
+                        <Calculator size={16} className="text-accent" />
+                        CD Calculation
+                      </h4>
+                      <div className="bg-accent/10 rounded-lg p-3 space-y-2">
+                        <div className="flex justify-between">
+                          <span className="text-sm text-muted-foreground">Total CD Earned:</span>
+                          <span className="font-semibold text-accent">{formatCurrency(detail.totalCDEarned)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-sm text-muted-foreground">Invoice Qty:</span>
+                          <span className="font-semibold">{formatMT(detail.invoice.quantityMT)}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span className="text-sm text-muted-foreground">CD/MT:</span>
+                          <span className="font-bold text-accent">{formatCurrency(detail.cdPerMT)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {detail.linkedExpenses.length > 0 && (
+                    <div>
+                      <h4 className="font-semibold mb-2 flex items-center gap-2">
+                        <TrendDown size={16} className="text-warning" />
+                        Linked Expenses
+                      </h4>
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Expense Type</TableHead>
+                            <TableHead>Date</TableHead>
+                            <TableHead>Notes</TableHead>
+                            <TableHead className="text-right">Amount</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {detail.linkedExpenses.map((le, idx) => (
+                            <TableRow key={idx}>
+                              <TableCell className="font-medium">{le.expenseType.name}</TableCell>
+                              <TableCell>{format(new Date(le.expense.expenseDate), 'dd MMM yyyy')}</TableCell>
+                              <TableCell className="text-sm text-muted-foreground">{le.expense.notes || '-'}</TableCell>
+                              <TableCell className="text-right font-semibold">{formatCurrency(le.expense.amount)}</TableCell>
+                            </TableRow>
+                          ))}
+                          <TableRow className="bg-muted/50">
+                            <TableCell colSpan={3} className="font-semibold">Total Linked Expense</TableCell>
+                            <TableCell className="text-right font-bold">{formatCurrency(detail.totalLinkedExpense)}</TableCell>
+                          </TableRow>
+                          <TableRow className="bg-primary/5">
+                            <TableCell colSpan={3} className="font-semibold">Net Invoice Amount</TableCell>
+                            <TableCell className="text-right font-bold text-primary">{formatCurrency(detail.netInvoiceAmount)}</TableCell>
+                          </TableRow>
+                        </TableBody>
+                      </Table>
+                    </div>
+                  )}
+
+                  {detail.allocatedPayments.length > 0 && (
+                    <div>
+                      <h4 className="font-semibold mb-2 flex items-center gap-2">
+                        <CreditCard size={16} className="text-success" />
+                        Payment Allocations ({detail.allocatedPayments.length})
+                      </h4>
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Payment Date</TableHead>
+                            <TableHead>Payment Mode</TableHead>
+                            <TableHead className="text-right">Allocated Amount</TableHead>
+                            <TableHead className="text-right">Days</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {detail.allocatedPayments.map((ap, idx) => {
+                            const days = Math.floor(
+                              (new Date(ap.payment.paymentDate).getTime() - 
+                               new Date(detail.invoice.invoiceDate).getTime()) / 
+                              (1000 * 60 * 60 * 24)
+                            )
+                            const displayDays = Math.max(0, days)
+                            return (
+                              <TableRow key={idx}>
+                                <TableCell>{format(new Date(ap.payment.paymentDate), 'dd MMM yyyy')}</TableCell>
+                                <TableCell>
+                                  <Badge variant="outline">{ap.payment.mode}</Badge>
+                                </TableCell>
+                                <TableCell className="text-right font-semibold">
+                                  {formatCurrency(ap.allocatedAmount)}
+                                </TableCell>
+                                <TableCell className="text-right">
+                                  <Badge variant={displayDays === 0 ? 'default' : 'secondary'}>
+                                    {displayDays} days
+                                  </Badge>
+                                </TableCell>
+                              </TableRow>
+                            )
+                          })}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+
+            {filteredInvoiceDetails.length === 0 && (
+              <Card>
+                <CardContent className="py-12 text-center text-muted-foreground">
+                  No invoices found matching the selected filters.
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

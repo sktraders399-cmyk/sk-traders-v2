@@ -38,6 +38,8 @@ import LossGainDayReportPage from '@/components/loss-gain-day-report-page'
 import CDAtRiskReportPage from '@/components/cd-at-risk-report-page'
 import MasterDashboardPage from '@/components/master-dashboard-page'
 import InvoiceWiseCostReportPage from '@/components/invoice-wise-cost-report-page'
+import PurchaseInvoiceDetailsPage from '@/components/purchase-invoice-details-page'
+import PaymentDetailsPage from '@/components/payment-details-page'
 
 function App() {
   const [currentFY] = useState(getCurrentFY())
@@ -157,6 +159,11 @@ function App() {
               <TabsTrigger value="sales-invoices">Sales Invoice</TabsTrigger>
               <TabsTrigger value="customer-payments">Customer Payment</TabsTrigger>
               <TabsTrigger value="fixed-schemes">Fixed Schemes</TabsTrigger>
+            </TabsList>
+
+            <TabsList className="grid grid-cols-2 w-full max-w-2xl mx-auto">
+              <TabsTrigger value="invoice-details">Invoice Details</TabsTrigger>
+              <TabsTrigger value="payment-details">Payment Details</TabsTrigger>
             </TabsList>
             
             <TabsList className="grid grid-cols-4 w-full max-w-4xl mx-auto">
@@ -390,6 +397,31 @@ function App() {
               expenseTypes={safeExpenseTypes}
               suppliers={safeSuppliers}
               invoices={safeInvoices}
+              currentFY={currentFY}
+            />
+          </TabsContent>
+
+          <TabsContent value="invoice-details" className="space-y-6">
+            <PurchaseInvoiceDetailsPage
+              invoices={safeInvoices}
+              payments={safePayments}
+              suppliers={safeSuppliers}
+              items={safeItems}
+              fixedSchemes={safeFixedSchemes}
+              receivedDiscounts={safeReceivedDiscounts}
+              expenseEntries={safeExpenseEntries}
+              expenseTypes={safeExpenseTypes}
+              currentFY={currentFY}
+            />
+          </TabsContent>
+
+          <TabsContent value="payment-details" className="space-y-6">
+            <PaymentDetailsPage
+              payments={safePayments}
+              invoices={safeInvoices}
+              suppliers={safeSuppliers}
+              fixedSchemes={safeFixedSchemes}
+              receivedDiscounts={safeReceivedDiscounts}
               currentFY={currentFY}
             />
           </TabsContent>
