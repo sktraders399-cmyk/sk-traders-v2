@@ -164,13 +164,15 @@ export function calculateExpectedDiscounts(
       
       const isAdvance = isPaymentAdvance(payment, paymentAllocations)
       
+      const calculatedDays = Math.floor(
+        (new Date(payment.paymentDate).getTime() - 
+         new Date(invoice.invoiceDate).getTime()) / 
+        (1000 * 60 * 60 * 24)
+      )
+      
       const paymentDays = isAdvance 
         ? 0 
-        : Math.floor(
-            (new Date(payment.paymentDate).getTime() - 
-             new Date(invoice.invoiceDate).getTime()) / 
-            (1000 * 60 * 60 * 24)
-          )
+        : Math.max(0, calculatedDays)
       
       const paymentCDRule = supplier.paymentCDRules?.find(
         rule => paymentDays >= rule.minDays && paymentDays <= rule.maxDays
@@ -201,11 +203,13 @@ export function calculateExpectedDiscounts(
         .sort((a, b) => new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime())[0]
       
       if (lastPayment) {
-        const daysSinceInvoice = Math.floor(
+        const calculatedDaysSinceInvoice = Math.floor(
           (new Date(lastPayment.paymentDate).getTime() - 
            new Date(invoice.invoiceDate).getTime()) / 
           (1000 * 60 * 60 * 24)
         )
+        
+        const daysSinceInvoice = Math.max(0, calculatedDaysSinceInvoice)
         
         const invoiceCloseCDRule = supplier.invoiceCloseCDRules?.find(
           rule => daysSinceInvoice >= rule.minDays && daysSinceInvoice <= rule.maxDays
