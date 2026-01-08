@@ -32,6 +32,12 @@ import ItemReportsPage from '@/components/item-reports-page'
 import ExpenseTypesPage from '@/components/expense-types-page'
 import ExpenseEntriesPage from '@/components/expense-entries-page'
 import FixedSchemesPage from '@/components/fixed-schemes-page'
+import InventoryReportPage from '@/components/inventory-report-page'
+import CostTrendReportPage from '@/components/cost-trend-report-page'
+import LossGainDayReportPage from '@/components/loss-gain-day-report-page'
+import CDAtRiskReportPage from '@/components/cd-at-risk-report-page'
+import MasterDashboardPage from '@/components/master-dashboard-page'
+import InvoiceWiseCostReportPage from '@/components/invoice-wise-cost-report-page'
 
 function App() {
   const [currentFY] = useState(getCurrentFY())
@@ -134,6 +140,11 @@ function App() {
       <main className="container mx-auto px-6 py-6">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <div className="flex flex-col gap-3">
+            <TabsList className="grid grid-cols-2 w-full max-w-2xl mx-auto">
+              <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+              <TabsTrigger value="reports">Reports</TabsTrigger>
+            </TabsList>
+
             <TabsList className="grid grid-cols-3 w-full max-w-2xl mx-auto">
               <TabsTrigger value="suppliers">Suppliers</TabsTrigger>
               <TabsTrigger value="customers">Customers</TabsTrigger>
@@ -160,6 +171,89 @@ function App() {
               <TabsTrigger value="expense-entries">Expense Entries</TabsTrigger>
             </TabsList>
           </div>
+
+          <TabsContent value="dashboard" className="space-y-6">
+            <MasterDashboardPage
+              suppliers={safeSuppliers}
+              customers={safeCustomers}
+              items={safeItems}
+              purchaseInvoices={safeInvoices}
+              salesInvoices={safeSalesInvoices}
+              payments={safePayments}
+              customerPayments={safeCustomerPayments}
+              expenseEntries={safeExpenseEntries}
+              expenseTypes={safeExpenseTypes}
+              fixedSchemes={safeFixedSchemes}
+              receivedDiscounts={safeReceivedDiscounts}
+              currentFY={currentFY}
+            />
+          </TabsContent>
+
+          <TabsContent value="reports" className="space-y-6">
+            <Tabs defaultValue="inventory" className="space-y-6">
+              <TabsList className="grid grid-cols-5 w-full max-w-5xl mx-auto">
+                <TabsTrigger value="inventory">Inventory</TabsTrigger>
+                <TabsTrigger value="cost-trend">Cost Trend</TabsTrigger>
+                <TabsTrigger value="loss-gain">Loss/Gain Days</TabsTrigger>
+                <TabsTrigger value="cd-risk">CD at Risk</TabsTrigger>
+                <TabsTrigger value="item-cost">Item Cost</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="inventory">
+                <InventoryReportPage
+                  items={safeItems}
+                  purchaseInvoices={safeInvoices}
+                  salesInvoices={safeSalesInvoices}
+                  currentFY={currentFY}
+                />
+              </TabsContent>
+
+              <TabsContent value="cost-trend">
+                <CostTrendReportPage
+                  purchaseInvoices={safeInvoices}
+                  salesInvoices={safeSalesInvoices}
+                  payments={safePayments}
+                  suppliers={safeSuppliers}
+                  expenseEntries={safeExpenseEntries}
+                  fixedSchemes={safeFixedSchemes}
+                  receivedDiscounts={safeReceivedDiscounts}
+                  currentFY={currentFY}
+                />
+              </TabsContent>
+
+              <TabsContent value="loss-gain">
+                <LossGainDayReportPage
+                  purchaseInvoices={safeInvoices}
+                  payments={safePayments}
+                  suppliers={safeSuppliers}
+                  currentFY={currentFY}
+                />
+              </TabsContent>
+
+              <TabsContent value="cd-risk">
+                <CDAtRiskReportPage
+                  purchaseInvoices={safeInvoices}
+                  payments={safePayments}
+                  suppliers={safeSuppliers}
+                  currentFY={currentFY}
+                />
+              </TabsContent>
+
+              <TabsContent value="item-cost">
+                <InvoiceWiseCostReportPage
+                  purchaseInvoices={safeInvoices}
+                  payments={safePayments}
+                  expenseEntries={safeExpenseEntries}
+                  expenseTypes={safeExpenseTypes}
+                  suppliers={safeSuppliers}
+                  items={safeItems}
+                  fixedSchemes={safeFixedSchemes}
+                  receivedDiscounts={safeReceivedDiscounts}
+                  currentFY={currentFY}
+                />
+              </TabsContent>
+            </Tabs>
+          </TabsContent>
 
           <TabsContent value="suppliers" className="space-y-6">
             <SuppliersPage 
