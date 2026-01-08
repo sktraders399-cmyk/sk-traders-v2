@@ -58,7 +58,7 @@ export interface PurchaseInvoice {
   supplierId: string
   invoiceNo: string
   invoiceDate: string
-  items: InvoiceItem[]
+  items?: InvoiceItem[]
   quantityMT: number
   invoiceAmount: number
   fy: string
@@ -143,7 +143,7 @@ export interface SalesInvoice {
   customerId: string
   invoiceNo: string
   invoiceDate: string
-  items: InvoiceItem[]
+  items?: InvoiceItem[]
   quantityMT: number
   invoiceAmount: number
   fy: string

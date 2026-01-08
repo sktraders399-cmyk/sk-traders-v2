@@ -66,6 +66,8 @@ export default function ItemReportsPage({
     const details = new Map<string, ItemPurchaseDetail>()
     
     purchaseInvoices.forEach(invoice => {
+      if (!invoice.items || !Array.isArray(invoice.items)) return
+      
       invoice.items.forEach(item => {
         const existingDetail = details.get(item.itemId)
         const itemData = items.find(i => i.id === item.itemId)
@@ -106,6 +108,8 @@ export default function ItemReportsPage({
     const details = new Map<string, ItemSalesDetail>()
     
     salesInvoices.forEach(invoice => {
+      if (!invoice.items || !Array.isArray(invoice.items)) return
+      
       invoice.items.forEach(item => {
         const existingDetail = details.get(item.itemId)
         const itemData = items.find(i => i.id === item.itemId)
@@ -148,6 +152,8 @@ export default function ItemReportsPage({
     const transactions: ItemTransactionDetail[] = []
     
     purchaseInvoices.forEach(invoice => {
+      if (!invoice.items || !Array.isArray(invoice.items)) return
+      
       const item = invoice.items.find(i => i.itemId === selectedItemId)
       if (item) {
         const supplier = suppliers.find(s => s.id === invoice.supplierId)
@@ -164,6 +170,8 @@ export default function ItemReportsPage({
     })
     
     salesInvoices.forEach(invoice => {
+      if (!invoice.items || !Array.isArray(invoice.items)) return
+      
       const item = invoice.items.find(i => i.itemId === selectedItemId)
       if (item) {
         const customer = customers.find(c => c.id === invoice.customerId)

@@ -363,7 +363,7 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
                         <TableCell className="font-medium">{getCustomerName(invoice.customerId)}</TableCell>
                         <TableCell>
                           <div className="text-sm">
-                            {invoice.items.map((item, idx) => (
+                            {(invoice.items || []).map((item, idx) => (
                               <div key={idx} className="text-muted-foreground">
                                 {getItemName(item.itemId)}: {formatMT(item.quantityMT)} @ {formatCurrency(item.rate)}/MT
                               </div>
