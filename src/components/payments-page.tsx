@@ -8,8 +8,9 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { Plus, CurrencyDollar, Trash } from '@phosphor-icons/react'
+import { Plus, CurrencyDollar, Trash, Info } from '@phosphor-icons/react'
 import { formatCurrency, calculatePaymentAllocations, isPaymentAdvance } from '@/lib/calculations'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 
 interface PaymentsPageProps {
   payments: Payment[]
@@ -65,7 +66,7 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">Payments</h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Record payments with automatic FIFO allocation to invoices
+            Chronological FIFO allocation - advances auto-allocate to future invoices
           </p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
@@ -151,6 +152,23 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
         </Card>
       ) : (
         <>
+          <Card className="bg-accent/10 border-accent/20">
+            <CardContent className="pt-6">
+              <div className="flex gap-3">
+                <Info size={20} className="text-accent mt-0.5 flex-shrink-0" />
+                <div className="space-y-2 text-sm">
+                  <p className="font-medium text-foreground">Complete FIFO Allocation System</p>
+                  <ul className="text-muted-foreground space-y-1">
+                    <li>• Payment on Jan 1 (₹5L) + Invoice on Jan 3 (₹10L) = ₹5L auto-allocated to invoice</li>
+                    <li>• Payment on Jan 1 (₹15L) + Invoice on Jan 3 (₹10L) = ₹10L to invoice, ₹5L advance</li>
+                    <li>• Adding invoice on Jan 2 recalculates everything chronologically</li>
+                    <li>• All allocations always calculated from source data in date order</li>
+                  </ul>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           <Card>
             <CardContent className="pt-6">
               <div className="text-sm text-muted-foreground mb-1">Total Payments</div>
@@ -188,6 +206,8 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
                       .map(payment => {
                         const supplier = supplierMap.get(payment.supplierId)
                         const paymentAllocations = allocations.filter(a => a.paymentId === payment.id)
+                        const totalAllocated = paymentAllocations.reduce((sum, a) => sum + a.allocatedAmount, 0)
+                        const unallocated = payment.amount - totalAllocated
                         const isAdvance = isPaymentAdvance(payment, allocations)
                         
                         return (
@@ -197,28 +217,71 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
                             <TableCell>
                               <Badge variant="outline">{payment.mode}</Badge>
                             </TableCell>
-                            <TableCell className="text-right font-mono">{formatCurrency(payment.amount)}</TableCell>
+                            <TableCell className="text-right">
+                              <div className="space-y-1">
+                                <div className="font-mono">{formatCurrency(payment.amount)}</div>
+                                {isAdvance && unallocated > 0 && (
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <div className="text-xs text-muted-foreground">
+                                        Allocated: {formatCurrency(totalAllocated)} | 
+                                        <span className="text-accent font-medium"> Advance: {formatCurrency(unallocated)}</span>
+                                      </div>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      <p>Unallocated amount will auto-allocate to future invoices</p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                )}
+                              </div>
+                            </TableCell>
                             <TableCell>
                               {isAdvance ? (
-                                <Badge className="bg-accent text-accent-foreground">Advance</Badge>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Badge className="bg-accent text-accent-foreground cursor-help">Advance</Badge>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>Payment has unallocated amount (treated as 0-day CD)</p>
+                                  </TooltipContent>
+                                </Tooltip>
                               ) : (
                                 <Badge variant="secondary">Regular</Badge>
                               )}
                             </TableCell>
                             <TableCell>
-                              <div className="text-sm space-y-1">
+                              <div className="text-sm space-y-1.5 max-w-xs">
                                 {paymentAllocations.length === 0 ? (
-                                  <span className="text-muted-foreground">No allocation</span>
+                                  <span className="text-muted-foreground text-xs">No allocation yet</span>
                                 ) : (
-                                  paymentAllocations.map(alloc => {
-                                    const invoice = invoiceMap.get(alloc.invoiceId)
-                                    return (
-                                      <div key={alloc.id} className="flex items-center gap-2">
-                                        <span className="text-muted-foreground">{invoice?.invoiceNo}</span>
-                                        <span className="font-mono text-xs">{formatCurrency(alloc.allocatedAmount)}</span>
-                                      </div>
-                                    )
-                                  })
+                                  paymentAllocations
+                                    .sort((a, b) => {
+                                      const invA = invoiceMap.get(a.invoiceId)
+                                      const invB = invoiceMap.get(b.invoiceId)
+                                      if (!invA || !invB) return 0
+                                      return new Date(invA.invoiceDate).getTime() - new Date(invB.invoiceDate).getTime()
+                                    })
+                                    .map((alloc, idx) => {
+                                      const invoice = invoiceMap.get(alloc.invoiceId)
+                                      return (
+                                        <Tooltip key={alloc.id}>
+                                          <TooltipTrigger asChild>
+                                            <div className="flex items-center gap-2 hover:bg-muted/50 rounded px-2 py-1 cursor-help">
+                                              <Badge variant="outline" className="text-xs font-mono">#{idx + 1}</Badge>
+                                              <span className="text-muted-foreground text-xs">{invoice?.invoiceNo}</span>
+                                              <span className="font-mono text-xs ml-auto">{formatCurrency(alloc.allocatedAmount)}</span>
+                                            </div>
+                                          </TooltipTrigger>
+                                          <TooltipContent>
+                                            <div className="space-y-1">
+                                              <p className="font-medium">FIFO Allocation #{idx + 1}</p>
+                                              <p className="text-xs">Invoice Date: {invoice?.invoiceDate && new Date(invoice.invoiceDate).toLocaleDateString('en-IN')}</p>
+                                              <p className="text-xs">Amount: {formatCurrency(alloc.allocatedAmount)}</p>
+                                            </div>
+                                          </TooltipContent>
+                                        </Tooltip>
+                                      )
+                                    })
                                 )}
                               </div>
                             </TableCell>

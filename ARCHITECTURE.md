@@ -37,14 +37,19 @@
 
 ### ✅ Automatic Advance Detection
 - Payment Entry does NOT have a manual "Advance Payment" checkbox
-- System automatically detects advance when:
-  - No open invoices available for FIFO allocation at payment time, OR
-  - Payment amount exceeds total pending invoice balance
+- System automatically detects advance when payment has unallocated amount after FIFO processing
 - Advance payments automatically use **0 Days for Payment CD calculation**
-- Advance payments auto-allocate FIFO when new invoices are added later
+- Advance payments auto-allocate to future invoices when added (complete recalculation)
 
-### ✅ FIFO Logic Everywhere
-- **Payment → Invoice allocation**: Oldest invoice first
+### ✅ Complete Chronological FIFO Allocation System
+- **Payment → Invoice allocation**: Processes ALL entries chronologically regardless of entry order
+- **Algorithm**: 
+  1. Combines all payments and invoices into single list
+  2. Sorts by date (invoices before payments on same date)
+  3. Maintains per-supplier queues of pending invoices and advance payments
+  4. Processes chronologically: advances allocate to future invoices, payments allocate to pending invoices
+- **Recalculation**: Every new payment/invoice triggers complete recalculation from scratch
+- **Example**: Payment Jan 1 (₹5L) + Invoice Jan 3 (₹10L) = ₹5L allocated; Adding Invoice Jan 2 (₹3L) recalculates = ₹3L to Jan 2, ₹2L to Jan 3
 - **Received Discount → Expected Discount allocation**: Oldest expected first
 - **Partial allocations allowed**: Payment/receipt can partially cover invoice/expected discount
 
@@ -69,6 +74,50 @@
 
 ## Calculation Engines
 
+### FIFO Payment Allocation Algorithm
+
+The core of the system is the chronological FIFO allocation engine in `calculatePaymentAllocations()`:
+
+```typescript
+Algorithm Overview:
+1. Combine all payments and invoices into a single chronological list
+2. Sort by date (with invoices before payments on same date)
+3. Process each entry in order:
+   - For invoices: Allocate from advance payment queue, add remainder to pending invoice queue
+   - For payments: Allocate to pending invoice queue, add remainder to advance payment queue
+4. Maintain separate queues per supplier
+5. Generate allocation records for all successful matches
+```
+
+**Key Characteristics:**
+- **Stateless**: Always calculates from scratch, never stores intermediate state
+- **Complete Recalculation**: Every new entry triggers full reprocessing
+- **Per-Supplier**: Each supplier has independent FIFO queues
+- **Partial Allocations**: Supports splitting payments/invoices across multiple allocations
+- **Chronological**: Processes strictly by date regardless of entry order
+
+**Example Flow:**
+```
+Initial State: Empty
+
+Add: Payment P1 (Jan 1, ₹5L, Supplier A)
+→ No invoices yet
+→ P1 added to advance queue for Supplier A
+
+Add: Invoice I1 (Jan 3, ₹10L, Supplier A)
+→ Recalculate from scratch
+→ Process Jan 1: P1 (₹5L) → advance queue
+→ Process Jan 3: I1 (₹10L) → allocate ₹5L from P1, ₹5L remains pending
+→ Allocations: [P1→I1: ₹5L]
+
+Add: Invoice I2 (Jan 2, ₹3L, Supplier A)
+→ Recalculate from scratch
+→ Process Jan 1: P1 (₹5L) → advance queue
+→ Process Jan 2: I2 (₹3L) → allocate ₹3L from P1, P1 has ₹2L left
+→ Process Jan 3: I1 (₹10L) → allocate ₹2L from P1, ₹8L remains pending
+→ Allocations: [P1→I2: ₹3L, P1→I1: ₹2L]
+```
+
 ### Payment CD Calculation
 ```typescript
 // For advance payments (auto-detected)
@@ -80,8 +129,8 @@ paymentDays = Math.floor((paymentDate - invoiceDate) / (1000 * 60 * 60 * 24))
 // Find applicable CD rule
 rule = paymentCDRules.find(r => paymentDays >= r.minDays && paymentDays <= r.maxDays)
 
-// Calculate expected discount
-expectedAmount = (allocatedAmount / invoiceAmount) * quantityMT * rule.ratePerMT
+// Calculate expected discount (IMPORTANT: % on payment amount, NOT per MT)
+expectedAmount = (allocatedPaymentAmount * rule.percentageRate) / 100
 ```
 
 ### Invoice Close CD Calculation

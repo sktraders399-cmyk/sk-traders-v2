@@ -17,42 +17,113 @@ export function calculatePaymentAllocations(
 ): PaymentAllocation[] {
   const allocations: PaymentAllocation[] = []
   
-  const sortedPayments = [...payments].sort((a, b) => 
-    new Date(a.paymentDate).getTime() - new Date(b.paymentDate).getTime()
-  )
+  type Entry = 
+    | { type: 'invoice'; date: Date; data: PurchaseInvoice }
+    | { type: 'payment'; date: Date; data: Payment }
   
-  const sortedInvoices = [...invoices].sort((a, b) => 
-    new Date(a.invoiceDate).getTime() - new Date(b.invoiceDate).getTime()
-  )
+  const entries: Entry[] = [
+    ...invoices.map(inv => ({ 
+      type: 'invoice' as const, 
+      date: new Date(inv.invoiceDate), 
+      data: inv 
+    })),
+    ...payments.map(pay => ({ 
+      type: 'payment' as const, 
+      date: new Date(pay.paymentDate), 
+      data: pay 
+    }))
+  ]
   
-  const invoiceBalances = new Map(
-    sortedInvoices.map(inv => [inv.id, inv.invoiceAmount])
-  )
-  
-  for (const payment of sortedPayments) {
-    let remainingPayment = payment.amount
+  entries.sort((a, b) => {
+    const timeDiff = a.date.getTime() - b.date.getTime()
+    if (timeDiff !== 0) return timeDiff
     
-    for (const invoice of sortedInvoices) {
-      if (invoice.supplierId !== payment.supplierId) continue
-      if (new Date(invoice.invoiceDate) > new Date(payment.paymentDate)) continue
+    if (a.type === 'invoice' && b.type === 'payment') return -1
+    if (a.type === 'payment' && b.type === 'invoice') return 1
+    return 0
+  })
+  
+  const supplierState = new Map<string, {
+    pendingInvoices: { invoice: PurchaseInvoice; balance: number }[]
+    advancePayments: { payment: Payment; balance: number }[]
+  }>()
+  
+  for (const entry of entries) {
+    if (entry.type === 'invoice') {
+      const invoice = entry.data
+      const supplierId = invoice.supplierId
       
-      const invoiceBalance = invoiceBalances.get(invoice.id) || 0
-      if (invoiceBalance <= 0) continue
+      if (!supplierState.has(supplierId)) {
+        supplierState.set(supplierId, { pendingInvoices: [], advancePayments: [] })
+      }
       
-      const allocationAmount = Math.min(remainingPayment, invoiceBalance)
+      const state = supplierState.get(supplierId)!
+      let remainingInvoice = invoice.invoiceAmount
       
-      allocations.push({
-        id: `${payment.id}-${invoice.id}-${allocations.length}`,
-        paymentId: payment.id,
-        invoiceId: invoice.id,
-        allocatedAmount: allocationAmount,
-        fy: payment.fy
-      })
+      while (state.advancePayments.length > 0 && remainingInvoice > 0) {
+        const advancePayment = state.advancePayments[0]
+        const allocationAmount = Math.min(remainingInvoice, advancePayment.balance)
+        
+        allocations.push({
+          id: `${advancePayment.payment.id}-${invoice.id}-${allocations.length}`,
+          paymentId: advancePayment.payment.id,
+          invoiceId: invoice.id,
+          allocatedAmount: allocationAmount,
+          fy: invoice.fy
+        })
+        
+        remainingInvoice -= allocationAmount
+        advancePayment.balance -= allocationAmount
+        
+        if (advancePayment.balance <= 0) {
+          state.advancePayments.shift()
+        }
+      }
       
-      invoiceBalances.set(invoice.id, invoiceBalance - allocationAmount)
-      remainingPayment -= allocationAmount
+      if (remainingInvoice > 0) {
+        state.pendingInvoices.push({
+          invoice,
+          balance: remainingInvoice
+        })
+      }
       
-      if (remainingPayment <= 0) break
+    } else {
+      const payment = entry.data
+      const supplierId = payment.supplierId
+      
+      if (!supplierState.has(supplierId)) {
+        supplierState.set(supplierId, { pendingInvoices: [], advancePayments: [] })
+      }
+      
+      const state = supplierState.get(supplierId)!
+      let remainingPayment = payment.amount
+      
+      while (state.pendingInvoices.length > 0 && remainingPayment > 0) {
+        const pendingInvoice = state.pendingInvoices[0]
+        const allocationAmount = Math.min(remainingPayment, pendingInvoice.balance)
+        
+        allocations.push({
+          id: `${payment.id}-${pendingInvoice.invoice.id}-${allocations.length}`,
+          paymentId: payment.id,
+          invoiceId: pendingInvoice.invoice.id,
+          allocatedAmount: allocationAmount,
+          fy: payment.fy
+        })
+        
+        remainingPayment -= allocationAmount
+        pendingInvoice.balance -= allocationAmount
+        
+        if (pendingInvoice.balance <= 0) {
+          state.pendingInvoices.shift()
+        }
+      }
+      
+      if (remainingPayment > 0) {
+        state.advancePayments.push({
+          payment,
+          balance: remainingPayment
+        })
+      }
     }
   }
   

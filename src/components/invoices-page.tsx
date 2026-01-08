@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Plus, Receipt, Trash, X } from '@phosphor-icons/react'
+import { Plus, Receipt, Trash, X, Info } from '@phosphor-icons/react'
 import { formatCurrency, formatMT } from '@/lib/calculations'
 import { ScrollArea } from '@/components/ui/scroll-area'
 
@@ -315,6 +315,22 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         </Card>
       ) : (
         <>
+          <Card className="bg-accent/10 border-accent/20">
+            <CardContent className="pt-6">
+              <div className="flex gap-3">
+                <Info size={20} className="text-accent mt-0.5 flex-shrink-0" />
+                <div className="space-y-2 text-sm">
+                  <p className="font-medium text-foreground">FIFO Allocation Updates Automatically</p>
+                  <p className="text-muted-foreground">
+                    Adding an invoice with an earlier date will trigger complete FIFO recalculation. 
+                    All existing payments and invoices are reprocessed chronologically, ensuring advances 
+                    allocate to the earliest available invoices.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           <div className="grid grid-cols-2 gap-4">
             <Card>
               <CardContent className="pt-6">

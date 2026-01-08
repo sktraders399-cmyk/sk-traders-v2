@@ -40,12 +40,16 @@ This is a full-featured ERP with multiple interconnected modules including purch
 - **Progression**: Click New → Select supplier → Calendar date → Add items → For each: select item, enter quantity/rate → Auto-calculate amount → Total calculated → Save → FIFO allocations recalculated
 - **Success criteria**: Invoice stored with multiple items, totals calculated correctly, appears in pending allocations, triggers discount expectations
 
-### Payment Entry & Auto-Allocation
-- **Functionality**: Record payments with FIFO-based automatic allocation to oldest pending invoices; system automatically detects advance payments
-- **Purpose**: Track payment status and calculate payment-based discounts
+### Payment Entry & Auto-Allocation (Complete FIFO System)
+- **Functionality**: Record payments with true chronological FIFO allocation that processes all payments and invoices in date order, automatically handling advance payments and future invoices
+- **Purpose**: Track payment status with accurate allocation regardless of entry timing
 - **Trigger**: User clicks "New Payment"
-- **Progression**: Click New → Select supplier → Enter amount/date/mode → Save → Auto-FIFO allocates to available invoices → Unallocated amount automatically marked as Advance → Payment CD calculated (0 days for advances)
-- **Success criteria**: Payment allocated correctly to oldest invoices first, unallocated amounts automatically treated as advance with 0-day CD, advance status determined by system not user
+- **Progression**: Click New → Select supplier → Enter amount/date/mode → Save → Complete FIFO recalculation from all entries → Advances auto-allocate to future invoices → Payment CD calculated (0 days for advances)
+- **Success criteria**: 
+  - Payment dated Jan 1 for ₹5L with invoice dated Jan 3 for ₹10L → ₹5L allocated to Jan 3 invoice
+  - Payment dated Jan 1 for ₹15L with invoice dated Jan 3 for ₹10L → ₹10L to invoice, ₹5L remains unallocated (advance)
+  - Adding invoice dated Jan 2 recalculates entire FIFO chain, reallocating existing payments correctly
+  - All entries processed chronologically regardless of entry order, always calculating from source data
 
 ### Discount Wallet (Live Calculation Engine)
 - **Functionality**: Calculate expected discounts from Payment CD (% on payment amount), Invoice Close CD (₹/MT), and Fixed Schemes (₹/MT); track received discounts with FIFO allocation
@@ -84,7 +88,9 @@ This is a full-featured ERP with multiple interconnected modules including purch
 
 ## Edge Case Handling
 
-**Advance Payments** - Automatically detected when payment amount exceeds available invoice balance or no invoices exist; always treated as 0-day CD regardless of timing, properly allocated in FIFO sequence when new invoices are added
+**Advance Payments** - Automatically detected when payment amount exceeds available invoice balance or no invoices exist at that date; always treated as 0-day CD; advances automatically allocate to future dated invoices when added, with complete FIFO recalculation from all source entries
+
+**FIFO Recalculation** - Every payment or invoice addition triggers complete recalculation from scratch; if payment on Jan 1, invoice on Jan 3, then invoice added on Jan 2, system recalculates entire allocation chain chronologically ensuring payment allocates to Jan 2 invoice first, then Jan 3
 
 **Partial Allocations** - Payments or discounts can partially cover invoices/expected amounts, remainder stays pending
 
