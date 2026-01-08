@@ -10,7 +10,6 @@ export interface Supplier {
   name: string
   paymentCDRules: PaymentCDRule[]
   invoiceCloseCDRules: InvoiceCloseCDRule[]
-  fixedSchemes: FixedScheme[]
   annualTarget?: AnnualTarget
 }
 
@@ -28,6 +27,8 @@ export interface InvoiceCloseCDRule {
 
 export interface FixedScheme {
   id: string
+  supplierId: string
+  schemeName: string
   ratePerMT: number
   fromDate: string
   toDate: string

@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { ReceivedDiscount, Supplier, PurchaseInvoice, Payment, DiscountCategory } from '@/lib/types'
+import { ReceivedDiscount, Supplier, PurchaseInvoice, Payment, DiscountCategory, FixedScheme } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -25,6 +25,7 @@ interface DiscountWalletPageProps {
   payments: Payment[]
   receivedDiscounts: ReceivedDiscount[]
   setReceivedDiscounts: (updater: (prev: ReceivedDiscount[]) => ReceivedDiscount[]) => void
+  fixedSchemes: FixedScheme[]
   currentFY: string
 }
 
@@ -34,6 +35,7 @@ export default function DiscountWalletPage({
   payments,
   receivedDiscounts,
   setReceivedDiscounts,
+  fixedSchemes,
   currentFY
 }: DiscountWalletPageProps) {
   const [open, setOpen] = useState(false)
@@ -50,8 +52,8 @@ export default function DiscountWalletPage({
   )
 
   const expectedDiscounts = useMemo(() => 
-    calculateExpectedDiscounts(fyInvoices, fyPayments, paymentAllocations, suppliers),
-    [fyInvoices, fyPayments, paymentAllocations, suppliers]
+    calculateExpectedDiscounts(fyInvoices, fyPayments, paymentAllocations, suppliers, fixedSchemes),
+    [fyInvoices, fyPayments, paymentAllocations, suppliers, fixedSchemes]
   )
 
   const { allocations: discountAllocations, receivedStatus } = useMemo(() => 

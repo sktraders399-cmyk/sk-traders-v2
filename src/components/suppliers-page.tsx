@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Supplier, PaymentCDRule, InvoiceCloseCDRule, FixedScheme } from '@/lib/types'
+import { Supplier, PaymentCDRule, InvoiceCloseCDRule } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -41,17 +41,6 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
       })
     }
 
-    const fixedSchemes: FixedScheme[] = []
-    const fixedSchemeCount = parseInt(formData.get('fixedSchemeCount') as string) || 0
-    for (let i = 0; i < fixedSchemeCount; i++) {
-      fixedSchemes.push({
-        id: `scheme-${Date.now()}-${i}`,
-        ratePerMT: parseFloat(formData.get(`fixedScheme${i}Rate`) as string) || 0,
-        fromDate: formData.get(`fixedScheme${i}FromDate`) as string,
-        toDate: formData.get(`fixedScheme${i}ToDate`) as string
-      })
-    }
-
     const annualTargetMT = parseFloat(formData.get('annualTargetMT') as string) || 0
     const annualTargetRate = parseFloat(formData.get('annualTargetRate') as string) || 0
 
@@ -60,7 +49,6 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
       name: formData.get('name') as string,
       paymentCDRules,
       invoiceCloseCDRules,
-      fixedSchemes,
       annualTarget: annualTargetMT > 0 ? {
         targetMT: annualTargetMT,
         ratePerMT: annualTargetRate
@@ -179,19 +167,6 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
                   </div>
                 )}
 
-                {supplier.fixedSchemes && supplier.fixedSchemes.length > 0 && (
-                  <div>
-                    <h4 className="text-sm font-medium mb-2">Fixed Schemes</h4>
-                    <div className="space-y-1 text-sm">
-                      {supplier.fixedSchemes.map((scheme, idx) => (
-                        <div key={idx} className="text-muted-foreground">
-                          {formatCurrency(scheme.ratePerMT)}/MT ({scheme.fromDate} to {scheme.toDate})
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
                 {supplier.annualTarget && (
                   <div>
                     <h4 className="text-sm font-medium mb-2">Annual Target</h4>
@@ -212,13 +187,11 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
 function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HTMLFormElement>) => void, supplier: Supplier | null }) {
   const [paymentCDCount, setPaymentCDCount] = useState(supplier?.paymentCDRules?.length || 0)
   const [invoiceCloseCDCount, setInvoiceCloseCDCount] = useState(supplier?.invoiceCloseCDRules?.length || 0)
-  const [fixedSchemeCount, setFixedSchemeCount] = useState(supplier?.fixedSchemes?.length || 0)
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
       <input type="hidden" name="paymentCDCount" value={paymentCDCount} />
       <input type="hidden" name="invoiceCloseCDCount" value={invoiceCloseCDCount} />
-      <input type="hidden" name="fixedSchemeCount" value={fixedSchemeCount} />
 
       <div className="space-y-2">
         <Label htmlFor="name">Supplier Name</Label>
@@ -330,60 +303,6 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
                 variant="ghost" 
                 size="sm"
                 onClick={() => setInvoiceCloseCDCount(invoiceCloseCDCount - 1)}
-              >
-                <Trash size={16} />
-              </Button>
-            )}
-          </div>
-        ))}
-      </div>
-
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <Label>Fixed Schemes (Optional)</Label>
-          <Button 
-            type="button" 
-            variant="outline" 
-            size="sm"
-            onClick={() => setFixedSchemeCount(fixedSchemeCount + 1)}
-          >
-            <Plus size={16} />
-          </Button>
-        </div>
-        <p className="text-xs text-muted-foreground">Fixed discount schemes based on date ranges</p>
-        {Array.from({ length: fixedSchemeCount }).map((_, idx) => (
-          <div key={idx} className="flex gap-2 items-end">
-            <div className="flex-1">
-              <Label className="text-xs">Rate/MT (₹)</Label>
-              <Input 
-                name={`fixedScheme${idx}Rate`}
-                type="number"
-                step="0.01"
-                defaultValue={supplier?.fixedSchemes[idx]?.ratePerMT}
-              />
-            </div>
-            <div className="flex-1">
-              <Label className="text-xs">From Date</Label>
-              <Input 
-                name={`fixedScheme${idx}FromDate`}
-                type="date"
-                defaultValue={supplier?.fixedSchemes[idx]?.fromDate}
-              />
-            </div>
-            <div className="flex-1">
-              <Label className="text-xs">To Date</Label>
-              <Input 
-                name={`fixedScheme${idx}ToDate`}
-                type="date"
-                defaultValue={supplier?.fixedSchemes[idx]?.toDate}
-              />
-            </div>
-            {fixedSchemeCount > 1 && (
-              <Button 
-                type="button" 
-                variant="ghost" 
-                size="sm"
-                onClick={() => setFixedSchemeCount(Math.max(0, fixedSchemeCount - 1))}
               >
                 <Trash size={16} />
               </Button>

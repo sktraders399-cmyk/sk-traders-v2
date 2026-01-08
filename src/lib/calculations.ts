@@ -8,7 +8,8 @@ import {
   Supplier,
   ExpectedAnnualDiscount,
   PendingAnnualDiscount,
-  DiscountAllocation
+  DiscountAllocation,
+  FixedScheme
 } from './types'
 
 export function calculatePaymentAllocations(
@@ -145,7 +146,8 @@ export function calculateExpectedDiscounts(
   invoices: PurchaseInvoice[],
   payments: Payment[],
   paymentAllocations: PaymentAllocation[],
-  suppliers: Supplier[]
+  suppliers: Supplier[],
+  fixedSchemes: FixedScheme[] = []
 ): ExpectedDiscount[] {
   const expectedDiscounts: ExpectedDiscount[] = []
   const supplierMap = new Map(suppliers.map(s => [s.id, s]))
@@ -231,7 +233,9 @@ export function calculateExpectedDiscounts(
       }
     }
     
-    for (const scheme of supplier.fixedSchemes || []) {
+    const applicableSchemes = fixedSchemes.filter(scheme => scheme.supplierId === supplier.id)
+    
+    for (const scheme of applicableSchemes) {
       const invoiceDate = new Date(invoice.invoiceDate)
       const fromDate = new Date(scheme.fromDate)
       const toDate = new Date(scheme.toDate)
@@ -248,7 +252,7 @@ export function calculateExpectedDiscounts(
           ratePerMT: scheme.ratePerMT,
           expectedAmount: invoice.quantityMT * scheme.ratePerMT,
           invoiceNo: invoice.invoiceNo,
-          schemeName: `Fixed Scheme ₹${scheme.ratePerMT}/MT`
+          schemeName: scheme.schemeName
         })
       }
     }

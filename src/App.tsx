@@ -14,7 +14,8 @@ import {
   SalesInvoice,
   CustomerPayment,
   ExpenseType,
-  ExpenseEntry
+  ExpenseEntry,
+  FixedScheme
 } from '@/lib/types'
 import SuppliersPage from '@/components/suppliers-page'
 import ItemsPage from '@/components/items-page'
@@ -30,6 +31,7 @@ import CustomerLedgerPage from '@/components/customer-ledger-page'
 import ItemReportsPage from '@/components/item-reports-page'
 import ExpenseTypesPage from '@/components/expense-types-page'
 import ExpenseEntriesPage from '@/components/expense-entries-page'
+import FixedSchemesPage from '@/components/fixed-schemes-page'
 
 function App() {
   const [currentFY] = useState(getCurrentFY())
@@ -44,6 +46,7 @@ function App() {
   const [customerPayments, setCustomerPaymentsRaw] = useKV<CustomerPayment[]>('customer-payments', [])
   const [expenseTypes, setExpenseTypesRaw] = useKV<ExpenseType[]>('expense-types', [])
   const [expenseEntries, setExpenseEntriesRaw] = useKV<ExpenseEntry[]>('expense-entries', [])
+  const [fixedSchemes, setFixedSchemesRaw] = useKV<FixedScheme[]>('fixed-schemes', [])
   
   const [activeTab, setActiveTab] = useState('suppliers')
 
@@ -57,6 +60,7 @@ function App() {
   const safeCustomerPayments = customerPayments || []
   const safeExpenseTypes = expenseTypes || []
   const safeExpenseEntries = expenseEntries || []
+  const safeFixedSchemes = fixedSchemes || []
   
   const setSuppliers = (updater: (prev: Supplier[]) => Supplier[]) => {
     setSuppliersRaw((prev) => updater(prev || []))
@@ -98,6 +102,10 @@ function App() {
     setExpenseEntriesRaw((prev) => updater(prev || []))
   }
 
+  const setFixedSchemes = (updater: (prev: FixedScheme[]) => FixedScheme[]) => {
+    setFixedSchemesRaw((prev) => updater(prev || []))
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card sticky top-0 z-50 shadow-sm">
@@ -132,11 +140,12 @@ function App() {
               <TabsTrigger value="items">Items</TabsTrigger>
             </TabsList>
             
-            <TabsList className="grid grid-cols-4 w-full max-w-4xl mx-auto">
+            <TabsList className="grid grid-cols-5 w-full max-w-5xl mx-auto">
               <TabsTrigger value="invoices">Purchase Invoice</TabsTrigger>
               <TabsTrigger value="payments">Supplier Payment</TabsTrigger>
               <TabsTrigger value="sales-invoices">Sales Invoice</TabsTrigger>
               <TabsTrigger value="customer-payments">Customer Payment</TabsTrigger>
+              <TabsTrigger value="fixed-schemes">Fixed Schemes</TabsTrigger>
             </TabsList>
             
             <TabsList className="grid grid-cols-4 w-full max-w-4xl mx-auto">
@@ -212,6 +221,14 @@ function App() {
             />
           </TabsContent>
 
+          <TabsContent value="fixed-schemes" className="space-y-6">
+            <FixedSchemesPage
+              fixedSchemes={safeFixedSchemes}
+              setFixedSchemes={setFixedSchemes}
+              suppliers={safeSuppliers}
+            />
+          </TabsContent>
+
           <TabsContent value="wallet" className="space-y-6">
             <DiscountWalletPage
               suppliers={safeSuppliers}
@@ -219,6 +236,7 @@ function App() {
               payments={safePayments}
               receivedDiscounts={safeReceivedDiscounts}
               setReceivedDiscounts={setReceivedDiscounts}
+              fixedSchemes={safeFixedSchemes}
               currentFY={currentFY}
             />
           </TabsContent>
