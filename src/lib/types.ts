@@ -8,13 +8,19 @@ export interface Item {
 export interface Supplier {
   id: string
   name: string
-  paymentCDRules: CDRule[]
-  invoiceCloseCDRules: CDRule[]
+  paymentCDRules: PaymentCDRule[]
+  invoiceCloseCDRules: InvoiceCloseCDRule[]
   fixedSchemes: FixedScheme[]
   annualTarget?: AnnualTarget
 }
 
-export interface CDRule {
+export interface PaymentCDRule {
+  minDays: number
+  maxDays: number
+  percentageRate: number
+}
+
+export interface InvoiceCloseCDRule {
   minDays: number
   maxDays: number
   ratePerMT: number

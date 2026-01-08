@@ -106,7 +106,7 @@ export function calculateExpectedDiscounts(
       )
       
       if (paymentCDRule) {
-        const allocatedQtyMT = (allocation.allocatedAmount / invoice.invoiceAmount) * invoice.quantityMT
+        const discountAmount = (allocation.allocatedAmount * paymentCDRule.percentageRate) / 100
         
         expectedDiscounts.push({
           id: `paymentCD-${allocation.id}`,
@@ -114,9 +114,9 @@ export function calculateExpectedDiscounts(
           invoiceId: invoice.id,
           type: 'paymentCD',
           earnedDate: payment.paymentDate,
-          eligibleQuantityMT: allocatedQtyMT,
-          ratePerMT: paymentCDRule.ratePerMT,
-          expectedAmount: allocatedQtyMT * paymentCDRule.ratePerMT,
+          eligibleQuantityMT: 0,
+          ratePerMT: 0,
+          expectedAmount: discountAmount,
           invoiceNo: invoice.invoiceNo
         })
       }

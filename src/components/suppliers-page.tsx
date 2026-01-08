@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Supplier, CDRule, FixedScheme } from '@/lib/types'
+import { Supplier, PaymentCDRule, InvoiceCloseCDRule, FixedScheme } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -21,17 +21,17 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
     
-    const paymentCDRules: CDRule[] = []
+    const paymentCDRules: PaymentCDRule[] = []
     const paymentCDCount = parseInt(formData.get('paymentCDCount') as string) || 0
     for (let i = 0; i < paymentCDCount; i++) {
       paymentCDRules.push({
         minDays: parseInt(formData.get(`paymentCD${i}MinDays`) as string) || 0,
         maxDays: parseInt(formData.get(`paymentCD${i}MaxDays`) as string) || 0,
-        ratePerMT: parseFloat(formData.get(`paymentCD${i}Rate`) as string) || 0
+        percentageRate: parseFloat(formData.get(`paymentCD${i}Rate`) as string) || 0
       })
     }
 
-    const invoiceCloseCDRules: CDRule[] = []
+    const invoiceCloseCDRules: InvoiceCloseCDRule[] = []
     const invoiceCloseCDCount = parseInt(formData.get('invoiceCloseCDCount') as string) || 0
     for (let i = 0; i < invoiceCloseCDCount; i++) {
       invoiceCloseCDRules.push({
@@ -155,11 +155,11 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
               <CardContent className="space-y-4">
                 {supplier.paymentCDRules.length > 0 && (
                   <div>
-                    <h4 className="text-sm font-medium mb-2">Payment CD Rules</h4>
+                    <h4 className="text-sm font-medium mb-2">Payment CD Rules (% on Payment Amount)</h4>
                     <div className="space-y-1 text-sm">
                       {supplier.paymentCDRules.map((rule, idx) => (
                         <div key={idx} className="text-muted-foreground">
-                          {rule.minDays}-{rule.maxDays} days: {formatCurrency(rule.ratePerMT)}/MT
+                          {rule.minDays}-{rule.maxDays} days: {rule.percentageRate}%
                         </div>
                       ))}
                     </div>
@@ -210,8 +210,8 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
 }
 
 function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HTMLFormElement>) => void, supplier: Supplier | null }) {
-  const [paymentCDCount, setPaymentCDCount] = useState(supplier?.paymentCDRules.length || 1)
-  const [invoiceCloseCDCount, setInvoiceCloseCDCount] = useState(supplier?.invoiceCloseCDRules.length || 1)
+  const [paymentCDCount, setPaymentCDCount] = useState(supplier?.paymentCDRules.length || 0)
+  const [invoiceCloseCDCount, setInvoiceCloseCDCount] = useState(supplier?.invoiceCloseCDRules.length || 0)
   const [fixedSchemeCount, setFixedSchemeCount] = useState(supplier?.fixedSchemes.length || 0)
 
   return (
@@ -232,7 +232,7 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <Label>Payment CD Rules</Label>
+          <Label>Payment CD Rules (% on Payment Amount)</Label>
           <Button 
             type="button" 
             variant="outline" 
@@ -242,6 +242,7 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
             <Plus size={16} />
           </Button>
         </div>
+        <p className="text-xs text-muted-foreground">Payment CD is always calculated as a percentage of the payment amount, not per MT</p>
         {Array.from({ length: paymentCDCount }).map((_, idx) => (
           <div key={idx} className="flex gap-2 items-end">
             <div className="flex-1">
@@ -250,7 +251,6 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
                 name={`paymentCD${idx}MinDays`}
                 type="number"
                 defaultValue={supplier?.paymentCDRules[idx]?.minDays}
-                required
               />
             </div>
             <div className="flex-1">
@@ -259,26 +259,34 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
                 name={`paymentCD${idx}MaxDays`}
                 type="number"
                 defaultValue={supplier?.paymentCDRules[idx]?.maxDays}
-                required
               />
             </div>
             <div className="flex-1">
-              <Label className="text-xs">Rate/MT (₹)</Label>
+              <Label className="text-xs">Percentage (%)</Label>
               <Input 
                 name={`paymentCD${idx}Rate`}
                 type="number"
                 step="0.01"
-                defaultValue={supplier?.paymentCDRules[idx]?.ratePerMT}
-                required
+                defaultValue={supplier?.paymentCDRules[idx]?.percentageRate}
               />
             </div>
+            {paymentCDCount > 1 && (
+              <Button 
+                type="button" 
+                variant="ghost" 
+                size="sm"
+                onClick={() => setPaymentCDCount(paymentCDCount - 1)}
+              >
+                <Trash size={16} />
+              </Button>
+            )}
           </div>
         ))}
       </div>
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <Label>Invoice Close CD Rules</Label>
+          <Label>Invoice Close CD Rules (Optional)</Label>
           <Button 
             type="button" 
             variant="outline" 
@@ -288,6 +296,7 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
             <Plus size={16} />
           </Button>
         </div>
+        <p className="text-xs text-muted-foreground">Invoice Close CD is calculated per MT based on days to close the invoice</p>
         {Array.from({ length: invoiceCloseCDCount }).map((_, idx) => (
           <div key={idx} className="flex gap-2 items-end">
             <div className="flex-1">
@@ -296,7 +305,6 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
                 name={`invoiceCloseCD${idx}MinDays`}
                 type="number"
                 defaultValue={supplier?.invoiceCloseCDRules[idx]?.minDays}
-                required
               />
             </div>
             <div className="flex-1">
@@ -305,7 +313,6 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
                 name={`invoiceCloseCD${idx}MaxDays`}
                 type="number"
                 defaultValue={supplier?.invoiceCloseCDRules[idx]?.maxDays}
-                required
               />
             </div>
             <div className="flex-1">
@@ -315,16 +322,25 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
                 type="number"
                 step="0.01"
                 defaultValue={supplier?.invoiceCloseCDRules[idx]?.ratePerMT}
-                required
               />
             </div>
+            {invoiceCloseCDCount > 1 && (
+              <Button 
+                type="button" 
+                variant="ghost" 
+                size="sm"
+                onClick={() => setInvoiceCloseCDCount(invoiceCloseCDCount - 1)}
+              >
+                <Trash size={16} />
+              </Button>
+            )}
           </div>
         ))}
       </div>
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <Label>Fixed Schemes</Label>
+          <Label>Fixed Schemes (Optional)</Label>
           <Button 
             type="button" 
             variant="outline" 
@@ -334,6 +350,7 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
             <Plus size={16} />
           </Button>
         </div>
+        <p className="text-xs text-muted-foreground">Fixed discount schemes based on date ranges</p>
         {Array.from({ length: fixedSchemeCount }).map((_, idx) => (
           <div key={idx} className="flex gap-2 items-end">
             <div className="flex-1">
@@ -343,7 +360,6 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
                 type="number"
                 step="0.01"
                 defaultValue={supplier?.fixedSchemes[idx]?.ratePerMT}
-                required
               />
             </div>
             <div className="flex-1">
@@ -352,7 +368,6 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
                 name={`fixedScheme${idx}FromDate`}
                 type="date"
                 defaultValue={supplier?.fixedSchemes[idx]?.fromDate}
-                required
               />
             </div>
             <div className="flex-1">
@@ -361,9 +376,18 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
                 name={`fixedScheme${idx}ToDate`}
                 type="date"
                 defaultValue={supplier?.fixedSchemes[idx]?.toDate}
-                required
               />
             </div>
+            {fixedSchemeCount > 1 && (
+              <Button 
+                type="button" 
+                variant="ghost" 
+                size="sm"
+                onClick={() => setFixedSchemeCount(Math.max(0, fixedSchemeCount - 1))}
+              >
+                <Trash size={16} />
+              </Button>
+            )}
           </div>
         ))}
       </div>

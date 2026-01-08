@@ -20,11 +20,11 @@ This is a full-featured ERP with multiple interconnected modules including purch
 - **Success criteria**: FY cannot be changed accidentally, all data filtered by active FY
 
 ### Master Data Management (Suppliers, Items & Customers)
-- **Functionality**: Create and manage supplier profiles with discount rules, payment terms, and annual targets; manage item master with steel products
-- **Purpose**: Foundation for all purchase and discount calculations
+- **Functionality**: Create and manage supplier profiles with optional discount rules (Payment CD as % on payment amount, Invoice Close CD as ₹/MT, Fixed Schemes as ₹/MT), payment terms, and annual targets; manage item master with steel products
+- **Purpose**: Foundation for all purchase and discount calculations; all discount configurations are optional for maximum flexibility
 - **Trigger**: User navigates to Masters section
-- **Progression**: Masters menu → Supplier/Item/Customer form → Enter details → Save → Persisted to DB
-- **Success criteria**: Data survives browser refresh, discount rules apply correctly in calculations, items available for invoice entry
+- **Progression**: Masters menu → Supplier/Item/Customer form → Enter details → Configure discount rules (all optional) → Save → Persisted to DB
+- **Success criteria**: Data survives browser refresh, Payment CD calculates as percentage of payment amount (not per MT), other discount rules apply correctly as per MT rates, items available for invoice entry, suppliers can exist without any discount rules
 
 ### Item Master Management
 - **Functionality**: Create and manage items (steel products) with name, unit (MT/KG/TON/PCS), and description
@@ -48,11 +48,11 @@ This is a full-featured ERP with multiple interconnected modules including purch
 - **Success criteria**: Payment allocated correctly to oldest invoices first, unallocated amounts automatically treated as advance with 0-day CD, advance status determined by system not user
 
 ### Discount Wallet (Live Calculation Engine)
-- **Functionality**: Calculate expected discounts from Payment CD, Invoice Close CD, and Fixed Schemes; track received discounts with FIFO allocation
-- **Purpose**: Real-time visibility into earned vs received discounts
+- **Functionality**: Calculate expected discounts from Payment CD (% on payment amount), Invoice Close CD (₹/MT), and Fixed Schemes (₹/MT); track received discounts with FIFO allocation
+- **Purpose**: Real-time visibility into earned vs received discounts with different calculation methods per discount type
 - **Trigger**: Navigate to Discount Wallet page
-- **Progression**: Page load → Query source data → Calculate expected discounts → Match with received → Display pending balance
-- **Success criteria**: Expected = Σ(eligible transactions), Pending = Expected - Allocated Received, totals always accurate
+- **Progression**: Page load → Query source data → Calculate expected discounts (Payment CD as % of payment amount, others per MT) → Match with received → Display pending balance
+- **Success criteria**: Payment CD calculated as (Payment Amount × Percentage) / 100, Invoice Close CD and Fixed Schemes calculated as Quantity MT × Rate per MT, Pending = Expected - Allocated Received, totals always accurate
 
 ### Received Discount Entry & FIFO Allocation
 - **Functionality**: Record received discount amounts which auto-allocate FIFO to pending expected discounts
@@ -97,6 +97,8 @@ This is a full-featured ERP with multiple interconnected modules including purch
 **Concurrent Calculations** - FIFO engine handles multiple pending items correctly, oldest first always
 
 **Empty States** - Graceful handling when no suppliers, items, invoices, payments, or discounts exist yet
+
+**Optional Discount Rules** - Suppliers can be created without any discount rules; Payment CD uses percentage on payment amount, Invoice Close CD and Fixed Schemes use per MT rates; rules are independent and any combination is valid including none at all
 
 **Item Validation** - Invoice entry requires items to be added first, prevents creating invoices without item master data
 
