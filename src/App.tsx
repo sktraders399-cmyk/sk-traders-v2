@@ -33,11 +33,8 @@ import ExpenseTypesPage from '@/components/expense-types-page'
 import ExpenseEntriesPage from '@/components/expense-entries-page'
 import FixedSchemesPage from '@/components/fixed-schemes-page'
 import InventoryReportPage from '@/components/inventory-report-page'
-import CostTrendReportPage from '@/components/cost-trend-report-page'
-import LossGainDayReportPage from '@/components/loss-gain-day-report-page'
 import CDAtRiskReportPage from '@/components/cd-at-risk-report-page'
 import MasterDashboardPage from '@/components/master-dashboard-page'
-import InvoiceWiseCostReportPage from '@/components/invoice-wise-cost-report-page'
 import PurchaseInvoiceDetailsPage from '@/components/purchase-invoice-details-page'
 import PaymentDetailsPage from '@/components/payment-details-page'
 
@@ -195,7 +192,7 @@ function App() {
               receivedDiscounts={safeReceivedDiscounts}
               currentFY={currentFY}
               onNavigateToReport={(reportName) => {
-                if (reportName === 'inventory' || reportName === 'cost-trend' || reportName === 'loss-gain' || reportName === 'cd-risk' || reportName === 'item-cost') {
+                if (reportName === 'inventory' || reportName === 'cd-risk') {
                   setActiveReportTab(reportName)
                   setActiveTab('reports')
                 } else {
@@ -207,12 +204,9 @@ function App() {
 
           <TabsContent value="reports" className="space-y-6">
             <Tabs value={activeReportTab} onValueChange={setActiveReportTab} className="space-y-6">
-              <TabsList className="grid grid-cols-5 w-full max-w-5xl mx-auto">
+              <TabsList className="grid grid-cols-2 w-full max-w-2xl mx-auto">
                 <TabsTrigger value="inventory">Inventory</TabsTrigger>
-                <TabsTrigger value="cost-trend">Cost Trend</TabsTrigger>
-                <TabsTrigger value="loss-gain">Loss/Gain Days</TabsTrigger>
                 <TabsTrigger value="cd-risk">CD at Risk</TabsTrigger>
-                <TabsTrigger value="item-cost">Item Cost</TabsTrigger>
               </TabsList>
 
               <TabsContent value="inventory">
@@ -224,47 +218,11 @@ function App() {
                 />
               </TabsContent>
 
-              <TabsContent value="cost-trend">
-                <CostTrendReportPage
-                  purchaseInvoices={safeInvoices}
-                  salesInvoices={safeSalesInvoices}
-                  payments={safePayments}
-                  suppliers={safeSuppliers}
-                  expenseEntries={safeExpenseEntries}
-                  fixedSchemes={safeFixedSchemes}
-                  receivedDiscounts={safeReceivedDiscounts}
-                  currentFY={currentFY}
-                />
-              </TabsContent>
-
-              <TabsContent value="loss-gain">
-                <LossGainDayReportPage
-                  purchaseInvoices={safeInvoices}
-                  payments={safePayments}
-                  suppliers={safeSuppliers}
-                  currentFY={currentFY}
-                />
-              </TabsContent>
-
               <TabsContent value="cd-risk">
                 <CDAtRiskReportPage
                   purchaseInvoices={safeInvoices}
                   payments={safePayments}
                   suppliers={safeSuppliers}
-                  currentFY={currentFY}
-                />
-              </TabsContent>
-
-              <TabsContent value="item-cost">
-                <InvoiceWiseCostReportPage
-                  purchaseInvoices={safeInvoices}
-                  payments={safePayments}
-                  expenseEntries={safeExpenseEntries}
-                  expenseTypes={safeExpenseTypes}
-                  suppliers={safeSuppliers}
-                  items={safeItems}
-                  fixedSchemes={safeFixedSchemes}
-                  receivedDiscounts={safeReceivedDiscounts}
                   currentFY={currentFY}
                 />
               </TabsContent>

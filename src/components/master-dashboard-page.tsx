@@ -26,8 +26,7 @@ import {
 } from '@/lib/calculations'
 import {
   calculateInventoryReport,
-  calculateCDAtRisk,
-  calculateInvoiceWiseCost
+  calculateCDAtRisk
 } from '@/lib/report-calculations'
 import {
   TrendUp,
@@ -107,19 +106,6 @@ export default function MasterDashboardPage({
     return calculateCDAtRisk(purchaseInvoices, payments, paymentAllocations, suppliers)
   }, [purchaseInvoices, payments, paymentAllocations, suppliers])
 
-  const invoiceCosts = useMemo(() => {
-    return calculateInvoiceWiseCost(
-      purchaseInvoices,
-      expenseEntries,
-      expenseTypes,
-      suppliers,
-      items,
-      payments,
-      fixedSchemes,
-      receivedDiscounts
-    )
-  }, [purchaseInvoices, expenseEntries, expenseTypes, suppliers, items, payments, fixedSchemes, receivedDiscounts])
-
   const dashboardMetrics = useMemo(() => {
     const totalPurchases = purchaseInvoices.reduce((sum, inv) => sum + inv.invoiceAmount, 0)
     const totalSales = salesInvoices.reduce((sum, inv) => sum + inv.invoiceAmount, 0)
@@ -155,10 +141,7 @@ export default function MasterDashboardPage({
     const totalCDAtRisk = cdAtRiskData.reduce((sum, cd) => sum + cd.totalCDAtRisk, 0)
     const criticalInvoices = cdAtRiskData.filter(cd => cd.totalCDAtRisk > 10000).length
 
-    const totalNetCost = invoiceCosts.reduce((sum, ic) => sum + ic.netCost, 0)
-    const totalDiscountsReceived = invoiceCosts.reduce((sum, ic) => sum + ic.totalDiscounts, 0)
-
-    const grossProfit = totalSales - totalNetCost
+    const grossProfit = totalSales - totalPurchases
     const netProfit = grossProfit - expenseEntries
       .filter(exp => {
         const expType = expenseTypes.find(et => et.id === exp.expenseTypeId)
@@ -185,8 +168,7 @@ export default function MasterDashboardPage({
       totalCDAtRisk,
       criticalInvoices,
       grossProfit,
-      netProfit,
-      totalDiscountsReceived
+      netProfit
     }
   }, [
     purchaseInvoices,
@@ -202,8 +184,7 @@ export default function MasterDashboardPage({
     expectedAnnual,
     annualAllocations,
     inventoryData,
-    cdAtRiskData,
-    invoiceCosts
+    cdAtRiskData
   ])
 
   return (
@@ -223,10 +204,10 @@ export default function MasterDashboardPage({
       <div className="space-y-6">
         <div>
           <h3 className="text-lg font-semibold mb-3">Financial Performance</h3>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2">
             <Card 
               className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-accent"
-              onClick={() => onNavigateToReport('cost-trend')}
+              onClick={() => onNavigateToReport('sales-invoices')}
             >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Sales Revenue</CardTitle>
@@ -249,8 +230,33 @@ export default function MasterDashboardPage({
 
             <Card 
               className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-accent"
-              onClick={() => onNavigateToReport('cost-trend')}
+              onClick={() => onNavigateToReport('invoices')}
             >
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Purchase Cost</CardTitle>
+                <TrendDown className="h-5 w-5 text-destructive" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-mono font-semibold text-destructive">
+                  {formatCurrency(dashboardMetrics.totalPurchases)}
+                </div>
+                <p className="text-xs text-muted-foreground mt-2">
+                  {purchaseInvoices.length} invoices
+                </p>
+                <div className="flex items-center gap-2 mt-3">
+                  <Button variant="ghost" size="sm" className="text-xs h-7 px-2">
+                    View Details <ArrowRight className="ml-1 h-3 w-3" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="text-lg font-semibold mb-3">Profit Analysis</h3>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Gross Profit</CardTitle>
                 <ChartLine className="h-5 w-5 text-accent" />
@@ -260,20 +266,12 @@ export default function MasterDashboardPage({
                   {formatCurrency(dashboardMetrics.grossProfit)}
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Sales - Net Cost
+                  Sales - Purchase Cost
                 </p>
-                <div className="flex items-center gap-2 mt-3">
-                  <Button variant="ghost" size="sm" className="text-xs h-7 px-2">
-                    Cost Trend <ArrowRight className="ml-1 h-3 w-3" />
-                  </Button>
-                </div>
               </CardContent>
             </Card>
 
-            <Card 
-              className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-accent"
-              onClick={() => onNavigateToReport('cost-trend')}
-            >
+            <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Net Profit</CardTitle>
                 <ChartLine className="h-5 w-5 text-primary" />
@@ -285,11 +283,6 @@ export default function MasterDashboardPage({
                 <p className="text-xs text-muted-foreground mt-2">
                   After expenses
                 </p>
-                <div className="flex items-center gap-2 mt-3">
-                  <Button variant="ghost" size="sm" className="text-xs h-7 px-2">
-                    Profit Analysis <ArrowRight className="ml-1 h-3 w-3" />
-                  </Button>
-                </div>
               </CardContent>
             </Card>
           </div>
@@ -400,7 +393,7 @@ export default function MasterDashboardPage({
 
             <Card 
               className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-accent"
-              onClick={() => onNavigateToReport('item-cost')}
+              onClick={() => onNavigateToReport('item-reports')}
             >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Item Reports</CardTitle>
@@ -425,7 +418,7 @@ export default function MasterDashboardPage({
                 </div>
                 <div className="flex items-center gap-2 mt-3">
                   <Button variant="ghost" size="sm" className="text-xs h-7 px-2">
-                    Item Cost Analysis <ArrowRight className="ml-1 h-3 w-3" />
+                    Item Analysis <ArrowRight className="ml-1 h-3 w-3" />
                   </Button>
                 </div>
               </CardContent>
@@ -458,7 +451,7 @@ export default function MasterDashboardPage({
                   </div>
                   <div className="flex justify-between text-xs mt-1">
                     <span className="text-muted-foreground">Received</span>
-                    <span className="font-mono text-success">{formatCurrency(dashboardMetrics.totalDiscountsReceived)}</span>
+                    <span className="font-mono text-success">{formatCurrency(dashboardMetrics.totalDiscountReceived)}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 mt-3">
@@ -535,29 +528,7 @@ export default function MasterDashboardPage({
 
         <div>
           <h3 className="text-lg font-semibold mb-3">Additional Reports</h3>
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card 
-              className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-accent"
-              onClick={() => onNavigateToReport('loss-gain')}
-            >
-              <CardHeader>
-                <CardTitle className="text-base">Loss/Gain Days</CardTitle>
-                <CardDescription>
-                  Invoice-wise payment timing analysis
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-between">
-                  <div className="text-sm text-muted-foreground">
-                    Track CD earning patterns
-                  </div>
-                  <Button variant="outline" size="sm">
-                    View Report <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-
+          <div className="grid gap-4 md:grid-cols-1">
             <Card 
               className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-accent"
               onClick={() => onNavigateToReport('item-reports')}

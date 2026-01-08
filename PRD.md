@@ -10,12 +10,12 @@ A strict source-driven ERP system where all reports, balances, and KPIs are calc
 **Complexity Level**: Complex Application (advanced functionality, likely with multiple views)
 This is a full-featured ERP with multiple interconnected modules including purchase management, payment processing, FIFO allocation engines, and complex discount calculation logic across multiple categories.
 
-### Item Reports with Invoice-wise Cost Analysis
-- **Functionality**: View item-wise purchase/sales reports with detailed invoice-wise cost calculation including expenses, discounts (Payment CD, Invoice Close CD, Fixed Schemes), and net cost per MT
-- **Purpose**: Understand true cost per item per invoice after all adjustments for accurate pricing and profitability analysis
+### Item Reports with Invoice-wise Purchase & Sales Tracking
+- **Functionality**: View item-wise purchase/sales reports showing all transactions per item
+- **Purpose**: Understand item movement and transaction history for analysis
 - **Trigger**: Navigate to Item Reports page
-- **Progression**: Select item → View all transactions → See invoice-wise breakdown → Cost includes: base amount + linked expenses - all discount types → Display final cost per MT
-- **Success criteria**: Each invoice shows item cost with proportional expense allocation, all three discount types deducted proportionally, accurate net cost per MT displayed
+- **Progression**: Select item → View all purchase transactions → View all sales transactions → Display summary totals
+- **Success criteria**: All purchases and sales for selected item displayed with dates, quantities, rates, and amounts
 
 ### Inventory Report
 - **Functionality**: Real-time stock position showing total purchases, sales, current balance, and stock valuation by item
@@ -23,20 +23,6 @@ This is a full-featured ERP with multiple interconnected modules including purch
 - **Trigger**: Navigate to Reports → Inventory
 - **Progression**: Page load → Calculate from source invoices → Show item-wise summary → Display totals
 - **Success criteria**: Balance = Purchases - Sales, stock value calculated using average purchase rate, all calculations live from source data
-
-### Cost Trend Report
-- **Functionality**: Month-wise analysis of average purchase cost, sales price, and margin trends after accounting for expenses and discounts
-- **Purpose**: Track cost evolution and margin performance over time
-- **Trigger**: Navigate to Reports → Cost Trend
-- **Progression**: Page load → Group by month → Calculate net costs (purchases + expenses - discounts) → Compare with sales → Show margin
-- **Success criteria**: Monthly aggregation accurate, margin calculated correctly, trends visible across FY
-
-### Loss/Gain Day Report
-- **Functionality**: Analyze financial impact of payment timing - early payments result in opportunity cost loss, late payments beyond optimal window result in working capital cost
-- **Purpose**: Identify and quantify the financial impact of payment timing decisions
-- **Trigger**: Navigate to Reports → Loss/Gain Days
-- **Progression**: Page load → Calculate payment days for each allocation → Compare with optimal window (0-30 days) → Calculate impact using estimated rates → Show transaction-wise breakdown
-- **Success criteria**: Early payments (negative days) show loss, late payments (>30 days) show gain/additional cost, totals summarized
 
 ### CD at Risk Report
 - **Functionality**: Identify unpaid invoices with potential discount loss, showing current CD eligibility and next slab information
