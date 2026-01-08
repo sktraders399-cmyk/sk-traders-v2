@@ -199,7 +199,7 @@ export function calculateExpectedDiscounts(
     
     const isFullyPaid = invoiceAllocations.reduce((sum, a) => sum + a.allocatedAmount, 0) >= invoice.invoiceAmount
     
-    if (isFullyPaid) {
+    if (isFullyPaid && supplier.invoiceCloseCDRules && supplier.invoiceCloseCDRules.length > 0) {
       const lastPayment = payments
         .filter(p => invoiceAllocations.some(a => a.paymentId === p.id))
         .sort((a, b) => new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime())[0]
@@ -213,22 +213,26 @@ export function calculateExpectedDiscounts(
         
         const daysSinceInvoice = Math.max(0, calculatedDaysSinceInvoice)
         
-        const invoiceCloseCDRule = supplier.invoiceCloseCDRules?.find(
-          rule => daysSinceInvoice >= rule.minDays && daysSinceInvoice <= rule.maxDays
-        )
+        const maxSlabDays = Math.max(...supplier.invoiceCloseCDRules.map(rule => rule.maxDays))
         
-        if (invoiceCloseCDRule) {
-          expectedDiscounts.push({
-            id: `invoiceCloseCD-${invoice.id}`,
-            supplierId: supplier.id,
-            invoiceId: invoice.id,
-            type: 'invoiceCloseCD',
-            earnedDate: lastPayment.paymentDate,
-            eligibleQuantityMT: invoice.quantityMT,
-            ratePerMT: invoiceCloseCDRule.ratePerMT,
-            expectedAmount: invoice.quantityMT * invoiceCloseCDRule.ratePerMT,
-            invoiceNo: invoice.invoiceNo
-          })
+        if (daysSinceInvoice <= maxSlabDays) {
+          const invoiceCloseCDRule = supplier.invoiceCloseCDRules.find(
+            rule => daysSinceInvoice >= rule.minDays && daysSinceInvoice <= rule.maxDays
+          )
+          
+          if (invoiceCloseCDRule) {
+            expectedDiscounts.push({
+              id: `invoiceCloseCD-${invoice.id}`,
+              supplierId: supplier.id,
+              invoiceId: invoice.id,
+              type: 'invoiceCloseCD',
+              earnedDate: lastPayment.paymentDate,
+              eligibleQuantityMT: invoice.quantityMT,
+              ratePerMT: invoiceCloseCDRule.ratePerMT,
+              expectedAmount: invoice.quantityMT * invoiceCloseCDRule.ratePerMT,
+              invoiceNo: invoice.invoiceNo
+            })
+          }
         }
       }
     }
