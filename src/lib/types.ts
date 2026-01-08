@@ -41,6 +41,9 @@ export interface AnnualTarget {
 export interface Customer {
   id: string
   name: string
+  email?: string
+  phone?: string
+  address?: string
 }
 
 export interface InvoiceItem {
@@ -134,3 +137,35 @@ export interface PendingAnnualDiscount extends ExpectedAnnualDiscount {
 }
 
 export type DiscountCategory = 'paymentCD' | 'invoiceCloseCD' | 'fixedScheme' | 'all'
+
+export interface SalesInvoice {
+  id: string
+  customerId: string
+  invoiceNo: string
+  invoiceDate: string
+  items: InvoiceItem[]
+  quantityMT: number
+  invoiceAmount: number
+  fy: string
+}
+
+export interface CustomerPayment {
+  id: string
+  customerId: string
+  paymentDate: string
+  amount: number
+  mode: 'NEFT' | 'Cash' | 'Cheque' | 'UPI'
+  notes?: string
+  fy: string
+}
+
+export interface LedgerEntry {
+  date: string
+  description: string
+  invoiceNo?: string
+  debit: number
+  credit: number
+  balance: number
+  type: 'invoice' | 'payment'
+  refId: string
+}

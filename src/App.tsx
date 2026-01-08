@@ -10,7 +10,9 @@ import {
   PaymentAllocation,
   ReceivedDiscount,
   Customer,
-  Item
+  Item,
+  SalesInvoice,
+  CustomerPayment
 } from '@/lib/types'
 import SuppliersPage from '@/components/suppliers-page'
 import ItemsPage from '@/components/items-page'
@@ -18,6 +20,11 @@ import InvoicesPage from '@/components/invoices-page'
 import PaymentsPage from '@/components/payments-page'
 import DiscountWalletPage from '@/components/discount-wallet-page'
 import AnnualDiscountPage from '@/components/annual-discount-page'
+import CustomersPage from '@/components/customers-page'
+import SalesInvoicesPage from '@/components/sales-invoices-page'
+import CustomerPaymentsPage from '@/components/customer-payments-page'
+import SupplierLedgerPage from '@/components/supplier-ledger-page'
+import CustomerLedgerPage from '@/components/customer-ledger-page'
 
 function App() {
   const [currentFY] = useState(getCurrentFY())
@@ -28,17 +35,26 @@ function App() {
   const [invoices, setInvoicesRaw] = useKV<PurchaseInvoice[]>('invoices', [])
   const [payments, setPaymentsRaw] = useKV<Payment[]>('payments', [])
   const [receivedDiscounts, setReceivedDiscountsRaw] = useKV<ReceivedDiscount[]>('received-discounts', [])
+  const [salesInvoices, setSalesInvoicesRaw] = useKV<SalesInvoice[]>('sales-invoices', [])
+  const [customerPayments, setCustomerPaymentsRaw] = useKV<CustomerPayment[]>('customer-payments', [])
   
   const [activeTab, setActiveTab] = useState('suppliers')
 
   const safeSuppliers = suppliers || []
+  const safeCustomers = customers || []
   const safeItems = items || []
   const safeInvoices = invoices || []
   const safePayments = payments || []
   const safeReceivedDiscounts = receivedDiscounts || []
+  const safeSalesInvoices = salesInvoices || []
+  const safeCustomerPayments = customerPayments || []
   
   const setSuppliers = (updater: (prev: Supplier[]) => Supplier[]) => {
     setSuppliersRaw((prev) => updater(prev || []))
+  }
+  
+  const setCustomers = (updater: (prev: Customer[]) => Customer[]) => {
+    setCustomersRaw((prev) => updater(prev || []))
   }
   
   const setItems = (updater: (prev: Item[]) => Item[]) => {
@@ -55,6 +71,14 @@ function App() {
   
   const setReceivedDiscounts = (updater: (prev: ReceivedDiscount[]) => ReceivedDiscount[]) => {
     setReceivedDiscountsRaw((prev) => updater(prev || []))
+  }
+  
+  const setSalesInvoices = (updater: (prev: SalesInvoice[]) => SalesInvoice[]) => {
+    setSalesInvoicesRaw((prev) => updater(prev || []))
+  }
+  
+  const setCustomerPayments = (updater: (prev: CustomerPayment[]) => CustomerPayment[]) => {
+    setCustomerPaymentsRaw((prev) => updater(prev || []))
   }
 
   return (
@@ -84,19 +108,38 @@ function App() {
 
       <main className="container mx-auto px-6 py-6">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid grid-cols-6 w-full max-w-4xl mx-auto">
-            <TabsTrigger value="suppliers">Suppliers</TabsTrigger>
-            <TabsTrigger value="items">Items</TabsTrigger>
-            <TabsTrigger value="invoices">Invoices</TabsTrigger>
-            <TabsTrigger value="payments">Payments</TabsTrigger>
-            <TabsTrigger value="wallet">Discount Wallet</TabsTrigger>
-            <TabsTrigger value="annual">Annual Discount</TabsTrigger>
-          </TabsList>
+          <div className="flex flex-col gap-3">
+            <TabsList className="grid grid-cols-3 w-full max-w-2xl mx-auto">
+              <TabsTrigger value="suppliers">Suppliers</TabsTrigger>
+              <TabsTrigger value="customers">Customers</TabsTrigger>
+              <TabsTrigger value="items">Items</TabsTrigger>
+            </TabsList>
+            
+            <TabsList className="grid grid-cols-4 w-full max-w-4xl mx-auto">
+              <TabsTrigger value="invoices">Purchase Invoice</TabsTrigger>
+              <TabsTrigger value="payments">Supplier Payment</TabsTrigger>
+              <TabsTrigger value="sales-invoices">Sales Invoice</TabsTrigger>
+              <TabsTrigger value="customer-payments">Customer Payment</TabsTrigger>
+            </TabsList>
+            
+            <TabsList className="grid grid-cols-3 w-full max-w-3xl mx-auto">
+              <TabsTrigger value="wallet">Discount Wallet</TabsTrigger>
+              <TabsTrigger value="annual">Annual Discount</TabsTrigger>
+              <TabsTrigger value="ledgers">Ledgers</TabsTrigger>
+            </TabsList>
+          </div>
 
           <TabsContent value="suppliers" className="space-y-6">
             <SuppliersPage 
               suppliers={safeSuppliers}
               setSuppliers={setSuppliers}
+            />
+          </TabsContent>
+
+          <TabsContent value="customers" className="space-y-6">
+            <CustomersPage 
+              customers={safeCustomers}
+              setCustomers={setCustomers}
             />
           </TabsContent>
 
@@ -127,6 +170,25 @@ function App() {
             />
           </TabsContent>
 
+          <TabsContent value="sales-invoices" className="space-y-6">
+            <SalesInvoicesPage
+              salesInvoices={safeSalesInvoices}
+              setSalesInvoices={setSalesInvoices}
+              customers={safeCustomers}
+              items={safeItems}
+              currentFY={currentFY}
+            />
+          </TabsContent>
+
+          <TabsContent value="customer-payments" className="space-y-6">
+            <CustomerPaymentsPage
+              customerPayments={safeCustomerPayments}
+              setCustomerPayments={setCustomerPayments}
+              customers={safeCustomers}
+              currentFY={currentFY}
+            />
+          </TabsContent>
+
           <TabsContent value="wallet" className="space-y-6">
             <DiscountWalletPage
               suppliers={safeSuppliers}
@@ -146,6 +208,23 @@ function App() {
               setReceivedDiscounts={setReceivedDiscounts}
               currentFY={currentFY}
             />
+          </TabsContent>
+
+          <TabsContent value="ledgers" className="space-y-6">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+              <SupplierLedgerPage
+                suppliers={safeSuppliers}
+                invoices={safeInvoices}
+                payments={safePayments}
+                currentFY={currentFY}
+              />
+              <CustomerLedgerPage
+                customers={safeCustomers}
+                salesInvoices={safeSalesInvoices}
+                customerPayments={safeCustomerPayments}
+                currentFY={currentFY}
+              />
+            </div>
           </TabsContent>
         </Tabs>
       </main>

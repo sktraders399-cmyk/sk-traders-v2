@@ -20,11 +20,11 @@ This is a full-featured ERP with multiple interconnected modules including purch
 - **Success criteria**: FY cannot be changed accidentally, all data filtered by active FY
 
 ### Master Data Management (Suppliers, Items & Customers)
-- **Functionality**: Create and manage supplier profiles with optional discount rules (Payment CD as % on payment amount, Invoice Close CD as ₹/MT, Fixed Schemes as ₹/MT), payment terms, and annual targets; manage item master with steel products
-- **Purpose**: Foundation for all purchase and discount calculations; all discount configurations are optional for maximum flexibility
+- **Functionality**: Create and manage supplier profiles with optional discount rules (Payment CD as % on payment amount, Invoice Close CD as ₹/MT, Fixed Schemes as ₹/MT), payment terms, and annual targets; manage item master with steel products; manage customer master with contact details
+- **Purpose**: Foundation for all purchase/sales and discount calculations; all discount configurations are optional for maximum flexibility
 - **Trigger**: User navigates to Masters section
-- **Progression**: Masters menu → Supplier/Item/Customer form → Enter details → Configure discount rules (all optional) → Save → Persisted to DB
-- **Success criteria**: Data survives browser refresh, Payment CD calculates as percentage of payment amount (not per MT), other discount rules apply correctly as per MT rates, items available for invoice entry, suppliers can exist without any discount rules
+- **Progression**: Masters menu → Supplier/Item/Customer form → Enter details → Configure discount rules (all optional for suppliers) → Save → Persisted to DB
+- **Success criteria**: Data survives browser refresh, Payment CD calculates as percentage of payment amount (not per MT), other discount rules apply correctly as per MT rates, items available for invoice entry, suppliers can exist without any discount rules, customers available for sales invoices
 
 ### Item Master Management
 - **Functionality**: Create and manage items (steel products) with name, unit (MT/KG/TON/PCS), and description
@@ -72,6 +72,27 @@ This is a full-featured ERP with multiple interconnected modules including purch
 - **Progression**: Page load → Calculate achieved MT from invoices → Apply rate/MT → Compare with received → Show pending
 - **Success criteria**: Expected = Achieved MT × Rate, received amounts FIFO allocated, deletes work correctly
 
+### Sales Invoice Entry with Item Selection
+- **Functionality**: Record sales invoices with customer, date, and multiple line items (item, quantity, rate, amount) - same table format as purchase invoices
+- **Purpose**: Track customer sales with detailed item-level tracking
+- **Trigger**: User clicks "New Sales Invoice"
+- **Progression**: Click New → Select customer → Calendar date → Add items → For each: select item, enter quantity/rate → Auto-calculate amount → Total calculated → Save
+- **Success criteria**: Invoice stored with multiple items, totals calculated correctly, appears in customer ledger
+
+### Customer Payment Entry (Direct Ledger Impact)
+- **Functionality**: Record customer payments directly affecting their ledger balance without FIFO allocation
+- **Purpose**: Track customer payment receipts with simple ledger accounting
+- **Trigger**: User clicks "New Customer Payment"
+- **Progression**: Click New → Select customer → Enter amount/date/mode/notes → Save → Ledger balance updated directly
+- **Success criteria**: Payment recorded, customer ledger balance reduced, no FIFO allocation needed
+
+### Supplier and Customer Ledger
+- **Functionality**: View complete transaction history and running balance for each supplier and customer
+- **Purpose**: Track outstanding balances, payment history, and transaction details
+- **Trigger**: Navigate to Ledgers page and select supplier/customer
+- **Progression**: Select party → View all invoices and payments chronologically → See running balance → View summary totals
+- **Success criteria**: All transactions shown in date order, running balance calculated correctly, debit/credit displayed properly, outstanding balance highlighted
+
 ### Source-Driven Delete Operations
 - **Functionality**: Deleting any source entry instantly recalculates all dependent values across the system
 - **Purpose**: Maintain data integrity and real-time accuracy
@@ -107,6 +128,10 @@ This is a full-featured ERP with multiple interconnected modules including purch
 **Optional Discount Rules** - Suppliers can be created without any discount rules; Payment CD uses percentage on payment amount, Invoice Close CD and Fixed Schemes use per MT rates; rules are independent and any combination is valid including none at all
 
 **Item Validation** - Invoice entry requires items to be added first, prevents creating invoices without item master data
+
+**Customer Payments No FIFO** - Customer payments directly affect ledger balance, no FIFO allocation system needed unlike supplier payments which have discount CD calculations
+
+**Separate Sales and Purchase** - Sales invoices and customer payments are tracked separately from purchase invoices and supplier payments; items are shared across both
 
 ## Design Direction
 
