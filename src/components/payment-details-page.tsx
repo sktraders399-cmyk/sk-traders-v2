@@ -87,20 +87,12 @@ export default function PaymentDetailsPage({
           )
           const days = Math.max(0, calculatedDays)
 
-          const invoiceCDs = expectedDiscounts.filter(
-            ed => ed.type === 'paymentCD' && 
-                  ed.invoiceId === invoice.id && 
-                  paymentAllocations.some(pa => 
-                    pa.paymentId === payment.id && 
-                    pa.invoiceId === invoice.id
-                  )
-          )
-          const cdEarned = invoiceCDs.reduce((sum, cd) => sum + cd.expectedAmount, 0)
-
           const paymentCDRule = supplier.paymentCDRules?.find(
             rule => days >= rule.minDays && days <= rule.maxDays
           )
           const cdPercentage = paymentCDRule?.percentageRate || 0
+          
+          const cdEarned = (alloc.allocatedAmount * cdPercentage) / 100
 
           const totalCDFromInvoice = expectedDiscounts
             .filter(ed => ed.invoiceId === invoice.id)
