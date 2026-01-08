@@ -2,6 +2,20 @@ import { useState, useEffect } from 'react'
 import { useKV } from '@github/spark/hooks'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { Trash, Database } from '@phosphor-icons/react'
+import { toast } from 'sonner'
 import { getCurrentFY } from '@/lib/calculations'
 import {
   Supplier,
@@ -112,6 +126,42 @@ function App() {
     setFixedSchemesRaw((prev) => updater(prev || []))
   }
 
+  const handleClearAllData = async () => {
+    try {
+      setSuppliersRaw([])
+      setCustomersRaw([])
+      setItemsRaw([])
+      setInvoicesRaw([])
+      setPaymentsRaw([])
+      setReceivedDiscountsRaw([])
+      setSalesInvoicesRaw([])
+      setCustomerPaymentsRaw([])
+      setExpenseTypesRaw([])
+      setExpenseEntriesRaw([])
+      setFixedSchemesRaw([])
+      
+      toast.success('All data cleared successfully')
+    } catch (error) {
+      toast.error('Failed to clear data')
+    }
+  }
+
+  const dataCounts = {
+    suppliers: safeSuppliers.length,
+    customers: safeCustomers.length,
+    items: safeItems.length,
+    purchaseInvoices: safeInvoices.length,
+    salesInvoices: safeSalesInvoices.length,
+    payments: safePayments.length,
+    customerPayments: safeCustomerPayments.length,
+    expenseTypes: safeExpenseTypes.length,
+    expenseEntries: safeExpenseEntries.length,
+    receivedDiscounts: safeReceivedDiscounts.length,
+    fixedSchemes: safeFixedSchemes.length
+  }
+  
+  const totalDataCount = Object.values(dataCounts).reduce((sum, count) => sum + count, 0)
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card sticky top-0 z-50">
@@ -125,10 +175,100 @@ function App() {
                 Source-Driven Financial Management
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               <Badge variant="outline" className="text-xs px-2.5 py-1 font-mono font-normal">
                 FY {currentFY}
               </Badge>
+              
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    className="gap-2"
+                    disabled={totalDataCount === 0}
+                  >
+                    <Database className="h-4 w-4" />
+                    <span className="text-xs">Clear All Data</span>
+                    {totalDataCount > 0 && (
+                      <Badge variant="secondary" className="text-xs px-1.5 py-0 h-5">
+                        {totalDataCount}
+                      </Badge>
+                    )}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle className="flex items-center gap-2">
+                      <Trash className="h-5 w-5 text-destructive" />
+                      Clear All Data
+                    </AlertDialogTitle>
+                    <AlertDialogDescription className="space-y-3">
+                      <p>
+                        This will permanently delete ALL data from the system:
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 text-xs bg-muted p-3 rounded-md">
+                        <div className="flex justify-between">
+                          <span>Suppliers:</span>
+                          <span className="font-mono font-semibold">{dataCounts.suppliers}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Customers:</span>
+                          <span className="font-mono font-semibold">{dataCounts.customers}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Items:</span>
+                          <span className="font-mono font-semibold">{dataCounts.items}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Purchase Invoices:</span>
+                          <span className="font-mono font-semibold">{dataCounts.purchaseInvoices}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Sales Invoices:</span>
+                          <span className="font-mono font-semibold">{dataCounts.salesInvoices}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Payments:</span>
+                          <span className="font-mono font-semibold">{dataCounts.payments}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Cust. Payments:</span>
+                          <span className="font-mono font-semibold">{dataCounts.customerPayments}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Expense Types:</span>
+                          <span className="font-mono font-semibold">{dataCounts.expenseTypes}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Expense Entries:</span>
+                          <span className="font-mono font-semibold">{dataCounts.expenseEntries}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Received Discounts:</span>
+                          <span className="font-mono font-semibold">{dataCounts.receivedDiscounts}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Fixed Schemes:</span>
+                          <span className="font-mono font-semibold">{dataCounts.fixedSchemes}</span>
+                        </div>
+                      </div>
+                      <p className="text-destructive font-semibold">
+                        This action cannot be undone!
+                      </p>
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={handleClearAllData}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
+                      Yes, Clear All Data
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </div>
           </div>
         </div>
