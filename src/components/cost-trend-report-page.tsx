@@ -50,12 +50,14 @@ export default function CostTrendReportPage({
 
   const avgMargin = useMemo(() => {
     if (costTrendData.length === 0) return 0
-    const totalMargin = costTrendData.reduce((sum, d) => sum + d.margin, 0)
-    return totalMargin / costTrendData.length
+    const totalMargin = costTrendData.reduce((sum, d) => sum + (isNaN(d.margin) ? 0 : d.margin), 0)
+    const result = totalMargin / costTrendData.length
+    return isNaN(result) || !isFinite(result) ? 0 : result
   }, [costTrendData])
 
   const totalVolume = useMemo(() => {
-    return costTrendData.reduce((sum, d) => sum + d.volume, 0)
+    const result = costTrendData.reduce((sum, d) => sum + (isNaN(d.volume) ? 0 : d.volume), 0)
+    return isNaN(result) || !isFinite(result) ? 0 : result
   }, [costTrendData])
 
   return (

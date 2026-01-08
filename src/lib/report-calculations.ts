@@ -153,30 +153,26 @@ export function calculateInventoryReport(
       purchaseBatches.sort((a, b) => a.date.getTime() - b.date.getTime())
       
       let remainingSalesMT = totalSalesMT
-      const remainingBatches: { quantityMT: number; rate: number }[] = []
+      let calculatedBalance = 0
       
       for (const batch of purchaseBatches) {
         if (remainingSalesMT >= batch.quantityMT) {
           remainingSalesMT -= batch.quantityMT
         } else if (remainingSalesMT > 0) {
           const remainingQty = batch.quantityMT - remainingSalesMT
-          remainingBatches.push({
-            quantityMT: remainingQty,
-            rate: batch.rate
-          })
+          currentStockValue += remainingQty * batch.rate
+          calculatedBalance += remainingQty
           remainingSalesMT = 0
         } else {
-          remainingBatches.push({
-            quantityMT: batch.quantityMT,
-            rate: batch.rate
-          })
+          currentStockValue += batch.quantityMT * batch.rate
+          calculatedBalance += batch.quantityMT
         }
       }
       
-      currentStockValue = remainingBatches.reduce((sum, batch) => {
-        return sum + (batch.quantityMT * batch.rate)
-      }, 0)
-    } else if (balanceMT < 0) {
+      if (calculatedBalance !== balanceMT && Math.abs(calculatedBalance - balanceMT) > 0.01) {
+        currentStockValue = balanceMT * avgPurchaseRate
+      }
+    } else if (balanceMT <= 0) {
       currentStockValue = 0
     }
 
@@ -189,7 +185,7 @@ export function calculateInventoryReport(
       balanceMT,
       avgPurchaseRate,
       avgSalesRate,
-      currentStockValue
+      currentStockValue: isNaN(currentStockValue) || !isFinite(currentStockValue) ? 0 : Math.max(0, currentStockValue)
     })
   })
 
@@ -364,10 +360,14 @@ export function calculateCostTrend(
         return sum + allocated
       }, 0)
 
+    const invoiceQty = invoice.items && invoice.items.length > 0
+      ? invoice.items.reduce((sum, item) => sum + item.quantityMT, 0)
+      : invoice.quantityMT
+
     monthlyData.set(monthKey, {
       ...existing,
       purchaseAmount: existing.purchaseAmount + invoice.invoiceAmount,
-      purchaseQty: existing.purchaseQty + invoice.quantityMT,
+      purchaseQty: existing.purchaseQty + invoiceQty,
       expenses: existing.expenses + linkedExpenses,
       discounts: existing.discounts + invoiceDiscounts
     })
@@ -386,10 +386,14 @@ export function calculateCostTrend(
       discounts: 0
     }
 
+    const invoiceQty = invoice.items && invoice.items.length > 0
+      ? invoice.items.reduce((sum, item) => sum + item.quantityMT, 0)
+      : invoice.quantityMT
+
     monthlyData.set(monthKey, {
       ...existing,
       salesAmount: existing.salesAmount + invoice.invoiceAmount,
-      salesQty: existing.salesQty + invoice.quantityMT
+      salesQty: existing.salesQty + invoiceQty
     })
   })
 
@@ -404,9 +408,9 @@ export function calculateCostTrend(
 
     return {
       month,
-      avgPurchaseCost,
-      avgSalesCost,
-      margin,
+      avgPurchaseCost: isNaN(avgPurchaseCost) || !isFinite(avgPurchaseCost) ? 0 : avgPurchaseCost,
+      avgSalesCost: isNaN(avgSalesCost) || !isFinite(avgSalesCost) ? 0 : avgSalesCost,
+      margin: isNaN(margin) || !isFinite(margin) ? 0 : margin,
       volume: data.purchaseQty
     }
   })
