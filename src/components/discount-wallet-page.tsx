@@ -1,0 +1,409 @@
+import { useState, useMemo } from 'react'
+import { ReceivedDiscount, Supplier, PurchaseInvoice, Payment, DiscountCategory } from '@/lib/types'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Badge } from '@/components/ui/badge'
+import { Textarea } from '@/components/ui/textarea'
+import { Plus, TrendUp, Trash, FunnelSimple } from '@phosphor-icons/react'
+import { 
+  formatCurrency, 
+  calculatePaymentAllocations,
+  calculateExpectedDiscounts,
+  calculateDiscountAllocations,
+  calculatePendingDiscounts
+} from '@/lib/calculations'
+
+interface DiscountWalletPageProps {
+  suppliers: Supplier[]
+  invoices: PurchaseInvoice[]
+  payments: Payment[]
+  receivedDiscounts: ReceivedDiscount[]
+  setReceivedDiscounts: (updater: (prev: ReceivedDiscount[]) => ReceivedDiscount[]) => void
+  currentFY: string
+}
+
+export default function DiscountWalletPage({
+  suppliers,
+  invoices,
+  payments,
+  receivedDiscounts,
+  setReceivedDiscounts,
+  currentFY
+}: DiscountWalletPageProps) {
+  const [open, setOpen] = useState(false)
+  const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
+  const [selectedCategory, setSelectedCategory] = useState<DiscountCategory>('all')
+
+  const fyInvoices = invoices.filter(inv => inv.fy === currentFY)
+  const fyPayments = payments.filter(p => p.fy === currentFY)
+  const fyReceivedDiscounts = receivedDiscounts.filter(rd => rd.fy === currentFY && rd.type === 'wallet')
+
+  const paymentAllocations = useMemo(() => 
+    calculatePaymentAllocations(fyPayments, fyInvoices),
+    [fyPayments, fyInvoices]
+  )
+
+  const expectedDiscounts = useMemo(() => 
+    calculateExpectedDiscounts(fyInvoices, fyPayments, paymentAllocations, suppliers),
+    [fyInvoices, fyPayments, paymentAllocations, suppliers]
+  )
+
+  const discountAllocations = useMemo(() => 
+    calculateDiscountAllocations(fyReceivedDiscounts, expectedDiscounts),
+    [fyReceivedDiscounts, expectedDiscounts]
+  )
+
+  const pendingDiscounts = useMemo(() => 
+    calculatePendingDiscounts(expectedDiscounts, discountAllocations, suppliers),
+    [expectedDiscounts, discountAllocations, suppliers]
+  )
+
+  const filteredExpected = expectedDiscounts.filter(exp => {
+    if (selectedSupplier !== 'all' && exp.supplierId !== selectedSupplier) return false
+    if (selectedCategory !== 'all' && exp.type !== selectedCategory) return false
+    return true
+  })
+
+  const filteredPending = pendingDiscounts.filter(pd => {
+    if (selectedSupplier !== 'all' && pd.supplierId !== selectedSupplier) return false
+    if (selectedCategory !== 'all' && pd.type !== selectedCategory) return false
+    return pd.status !== 'Received'
+  })
+
+  const filteredReceived = fyReceivedDiscounts.filter(rd => {
+    if (selectedSupplier !== 'all' && rd.supplierId !== selectedSupplier) return false
+    return true
+  })
+
+  const totalExpected = filteredExpected.reduce((sum, exp) => sum + exp.expectedAmount, 0)
+  const totalReceived = filteredReceived.reduce((sum, rd) => sum + rd.amount, 0)
+  const totalAllocated = filteredReceived.filter(rd => rd.status === 'Allocated').reduce((sum, rd) => sum + rd.amount, 0)
+  const totalAdvance = filteredReceived.filter(rd => rd.status === 'Advance').reduce((sum, rd) => sum + rd.amount, 0)
+  const totalPending = filteredPending.reduce((sum, pd) => sum + pd.pendingAmount, 0)
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const formData = new FormData(e.currentTarget)
+
+    const newReceived: ReceivedDiscount = {
+      id: `received-${Date.now()}`,
+      supplierId: formData.get('supplierId') as string,
+      discountReceivedDate: formData.get('discountReceivedDate') as string,
+      amount: parseFloat(formData.get('amount') as string),
+      notes: formData.get('notes') as string,
+      status: 'Allocated',
+      type: 'wallet',
+      fy: currentFY
+    }
+
+    setReceivedDiscounts((prev) => {
+      const updated = [...prev, newReceived]
+      const newAllocations = calculateDiscountAllocations(
+        updated.filter(rd => rd.type === 'wallet'),
+        expectedDiscounts
+      )
+      
+      return updated.map(rd => {
+        if (rd.id !== newReceived.id) return rd
+        const hasAllocation = newAllocations.some(a => a.receivedDiscountId === rd.id)
+        return { ...rd, status: hasAllocation ? 'Allocated' : 'Advance' }
+      })
+    })
+
+    setOpen(false)
+  }
+
+  const handleDelete = (id: string) => {
+    if (confirm('Are you sure you want to delete this received discount? This will recalculate all pending amounts.')) {
+      setReceivedDiscounts((prev) => {
+        const filtered = prev.filter(rd => rd.id !== id)
+        const newAllocations = calculateDiscountAllocations(
+          filtered.filter(rd => rd.type === 'wallet'),
+          expectedDiscounts
+        )
+        
+        return filtered.map(rd => {
+          if (rd.type !== 'wallet') return rd
+          const hasAllocation = newAllocations.some(a => a.receivedDiscountId === rd.id)
+          return { ...rd, status: hasAllocation ? 'Allocated' : 'Advance' }
+        })
+      })
+    }
+  }
+
+  const supplierMap = new Map(suppliers.map(s => [s.id, s]))
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight">Discount Wallet</h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Live calculated discount expectations vs received amounts
+          </p>
+        </div>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button disabled={suppliers.length === 0}>
+              <Plus className="mr-2" size={18} />
+              Receive Discount
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Record Received Discount</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="supplierId">Supplier</Label>
+                <Select name="supplierId" required>
+                  <SelectTrigger id="supplierId">
+                    <SelectValue placeholder="Select supplier" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {suppliers.map(supplier => (
+                      <SelectItem key={supplier.id} value={supplier.id}>
+                        {supplier.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="discountReceivedDate">Discount Received Date</Label>
+                <Input 
+                  id="discountReceivedDate" 
+                  name="discountReceivedDate" 
+                  type="date"
+                  required 
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="amount">Amount (₹)</Label>
+                <Input 
+                  id="amount" 
+                  name="amount" 
+                  type="number"
+                  step="0.01"
+                  required 
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="notes">Notes</Label>
+                <Textarea 
+                  id="notes" 
+                  name="notes" 
+                  placeholder="Optional notes..."
+                />
+              </div>
+
+              <Button type="submit" className="w-full">
+                Record Discount
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <Card className="border-accent/20">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <FunnelSimple size={20} />
+            Filters
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex gap-4">
+          <div className="flex-1">
+            <Label className="text-xs mb-2 block">Supplier</Label>
+            <Select value={selectedSupplier} onValueChange={setSelectedSupplier}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Suppliers</SelectItem>
+                {suppliers.map(supplier => (
+                  <SelectItem key={supplier.id} value={supplier.id}>
+                    {supplier.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex-1">
+            <Label className="text-xs mb-2 block">Discount Category</Label>
+            <Select value={selectedCategory} onValueChange={(v) => setSelectedCategory(v as DiscountCategory)}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                <SelectItem value="paymentCD">Payment CD</SelectItem>
+                <SelectItem value="invoiceCloseCD">Invoice Close CD</SelectItem>
+                <SelectItem value="fixedScheme">Fixed Scheme</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-sm text-muted-foreground mb-1">Expected Discounts</div>
+            <div className="text-2xl font-mono font-semibold text-foreground">{formatCurrency(totalExpected)}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-sm text-muted-foreground mb-1">Received (Allocated)</div>
+            <div className="text-2xl font-mono font-semibold text-success">{formatCurrency(totalAllocated)}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-sm text-muted-foreground mb-1">Advance (Unallocated)</div>
+            <div className="text-2xl font-mono font-semibold text-accent">{formatCurrency(totalAdvance)}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-sm text-muted-foreground mb-1">Pending Balance</div>
+            <div className="text-2xl font-mono font-semibold text-warning">{formatCurrency(totalPending)}</div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div>
+        <h3 className="text-lg font-semibold mb-3">Pending Discounts</h3>
+        {filteredPending.length === 0 ? (
+          <Card>
+            <CardContent className="flex flex-col items-center justify-center py-8">
+              <TrendUp size={40} className="text-muted-foreground mb-3" />
+              <p className="text-muted-foreground text-center text-sm">
+                No pending discounts. All expected discounts have been received.
+              </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Supplier</TableHead>
+                    <TableHead>Invoice / Scheme</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Earned Date</TableHead>
+                    <TableHead className="text-right">Expected</TableHead>
+                    <TableHead className="text-right">Received</TableHead>
+                    <TableHead className="text-right">Pending</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredPending
+                    .sort((a, b) => new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime())
+                    .map(pd => {
+                      const supplier = supplierMap.get(pd.supplierId)
+                      const typeLabel = pd.type === 'paymentCD' ? 'Payment CD' : 
+                                       pd.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                                       'Fixed Scheme'
+                      
+                      return (
+                        <TableRow key={pd.id}>
+                          <TableCell>{supplier?.name || 'Unknown'}</TableCell>
+                          <TableCell>{pd.invoiceNo || pd.schemeName || '-'}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="text-xs">{typeLabel}</Badge>
+                          </TableCell>
+                          <TableCell>{new Date(pd.earnedDate).toLocaleDateString('en-IN')}</TableCell>
+                          <TableCell className="text-right font-mono">{formatCurrency(pd.expectedAmount)}</TableCell>
+                          <TableCell className="text-right font-mono text-success">{formatCurrency(pd.receivedAmount)}</TableCell>
+                          <TableCell className="text-right font-mono text-warning">{formatCurrency(pd.pendingAmount)}</TableCell>
+                          <TableCell>
+                            {pd.status === 'Pending' && <Badge variant="outline" className="border-warning text-warning">Pending</Badge>}
+                            {pd.status === 'Partially Received' && <Badge className="bg-warning text-warning-foreground">Partial</Badge>}
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      <div>
+        <h3 className="text-lg font-semibold mb-3">Received Discounts</h3>
+        {filteredReceived.length === 0 ? (
+          <Card>
+            <CardContent className="flex flex-col items-center justify-center py-8">
+              <TrendUp size={40} className="text-muted-foreground mb-3" />
+              <p className="text-muted-foreground text-center text-sm">
+                No discounts received yet. Record your first discount receipt.
+              </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Supplier</TableHead>
+                    <TableHead>Discount Received Date</TableHead>
+                    <TableHead>Notes</TableHead>
+                    <TableHead className="text-right">Received Amount</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="w-[80px]"></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredReceived
+                    .sort((a, b) => new Date(b.discountReceivedDate).getTime() - new Date(a.discountReceivedDate).getTime())
+                    .map(rd => {
+                      const supplier = supplierMap.get(rd.supplierId)
+                      
+                      return (
+                        <TableRow key={rd.id}>
+                          <TableCell>{supplier?.name || 'Unknown'}</TableCell>
+                          <TableCell>{new Date(rd.discountReceivedDate).toLocaleDateString('en-IN')}</TableCell>
+                          <TableCell className="max-w-xs truncate text-muted-foreground text-sm">{rd.notes || '-'}</TableCell>
+                          <TableCell className="text-right font-mono">{formatCurrency(rd.amount)}</TableCell>
+                          <TableCell>
+                            {rd.status === 'Allocated' ? (
+                              <Badge className="bg-success text-success-foreground">Allocated</Badge>
+                            ) : (
+                              <Badge className="bg-accent text-accent-foreground">Advance</Badge>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => handleDelete(rd.id)}
+                            >
+                              <Trash size={16} className="text-destructive" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  )
+}

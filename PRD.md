@@ -1,0 +1,187 @@
+# Source-Driven Steel Trading ERP
+
+A strict source-driven ERP system where all reports, balances, and KPIs are calculated live from raw source entries only. No report data is ever stored, and all changes to source entries reflect instantly across the entire system.
+
+**Experience Qualities**:
+1. **Precise** - Financial calculations must be exact, transparent, and instantly verifiable against source data
+2. **Immediate** - All changes to source data propagate instantly through the system with no delay or caching
+3. **Reliable** - Data persists across browser refreshes and sessions with zero data loss
+
+**Complexity Level**: Complex Application (advanced functionality, likely with multiple views)
+This is a full-featured ERP with multiple interconnected modules including purchase management, payment processing, FIFO allocation engines, and complex discount calculation logic across multiple categories.
+
+## Essential Features
+
+### Financial Year Management
+- **Functionality**: Auto-selects current FY on login and locks all operations to selected FY
+- **Purpose**: Ensures data integrity and proper accounting period segregation
+- **Trigger**: Application initialization
+- **Progression**: App loads → Current FY detected → FY locked → All transactions scoped to FY
+- **Success criteria**: FY cannot be changed accidentally, all data filtered by active FY
+
+### Master Data Management (Suppliers & Customers)
+- **Functionality**: Create and manage supplier profiles with discount rules, payment terms, and annual targets
+- **Purpose**: Foundation for all purchase and discount calculations
+- **Trigger**: User navigates to Masters section
+- **Progression**: Masters menu → Supplier/Customer form → Enter details → Save → Persisted to DB
+- **Success criteria**: Data survives browser refresh, discount rules apply correctly in calculations
+
+### Purchase Invoice Entry
+- **Functionality**: Record purchase invoices with supplier, date, quantity (MT), and amount
+- **Purpose**: Primary source data for all financial calculations
+- **Trigger**: User clicks "New Purchase Invoice"
+- **Progression**: Click New → Select supplier → Calendar date → Enter MT + Amount → Save → FIFO allocations recalculated
+- **Success criteria**: Invoice stored, appears in pending allocations, triggers discount expectations
+
+### Payment Entry & Auto-Allocation
+- **Functionality**: Record payments with FIFO-based automatic allocation to oldest pending invoices
+- **Purpose**: Track payment status and calculate payment-based discounts
+- **Trigger**: User clicks "New Payment"
+- **Progression**: Click New → Select supplier → Enter amount/date/mode → Mark if Advance → Save → Auto-FIFO allocates → Payment CD calculated
+- **Success criteria**: Payment allocated correctly to oldest invoices first, advance payments treated as 0-day CD
+
+### Discount Wallet (Live Calculation Engine)
+- **Functionality**: Calculate expected discounts from Payment CD, Invoice Close CD, and Fixed Schemes; track received discounts with FIFO allocation
+- **Purpose**: Real-time visibility into earned vs received discounts
+- **Trigger**: Navigate to Discount Wallet page
+- **Progression**: Page load → Query source data → Calculate expected discounts → Match with received → Display pending balance
+- **Success criteria**: Expected = Σ(eligible transactions), Pending = Expected - Allocated Received, totals always accurate
+
+### Received Discount Entry & FIFO Allocation
+- **Functionality**: Record received discount amounts which auto-allocate FIFO to pending expected discounts
+- **Purpose**: Track actual discount realization and identify unallocated advances
+- **Trigger**: User clicks "Receive Discount" on Discount Wallet
+- **Progression**: Click Receive → Enter supplier/date/amount/notes → Save → FIFO allocates to oldest pending → Excess becomes Advance → UI updates instantly
+- **Success criteria**: Allocation follows FIFO, advances persist until future expected discounts arise, delete reverses allocations
+
+### Annual Discount Management
+- **Functionality**: Calculate expected annual discounts based on achieved MT vs target MT, track received amounts
+- **Purpose**: Manage volume-based annual rebates
+- **Trigger**: Navigate to Annual Discount page
+- **Progression**: Page load → Calculate achieved MT from invoices → Apply rate/MT → Compare with received → Show pending
+- **Success criteria**: Expected = Achieved MT × Rate, received amounts FIFO allocated, deletes work correctly
+
+### Source-Driven Delete Operations
+- **Functionality**: Deleting any source entry instantly recalculates all dependent values across the system
+- **Purpose**: Maintain data integrity and real-time accuracy
+- **Trigger**: User clicks delete on any source record
+- **Progression**: Click delete → Confirm → Remove from DB → All calculations rerun → UI updates instantly
+- **Success criteria**: No orphaned data, pending balances recalculate, advances reopen if needed
+
+## Edge Case Handling
+
+**Advance Payments** - Always treated as 0-day CD regardless of timing, properly allocated in FIFO sequence
+
+**Partial Allocations** - Payments or discounts can partially cover invoices/expected amounts, remainder stays pending
+
+**Overpayment/Over-receipt** - Excess amounts beyond expected become unallocated advances, auto-allocate when new expected items arise
+
+**Date-Range Schemes** - Fixed schemes with from-to dates correctly apply only to qualifying invoices
+
+**Browser Data Clear** - All data stored in persistent KV store, survives cache clear and browser refresh
+
+**Concurrent Calculations** - FIFO engine handles multiple pending items correctly, oldest first always
+
+**Empty States** - Graceful handling when no invoices, payments, or discounts exist yet
+
+## Design Direction
+
+The design should evoke a sense of **precision, trustworthiness, and financial authority**. This is a serious business tool handling significant monetary transactions and must feel professional, data-dense yet scannable, and inspire confidence in accuracy. The aesthetic should be clean and structured with clear visual hierarchy separating live calculations from stored data.
+
+## Color Selection
+
+**Primary Color**: Deep Navy Blue (oklch(0.25 0.08 260)) - Communicates trust, stability, and financial professionalism; used for primary actions and key data points
+
+**Secondary Colors**: 
+- Slate Gray (oklch(0.55 0.015 260)) - Supporting backgrounds and secondary UI elements
+- Light Steel (oklch(0.95 0.005 260)) - Card backgrounds and subtle separations
+
+**Accent Color**: Electric Teal (oklch(0.65 0.15 200)) - Attention-grabbing highlight for CTAs, positive balances, and interactive elements; represents the "live calculation" aspect
+
+**Supporting Colors**:
+- Success Green (oklch(0.65 0.18 145)) - For received/allocated status
+- Warning Amber (oklch(0.75 0.15 85)) - For partially received/pending status  
+- Error Red (oklch(0.60 0.22 25)) - For overdue or critical items
+
+**Foreground/Background Pairings**:
+- Background (Light Cream oklch(0.98 0.01 85)): Navy text (oklch(0.25 0.08 260)) - Ratio 10.2:1 ✓
+- Primary Navy (oklch(0.25 0.08 260)): White text (oklch(1 0 0)) - Ratio 12.8:1 ✓
+- Accent Teal (oklch(0.65 0.15 200)): Navy text (oklch(0.25 0.08 260)) - Ratio 4.6:1 ✓
+- Card Background (oklch(1 0 0)): Navy text (oklch(0.25 0.08 260)) - Ratio 13.5:1 ✓
+
+## Font Selection
+
+The typefaces should convey clarity, precision, and modern professionalism suitable for financial data display.
+
+- **Primary Font**: IBM Plex Sans - Clean, technical aesthetic with excellent readability for dense data tables
+- **Monospace Font**: JetBrains Mono - For numerical values and amounts to ensure proper alignment
+
+**Typographic Hierarchy**:
+- H1 (Page Titles): IBM Plex Sans SemiBold/32px/tight letter spacing/-0.02em
+- H2 (Section Headers): IBM Plex Sans SemiBold/24px/normal spacing
+- H3 (Card Titles): IBM Plex Sans Medium/18px/normal spacing
+- Body Text: IBM Plex Sans Regular/15px/1.5 line height
+- Table Headers: IBM Plex Sans Medium/14px/uppercase/0.05em tracking
+- Data Values: JetBrains Mono Medium/14px/tabular numbers
+- Labels: IBM Plex Sans Regular/13px/muted foreground
+- Small Text: IBM Plex Sans Regular/12px/0.03em tracking
+
+## Animations
+
+Animations should emphasize **live recalculation and data flow** through the system. Use subtle motion to indicate when calculations update, data saves, or allocations occur. Key moments: (1) number changes should animate smoothly to new values, (2) successful saves should show a brief confirmation pulse, (3) FIFO allocations should show a subtle flow from payment/receipt to invoice, (4) deletes should fade out with immediate recalculation of dependent values.
+
+## Component Selection
+
+**Components**:
+- **Navigation**: Tabs component for main sections (Invoices, Payments, Discount Wallet, Annual Discount)
+- **Forms**: Dialog with Form fields for all data entry (Invoice, Payment, Discount Receipt)
+- **Data Display**: Table component with sortable columns for all list views
+- **Summary Cards**: Card component with custom styling for KPI display
+- **Filters**: Select and Calendar components at page top
+- **Actions**: Button with variants (default for primary, outline for secondary, destructive for delete)
+- **Status Badges**: Badge component with color variants
+- **Alerts**: Alert component for validation messages
+- **Confirmations**: AlertDialog for delete confirmations
+- **Date Selection**: Calendar with Popover for all date inputs
+
+**Customizations**:
+- Custom calculation badge component showing "LIVE" indicator with pulse animation
+- Custom FIFO flow visualization (simple arrow/line indicators)
+- Enhanced table rows with expandable detail views
+- Custom currency formatting component using JetBrains Mono
+
+**States**:
+- Buttons: Distinct hover (scale 102%), active (scale 98%), disabled (opacity 50%)
+- Inputs: Focus state with teal ring, error state with red border
+- Table rows: Hover with subtle background change, selected with accent border
+- Status badges: Pending (amber), Allocated (green), Advance (teal), Partially Received (amber with pattern)
+
+**Icon Selection**:
+- Receipt (Invoice icon)
+- CurrencyDollar (Payment icon)
+- TrendingUp (Discount wallet icon)
+- Target (Annual target icon)
+- Plus (Add new entries)
+- Trash (Delete)
+- FunnelSimple (Filters)
+- CalendarBlank (Date selection)
+- ArrowRight (FIFO allocation indicator)
+- CheckCircle (Received status)
+- Clock (Pending status)
+
+**Spacing**:
+- Page padding: p-6 (24px)
+- Card spacing: gap-4 (16px between cards)
+- Form fields: gap-4 within forms
+- Table cell padding: px-4 py-3
+- Section margins: mb-6 between major sections
+- Button padding: px-4 py-2 (default), px-6 py-3 (large)
+
+**Mobile**:
+- Tables switch to stacked card layout below 768px
+- Summary cards stack vertically on mobile
+- Forms remain full-width dialogs
+- Filters collapse into a sheet drawer
+- Navigation tabs scroll horizontally with swipe
+- Touch targets minimum 44px height
+- Reduced padding (p-4 instead of p-6)
