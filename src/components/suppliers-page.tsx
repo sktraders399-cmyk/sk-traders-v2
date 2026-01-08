@@ -153,7 +153,7 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                {supplier.paymentCDRules.length > 0 && (
+                {supplier.paymentCDRules && supplier.paymentCDRules.length > 0 && (
                   <div>
                     <h4 className="text-sm font-medium mb-2">Payment CD Rules (% on Payment Amount)</h4>
                     <div className="space-y-1 text-sm">
@@ -166,7 +166,7 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
                   </div>
                 )}
                 
-                {supplier.invoiceCloseCDRules.length > 0 && (
+                {supplier.invoiceCloseCDRules && supplier.invoiceCloseCDRules.length > 0 && (
                   <div>
                     <h4 className="text-sm font-medium mb-2">Invoice Close CD Rules</h4>
                     <div className="space-y-1 text-sm">
@@ -179,7 +179,7 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
                   </div>
                 )}
 
-                {supplier.fixedSchemes.length > 0 && (
+                {supplier.fixedSchemes && supplier.fixedSchemes.length > 0 && (
                   <div>
                     <h4 className="text-sm font-medium mb-2">Fixed Schemes</h4>
                     <div className="space-y-1 text-sm">
@@ -210,9 +210,9 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
 }
 
 function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HTMLFormElement>) => void, supplier: Supplier | null }) {
-  const [paymentCDCount, setPaymentCDCount] = useState(supplier?.paymentCDRules.length || 0)
-  const [invoiceCloseCDCount, setInvoiceCloseCDCount] = useState(supplier?.invoiceCloseCDRules.length || 0)
-  const [fixedSchemeCount, setFixedSchemeCount] = useState(supplier?.fixedSchemes.length || 0)
+  const [paymentCDCount, setPaymentCDCount] = useState(supplier?.paymentCDRules?.length || 0)
+  const [invoiceCloseCDCount, setInvoiceCloseCDCount] = useState(supplier?.invoiceCloseCDRules?.length || 0)
+  const [fixedSchemeCount, setFixedSchemeCount] = useState(supplier?.fixedSchemes?.length || 0)
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">

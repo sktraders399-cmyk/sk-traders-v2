@@ -101,7 +101,7 @@ export function calculateExpectedDiscounts(
             (1000 * 60 * 60 * 24)
           )
       
-      const paymentCDRule = supplier.paymentCDRules.find(
+      const paymentCDRule = supplier.paymentCDRules?.find(
         rule => paymentDays >= rule.minDays && paymentDays <= rule.maxDays
       )
       
@@ -136,7 +136,7 @@ export function calculateExpectedDiscounts(
           (1000 * 60 * 60 * 24)
         )
         
-        const invoiceCloseCDRule = supplier.invoiceCloseCDRules.find(
+        const invoiceCloseCDRule = supplier.invoiceCloseCDRules?.find(
           rule => daysSinceInvoice >= rule.minDays && daysSinceInvoice <= rule.maxDays
         )
         
@@ -156,7 +156,7 @@ export function calculateExpectedDiscounts(
       }
     }
     
-    for (const scheme of supplier.fixedSchemes) {
+    for (const scheme of supplier.fixedSchemes || []) {
       const invoiceDate = new Date(invoice.invoiceDate)
       const fromDate = new Date(scheme.fromDate)
       const toDate = new Date(scheme.toDate)

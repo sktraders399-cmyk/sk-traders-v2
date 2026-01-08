@@ -359,7 +359,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                       .sort((a, b) => new Date(b.invoiceDate).getTime() - new Date(a.invoiceDate).getTime())
                       .map(invoice => {
                         const supplier = supplierMap.get(invoice.supplierId)
-                        const itemNames = invoice.items
+                        const itemNames = (invoice.items || [])
                           .map(item => itemMap.get(item.itemId)?.name || 'Unknown')
                           .join(', ')
                         
