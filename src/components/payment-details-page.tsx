@@ -87,7 +87,7 @@ export default function PaymentDetailsPage({
              new Date(invoice.invoiceDate).getTime()) / 
             (1000 * 60 * 60 * 24)
           )
-          const days = isAdvancePayment ? 0 : Math.max(0, calculatedDays)
+          const days = Math.max(0, calculatedDays)
 
           const paymentCDRule = supplier.paymentCDRules?.find(
             rule => days >= rule.minDays && days <= rule.maxDays

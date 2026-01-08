@@ -164,17 +164,13 @@ export function calculateExpectedDiscounts(
       const payment = payments.find(p => p.id === allocation.paymentId)
       if (!payment) continue
       
-      const isAdvance = isPaymentAdvance(payment, paymentAllocations)
-      
       const calculatedDays = Math.floor(
         (new Date(payment.paymentDate).getTime() - 
          new Date(invoice.invoiceDate).getTime()) / 
         (1000 * 60 * 60 * 24)
       )
       
-      const paymentDays = isAdvance 
-        ? 0 
-        : Math.max(0, calculatedDays)
+      const paymentDays = Math.max(0, calculatedDays)
       
       const paymentCDRule = supplier.paymentCDRules?.find(
         rule => paymentDays >= rule.minDays && paymentDays <= rule.maxDays
