@@ -56,7 +56,8 @@ function App() {
   const [expenseEntries, setExpenseEntriesRaw] = useKV<ExpenseEntry[]>('expense-entries', [])
   const [fixedSchemes, setFixedSchemesRaw] = useKV<FixedScheme[]>('fixed-schemes', [])
   
-  const [activeTab, setActiveTab] = useState('suppliers')
+  const [activeTab, setActiveTab] = useState('dashboard')
+  const [activeReportTab, setActiveReportTab] = useState('inventory')
 
   const safeSuppliers = suppliers || []
   const safeCustomers = customers || []
@@ -193,11 +194,19 @@ function App() {
               fixedSchemes={safeFixedSchemes}
               receivedDiscounts={safeReceivedDiscounts}
               currentFY={currentFY}
+              onNavigateToReport={(reportName) => {
+                if (reportName === 'inventory' || reportName === 'cost-trend' || reportName === 'loss-gain' || reportName === 'cd-risk' || reportName === 'item-cost') {
+                  setActiveReportTab(reportName)
+                  setActiveTab('reports')
+                } else {
+                  setActiveTab(reportName)
+                }
+              }}
             />
           </TabsContent>
 
           <TabsContent value="reports" className="space-y-6">
-            <Tabs defaultValue="inventory" className="space-y-6">
+            <Tabs value={activeReportTab} onValueChange={setActiveReportTab} className="space-y-6">
               <TabsList className="grid grid-cols-5 w-full max-w-5xl mx-auto">
                 <TabsTrigger value="inventory">Inventory</TabsTrigger>
                 <TabsTrigger value="cost-trend">Cost Trend</TabsTrigger>

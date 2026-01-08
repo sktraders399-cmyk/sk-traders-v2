@@ -35,11 +35,11 @@ import {
   Package,
   CurrencyDollar,
   Receipt,
-  Users,
   Warning,
   ChartLine,
   Target,
-  Wallet
+  Wallet,
+  ArrowRight
 } from '@phosphor-icons/react'
 
 interface MasterDashboardPageProps {
@@ -55,6 +55,7 @@ interface MasterDashboardPageProps {
   fixedSchemes: FixedScheme[]
   receivedDiscounts: ReceivedDiscount[]
   currentFY: string
+  onNavigateToReport: (reportName: string) => void
 }
 
 export default function MasterDashboardPage({
@@ -69,7 +70,8 @@ export default function MasterDashboardPage({
   expenseTypes,
   fixedSchemes,
   receivedDiscounts,
-  currentFY
+  currentFY,
+  onNavigateToReport
 }: MasterDashboardPageProps) {
   const paymentAllocations = useMemo(() => {
     return calculatePaymentAllocations(payments, purchaseInvoices)
@@ -208,9 +210,9 @@ export default function MasterDashboardPage({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight">Master Dashboard</h2>
+          <h2 className="text-2xl font-semibold tracking-tight">Business Dashboard</h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Complete business overview and key metrics
+            Key performance indicators and quick access to reports
           </p>
         </div>
         <Badge variant="outline" className="text-sm px-3 py-1.5 font-mono">
@@ -220,353 +222,361 @@ export default function MasterDashboardPage({
 
       <div className="space-y-6">
         <div>
-          <h3 className="text-lg font-semibold mb-3">Business Overview</h3>
-          <div className="grid gap-4 md:grid-cols-4">
-            <Card>
+          <h3 className="text-lg font-semibold mb-3">Financial Performance</h3>
+          <div className="grid gap-4 md:grid-cols-3">
+            <Card 
+              className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-accent"
+              onClick={() => onNavigateToReport('cost-trend')}
+            >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Suppliers</CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-medium">Sales Revenue</CardTitle>
+                <TrendUp className="h-5 w-5 text-success" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-mono font-semibold">{suppliers.length}</div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Customers</CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-mono font-semibold">{customers.length}</div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Items</CardTitle>
-                <Package className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-mono font-semibold">{items.length}</div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Fixed Schemes</CardTitle>
-                <Target className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-mono font-semibold">{fixedSchemes.length}</div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        <div>
-          <h3 className="text-lg font-semibold mb-3">Purchase & Sales</h3>
-          <div className="grid gap-4 md:grid-cols-4">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Purchases</CardTitle>
-                <Receipt className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-mono font-semibold">
-                  {formatCurrency(dashboardMetrics.totalPurchases)}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {purchaseInvoices.length} invoices
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Sales</CardTitle>
-                <TrendUp className="h-4 w-4 text-success" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-mono font-semibold text-success">
+                <div className="text-3xl font-mono font-semibold text-success">
                   {formatCurrency(dashboardMetrics.totalSales)}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-xs text-muted-foreground mt-2">
                   {salesInvoices.length} invoices
                 </p>
+                <div className="flex items-center gap-2 mt-3">
+                  <Button variant="ghost" size="sm" className="text-xs h-7 px-2">
+                    View Details <ArrowRight className="ml-1 h-3 w-3" />
+                  </Button>
+                </div>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card 
+              className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-accent"
+              onClick={() => onNavigateToReport('cost-trend')}
+            >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Gross Profit</CardTitle>
-                <ChartLine className="h-4 w-4 text-success" />
+                <ChartLine className="h-5 w-5 text-accent" />
               </CardHeader>
               <CardContent>
-                <div className={`text-2xl font-mono font-semibold ${dashboardMetrics.grossProfit >= 0 ? 'text-success' : 'text-destructive'}`}>
+                <div className={`text-3xl font-mono font-semibold ${dashboardMetrics.grossProfit >= 0 ? 'text-accent' : 'text-destructive'}`}>
                   {formatCurrency(dashboardMetrics.grossProfit)}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-xs text-muted-foreground mt-2">
                   Sales - Net Cost
                 </p>
+                <div className="flex items-center gap-2 mt-3">
+                  <Button variant="ghost" size="sm" className="text-xs h-7 px-2">
+                    Cost Trend <ArrowRight className="ml-1 h-3 w-3" />
+                  </Button>
+                </div>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card 
+              className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-accent"
+              onClick={() => onNavigateToReport('cost-trend')}
+            >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Net Profit</CardTitle>
-                <ChartLine className="h-4 w-4 text-success" />
+                <ChartLine className="h-5 w-5 text-primary" />
               </CardHeader>
               <CardContent>
-                <div className={`text-2xl font-mono font-semibold ${dashboardMetrics.netProfit >= 0 ? 'text-success' : 'text-destructive'}`}>
+                <div className={`text-3xl font-mono font-semibold ${dashboardMetrics.netProfit >= 0 ? 'text-primary' : 'text-destructive'}`}>
                   {formatCurrency(dashboardMetrics.netProfit)}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  After all expenses
+                <p className="text-xs text-muted-foreground mt-2">
+                  After expenses
                 </p>
+                <div className="flex items-center gap-2 mt-3">
+                  <Button variant="ghost" size="sm" className="text-xs h-7 px-2">
+                    Profit Analysis <ArrowRight className="ml-1 h-3 w-3" />
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </div>
         </div>
 
         <div>
-          <h3 className="text-lg font-semibold mb-3">Cash Flow</h3>
-          <div className="grid gap-4 md:grid-cols-4">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Payments Made</CardTitle>
-                <CurrencyDollar className="h-4 w-4 text-destructive" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-mono font-semibold text-destructive">
-                  {formatCurrency(dashboardMetrics.totalPaymentsMade)}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {payments.length} transactions
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Payments Received</CardTitle>
-                <CurrencyDollar className="h-4 w-4 text-success" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-mono font-semibold text-success">
-                  {formatCurrency(dashboardMetrics.totalPaymentsReceived)}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {customerPayments.length} transactions
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
+          <h3 className="text-lg font-semibold mb-3">Cash Flow & Outstanding</h3>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card 
+              className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-accent"
+              onClick={() => onNavigateToReport('ledgers')}
+            >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Supplier Outstanding</CardTitle>
-                <TrendDown className="h-4 w-4 text-warning" />
+                <CurrencyDollar className="h-5 w-5 text-warning" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-mono font-semibold text-warning">
+                <div className="text-3xl font-mono font-semibold text-warning">
                   {formatCurrency(dashboardMetrics.supplierOutstanding)}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-xs text-muted-foreground mt-2">
                   Pending to suppliers
                 </p>
+                <div className="mt-3 pt-3 border-t border-border">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted-foreground">Total Purchases</span>
+                    <span className="font-mono">{formatCurrency(dashboardMetrics.totalPurchases)}</span>
+                  </div>
+                  <div className="flex justify-between text-xs mt-1">
+                    <span className="text-muted-foreground">Paid</span>
+                    <span className="font-mono text-success">{formatCurrency(dashboardMetrics.totalPaymentsMade)}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 mt-3">
+                  <Button variant="ghost" size="sm" className="text-xs h-7 px-2">
+                    Supplier Ledger <ArrowRight className="ml-1 h-3 w-3" />
+                  </Button>
+                </div>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card 
+              className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-accent"
+              onClick={() => onNavigateToReport('ledgers')}
+            >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Customer Outstanding</CardTitle>
-                <TrendUp className="h-4 w-4 text-success" />
+                <CurrencyDollar className="h-5 w-5 text-success" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-mono font-semibold text-success">
+                <div className="text-3xl font-mono font-semibold text-success">
                   {formatCurrency(dashboardMetrics.customerOutstanding)}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-xs text-muted-foreground mt-2">
                   Receivable from customers
                 </p>
+                <div className="mt-3 pt-3 border-t border-border">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted-foreground">Total Sales</span>
+                    <span className="font-mono">{formatCurrency(dashboardMetrics.totalSales)}</span>
+                  </div>
+                  <div className="flex justify-between text-xs mt-1">
+                    <span className="text-muted-foreground">Received</span>
+                    <span className="font-mono text-success">{formatCurrency(dashboardMetrics.totalPaymentsReceived)}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 mt-3">
+                  <Button variant="ghost" size="sm" className="text-xs h-7 px-2">
+                    Customer Ledger <ArrowRight className="ml-1 h-3 w-3" />
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </div>
         </div>
 
         <div>
-          <h3 className="text-lg font-semibold mb-3">Discounts</h3>
-          <div className="grid gap-4 md:grid-cols-4">
-            <Card>
+          <h3 className="text-lg font-semibold mb-3">Inventory & Stock</h3>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card 
+              className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-accent"
+              onClick={() => onNavigateToReport('inventory')}
+            >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Expected CD</CardTitle>
-                <Wallet className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-medium">Current Stock</CardTitle>
+                <Package className="h-5 w-5 text-primary" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-mono font-semibold">
-                  {formatCurrency(dashboardMetrics.totalDiscountExpected)}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Wallet discounts
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Received CD</CardTitle>
-                <Wallet className="h-4 w-4 text-success" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-mono font-semibold text-success">
-                  {formatCurrency(dashboardMetrics.totalDiscountsReceived)}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Allocated discounts
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Pending CD</CardTitle>
-                <Wallet className="h-4 w-4 text-warning" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-mono font-semibold text-warning">
-                  {formatCurrency(dashboardMetrics.totalDiscountPending)}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Yet to receive
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Annual Discount</CardTitle>
-                <Target className="h-4 w-4 text-accent" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-mono font-semibold text-accent">
-                  {formatCurrency(dashboardMetrics.totalAnnualExpected)}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Expected based on volume
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        <div>
-          <h3 className="text-lg font-semibold mb-3">Inventory & Risk</h3>
-          <div className="grid gap-4 md:grid-cols-4">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Stock Value</CardTitle>
-                <Package className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-mono font-semibold">
-                  {formatCurrency(dashboardMetrics.totalInventoryValue)}
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Current inventory
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Stock Quantity</CardTitle>
-                <Package className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-mono font-semibold">
+                <div className="text-3xl font-mono font-semibold text-primary">
                   {formatMT(dashboardMetrics.totalStockMT)}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Available stock
+                <p className="text-xs text-muted-foreground mt-2">
+                  Available inventory
                 </p>
+                <div className="mt-3 pt-3 border-t border-border">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted-foreground">Stock Value</span>
+                    <span className="font-mono">{formatCurrency(dashboardMetrics.totalInventoryValue)}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 mt-3">
+                  <Button variant="ghost" size="sm" className="text-xs h-7 px-2">
+                    Inventory Report <ArrowRight className="ml-1 h-3 w-3" />
+                  </Button>
+                </div>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card 
+              className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-accent"
+              onClick={() => onNavigateToReport('item-cost')}
+            >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">CD at Risk</CardTitle>
-                <Warning className="h-4 w-4 text-warning" />
+                <CardTitle className="text-sm font-medium">Item Reports</CardTitle>
+                <Receipt className="h-5 w-5 text-accent" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-mono font-semibold text-warning">
-                  {formatCurrency(dashboardMetrics.totalCDAtRisk)}
+                <div className="text-3xl font-mono font-semibold">
+                  {items.length}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Potential loss
+                <p className="text-xs text-muted-foreground mt-2">
+                  Active items
                 </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Critical Invoices</CardTitle>
-                <Warning className="h-4 w-4 text-destructive" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-mono font-semibold text-destructive">
-                  {dashboardMetrics.criticalInvoices}
+                <div className="mt-3 pt-3 border-t border-border">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted-foreground">Purchase Invoices</span>
+                    <span className="font-mono">{purchaseInvoices.length}</span>
+                  </div>
+                  <div className="flex justify-between text-xs mt-1">
+                    <span className="text-muted-foreground">Sales Invoices</span>
+                    <span className="font-mono">{salesInvoices.length}</span>
+                  </div>
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  High risk items
-                </p>
+                <div className="flex items-center gap-2 mt-3">
+                  <Button variant="ghost" size="sm" className="text-xs h-7 px-2">
+                    Item Cost Analysis <ArrowRight className="ml-1 h-3 w-3" />
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </div>
         </div>
 
         <div>
-          <h3 className="text-lg font-semibold mb-3">Expenses</h3>
+          <h3 className="text-lg font-semibold mb-3">Discounts & Risk</h3>
           <div className="grid gap-4 md:grid-cols-3">
-            <Card>
+            <Card 
+              className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-accent"
+              onClick={() => onNavigateToReport('wallet')}
+            >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
-                <TrendDown className="h-4 w-4 text-destructive" />
+                <CardTitle className="text-sm font-medium">Discount Wallet</CardTitle>
+                <Wallet className="h-5 w-5 text-accent" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-mono font-semibold text-destructive">
-                  {formatCurrency(dashboardMetrics.totalExpenses)}
+                <div className="text-3xl font-mono font-semibold text-accent">
+                  {formatCurrency(dashboardMetrics.totalDiscountPending)}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {expenseEntries.length} entries
+                <p className="text-xs text-muted-foreground mt-2">
+                  Pending to receive
                 </p>
+                <div className="mt-3 pt-3 border-t border-border">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted-foreground">Expected</span>
+                    <span className="font-mono">{formatCurrency(dashboardMetrics.totalDiscountExpected)}</span>
+                  </div>
+                  <div className="flex justify-between text-xs mt-1">
+                    <span className="text-muted-foreground">Received</span>
+                    <span className="font-mono text-success">{formatCurrency(dashboardMetrics.totalDiscountsReceived)}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 mt-3">
+                  <Button variant="ghost" size="sm" className="text-xs h-7 px-2">
+                    Wallet Details <ArrowRight className="ml-1 h-3 w-3" />
+                  </Button>
+                </div>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card 
+              className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-accent"
+              onClick={() => onNavigateToReport('annual')}
+            >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Expense Types</CardTitle>
-                <Receipt className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-medium">Annual Discount</CardTitle>
+                <Target className="h-5 w-5 text-primary" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-mono font-semibold">{expenseTypes.length}</div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Configured categories
+                <div className="text-3xl font-mono font-semibold text-primary">
+                  {formatCurrency(dashboardMetrics.totalAnnualPending)}
+                </div>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Pending annual discount
                 </p>
+                <div className="mt-3 pt-3 border-t border-border">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted-foreground">Expected</span>
+                    <span className="font-mono">{formatCurrency(dashboardMetrics.totalAnnualExpected)}</span>
+                  </div>
+                  <div className="flex justify-between text-xs mt-1">
+                    <span className="text-muted-foreground">Received</span>
+                    <span className="font-mono text-success">{formatCurrency(dashboardMetrics.totalAnnualReceived)}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 mt-3">
+                  <Button variant="ghost" size="sm" className="text-xs h-7 px-2">
+                    Annual Report <ArrowRight className="ml-1 h-3 w-3" />
+                  </Button>
+                </div>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card 
+              className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-destructive/50"
+              onClick={() => onNavigateToReport('cd-risk')}
+            >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Linked to Invoices</CardTitle>
-                <Receipt className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-medium">CD at Risk</CardTitle>
+                <Warning className="h-5 w-5 text-destructive" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-mono font-semibold">
-                  {expenseEntries.filter(exp => exp.linkedInvoiceId).length}
+                <div className="text-3xl font-mono font-semibold text-destructive">
+                  {formatCurrency(dashboardMetrics.totalCDAtRisk)}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Invoice-specific costs
+                <p className="text-xs text-muted-foreground mt-2">
+                  Potential loss
                 </p>
+                <div className="mt-3 pt-3 border-t border-border">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-muted-foreground">Critical Invoices</span>
+                    <span className="font-mono text-destructive">{dashboardMetrics.criticalInvoices}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 mt-3">
+                  <Button variant="ghost" size="sm" className="text-xs h-7 px-2">
+                    Risk Analysis <ArrowRight className="ml-1 h-3 w-3" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="text-lg font-semibold mb-3">Additional Reports</h3>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card 
+              className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-accent"
+              onClick={() => onNavigateToReport('loss-gain')}
+            >
+              <CardHeader>
+                <CardTitle className="text-base">Loss/Gain Days</CardTitle>
+                <CardDescription>
+                  Invoice-wise payment timing analysis
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between">
+                  <div className="text-sm text-muted-foreground">
+                    Track CD earning patterns
+                  </div>
+                  <Button variant="outline" size="sm">
+                    View Report <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card 
+              className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-accent"
+              onClick={() => onNavigateToReport('item-reports')}
+            >
+              <CardHeader>
+                <CardTitle className="text-base">Item-wise Analysis</CardTitle>
+                <CardDescription>
+                  Detailed purchase and sales by item
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between">
+                  <div className="text-sm text-muted-foreground">
+                    Item profitability & trends
+                  </div>
+                  <Button variant="outline" size="sm">
+                    View Report <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </div>
