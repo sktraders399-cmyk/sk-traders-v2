@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
 import { 
   PurchaseInvoice, 
   Payment, 
@@ -33,6 +34,25 @@ interface PurchaseInvoiceDetailsPageProps {
   currentFY: string
 }
 
+interface DiscountBreakdown {
+  paymentCDPerMT: number
+  invoiceCloseCDPerMT: number
+  fixedSchemePerMT: number
+  totalCDPerMT: number
+}
+
+interface ItemCostBreakdown {
+  itemId: string
+  itemName: string
+  quantityMT: number
+  pricePerMT: number
+  fixedDiscPerMT: number
+  paymentCDPerMT: number
+  invoiceCloseCDPerMT: number
+  totalCDPerMT: number
+  costPerMT: number
+}
+
 interface InvoiceDetails {
   invoice: PurchaseInvoice
   supplier: Supplier
@@ -45,12 +65,15 @@ interface InvoiceDetails {
   status: 'Open' | 'Partially Paid' | 'Closed'
   totalCDEarned: number
   cdPerMT: number
+  discountBreakdown: DiscountBreakdown
+  itemCostBreakdowns: ItemCostBreakdown[]
   linkedExpenses: Array<{
     expense: ExpenseEntry
     expenseType: ExpenseType
   }>
   totalLinkedExpense: number
   netInvoiceAmount: number
+  annualDiscountPerMT: number
 }
 
 export default function PurchaseInvoiceDetailsPage({
@@ -69,6 +92,7 @@ export default function PurchaseInvoiceDetailsPage({
   const [searchInvoiceNo, setSearchInvoiceNo] = useState('')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
+  const [includeAnnualDiscount, setIncludeAnnualDiscount] = useState(false)
 
   const supplierMap = useMemo(() => new Map(suppliers.map(s => [s.id, s])), [suppliers])
   const itemMap = useMemo(() => new Map(items.map(i => [i.id, i])), [items])
@@ -110,8 +134,63 @@ export default function PurchaseInvoiceDetailsPage({
         }
 
         const invoiceExpectedDiscounts = expectedDiscounts.filter(ed => ed.invoiceId === invoice.id)
+        
+        const paymentCDTotal = invoiceExpectedDiscounts
+          .filter(ed => ed.type === 'paymentCD')
+          .reduce((sum, ed) => sum + ed.expectedAmount, 0)
+        
+        const invoiceCloseCDTotal = invoiceExpectedDiscounts
+          .filter(ed => ed.type === 'invoiceCloseCD')
+          .reduce((sum, ed) => sum + ed.expectedAmount, 0)
+        
+        const fixedSchemeTotal = invoiceExpectedDiscounts
+          .filter(ed => ed.type === 'fixedScheme')
+          .reduce((sum, ed) => sum + ed.expectedAmount, 0)
+        
         const totalCDEarned = invoiceExpectedDiscounts.reduce((sum, ed) => sum + ed.expectedAmount, 0)
         const cdPerMT = invoice.quantityMT > 0 ? totalCDEarned / invoice.quantityMT : 0
+
+        const discountBreakdown: DiscountBreakdown = {
+          paymentCDPerMT: invoice.quantityMT > 0 ? paymentCDTotal / invoice.quantityMT : 0,
+          invoiceCloseCDPerMT: invoice.quantityMT > 0 ? invoiceCloseCDTotal / invoice.quantityMT : 0,
+          fixedSchemePerMT: invoice.quantityMT > 0 ? fixedSchemeTotal / invoice.quantityMT : 0,
+          totalCDPerMT: cdPerMT
+        }
+
+        const allocatedAnnualDiscounts = receivedDiscounts
+          .filter(rd => rd.type === 'annual' && rd.supplierId === supplier.id && rd.status === 'Allocated')
+        
+        const totalAnnualDiscountReceived = allocatedAnnualDiscounts.reduce((sum, rd) => sum + rd.amount, 0)
+        
+        const supplierInvoices = invoices.filter(inv => inv.supplierId === supplier.id && inv.fy === currentFY)
+        const totalSupplierQty = supplierInvoices.reduce((sum, inv) => sum + inv.quantityMT, 0)
+        
+        const annualDiscountPerMT = totalSupplierQty > 0 ? totalAnnualDiscountReceived / totalSupplierQty : 0
+
+        const itemCostBreakdowns: ItemCostBreakdown[] = (invoice.items || []).map(item => {
+          const itemData = itemMap.get(item.itemId)
+          const itemQty = item.quantityMT
+          const pricePerMT = item.rate
+          
+          const itemFixedDiscPerMT = discountBreakdown.fixedSchemePerMT
+          const itemPaymentCDPerMT = discountBreakdown.paymentCDPerMT
+          const itemInvoiceCloseCDPerMT = discountBreakdown.invoiceCloseCDPerMT
+          const itemTotalCDPerMT = itemFixedDiscPerMT + itemPaymentCDPerMT + itemInvoiceCloseCDPerMT
+          
+          const costPerMT = pricePerMT - itemTotalCDPerMT - (includeAnnualDiscount ? annualDiscountPerMT : 0)
+          
+          return {
+            itemId: item.itemId,
+            itemName: itemData?.name || 'Unknown Item',
+            quantityMT: itemQty,
+            pricePerMT,
+            fixedDiscPerMT: itemFixedDiscPerMT,
+            paymentCDPerMT: itemPaymentCDPerMT,
+            invoiceCloseCDPerMT: itemInvoiceCloseCDPerMT,
+            totalCDPerMT: itemTotalCDPerMT,
+            costPerMT
+          }
+        })
 
         const linkedExpenses = expenseEntries
           .filter(exp => exp.linkedInvoiceId === invoice.id)
@@ -132,12 +211,15 @@ export default function PurchaseInvoiceDetailsPage({
           status,
           totalCDEarned,
           cdPerMT,
+          discountBreakdown,
+          itemCostBreakdowns,
           linkedExpenses,
           totalLinkedExpense,
-          netInvoiceAmount
+          netInvoiceAmount,
+          annualDiscountPerMT
         }
       })
-  }, [invoices, payments, paymentAllocations, suppliers, expectedDiscounts, expenseEntries, expenseTypes, currentFY, supplierMap, expenseTypeMap])
+  }, [invoices, payments, paymentAllocations, suppliers, expectedDiscounts, expenseEntries, expenseTypes, currentFY, supplierMap, expenseTypeMap, itemMap, receivedDiscounts, includeAnnualDiscount])
 
   const filteredInvoiceDetails = useMemo(() => {
     return invoiceDetails.filter(detail => {
@@ -187,10 +269,22 @@ export default function PurchaseInvoiceDetailsPage({
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="text-primary" />
-            Purchase Invoice Details
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="text-primary" />
+              Purchase Invoice Details
+            </CardTitle>
+            <div className="flex items-center gap-2">
+              <Checkbox 
+                id="include-annual" 
+                checked={includeAnnualDiscount}
+                onCheckedChange={(checked) => setIncludeAnnualDiscount(checked === true)}
+              />
+              <Label htmlFor="include-annual" className="cursor-pointer">
+                Include Annual Discount in Cost Calculation
+              </Label>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -351,11 +445,85 @@ export default function PurchaseInvoiceDetailsPage({
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  {includeAnnualDiscount && detail.annualDiscountPerMT > 0 && (
+                    <div className="bg-accent/10 border-l-4 border-l-accent rounded-lg p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Calculator size={18} className="text-accent" />
+                        <h4 className="font-semibold">Annual Discount Applied</h4>
+                      </div>
+                      <div className="text-sm">
+                        <div className="flex justify-between items-center">
+                          <span className="text-muted-foreground">Annual Discount per MT:</span>
+                          <span className="font-bold text-accent text-lg">{formatCurrency(detail.annualDiscountPerMT)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {detail.itemCostBreakdowns.length > 0 && (
+                    <div>
+                      <h4 className="font-semibold mb-3 flex items-center gap-2">
+                        <Calculator size={16} className="text-primary" />
+                        Item-wise Cost Breakdown
+                      </h4>
+                      <div className="overflow-x-auto">
+                        <Table>
+                          <TableHeader>
+                            <TableRow className="bg-muted/50">
+                              <TableHead>Item</TableHead>
+                              <TableHead className="text-right">Qty (MT)</TableHead>
+                              <TableHead className="text-right">Price/MT</TableHead>
+                              <TableHead className="text-right">Fixed Disc/MT</TableHead>
+                              <TableHead className="text-right">Payment CD/MT</TableHead>
+                              <TableHead className="text-right">Close CD/MT</TableHead>
+                              <TableHead className="text-right">Total CD/MT</TableHead>
+                              {includeAnnualDiscount && (
+                                <TableHead className="text-right">Annual Disc/MT</TableHead>
+                              )}
+                              <TableHead className="text-right font-semibold">Cost/MT</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {detail.itemCostBreakdowns.map((breakdown, idx) => (
+                              <TableRow key={idx}>
+                                <TableCell className="font-medium">
+                                  {breakdown.itemName}
+                                </TableCell>
+                                <TableCell className="text-right">{formatMT(breakdown.quantityMT)}</TableCell>
+                                <TableCell className="text-right">{formatCurrency(breakdown.pricePerMT)}</TableCell>
+                                <TableCell className="text-right text-success">
+                                  {breakdown.fixedDiscPerMT > 0 ? `-${formatCurrency(breakdown.fixedDiscPerMT)}` : '-'}
+                                </TableCell>
+                                <TableCell className="text-right text-success">
+                                  {breakdown.paymentCDPerMT > 0 ? `-${formatCurrency(breakdown.paymentCDPerMT)}` : '-'}
+                                </TableCell>
+                                <TableCell className="text-right text-success">
+                                  {breakdown.invoiceCloseCDPerMT > 0 ? `-${formatCurrency(breakdown.invoiceCloseCDPerMT)}` : '-'}
+                                </TableCell>
+                                <TableCell className="text-right font-semibold text-accent">
+                                  {breakdown.totalCDPerMT > 0 ? `-${formatCurrency(breakdown.totalCDPerMT)}` : '-'}
+                                </TableCell>
+                                {includeAnnualDiscount && (
+                                  <TableCell className="text-right text-success">
+                                    {detail.annualDiscountPerMT > 0 ? `-${formatCurrency(detail.annualDiscountPerMT)}` : '-'}
+                                  </TableCell>
+                                )}
+                                <TableCell className="text-right font-bold text-primary">
+                                  {formatCurrency(breakdown.costPerMT)}
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    </div>
+                  )}
+
                   {detail.invoice.items && detail.invoice.items.length > 0 && (
                     <div>
                       <h4 className="font-semibold mb-2 flex items-center gap-2">
                         <Package size={16} className="text-primary" />
-                        Invoice Items
+                        Invoice Items Summary
                       </h4>
                       <Table>
                         <TableHeader>
@@ -410,20 +578,32 @@ export default function PurchaseInvoiceDetailsPage({
                     <div>
                       <h4 className="font-semibold mb-2 flex items-center gap-2">
                         <Calculator size={16} className="text-accent" />
-                        CD Calculation
+                        CD Breakdown
                       </h4>
                       <div className="bg-accent/10 rounded-lg p-3 space-y-2">
                         <div className="flex justify-between">
-                          <span className="text-sm text-muted-foreground">Total CD Earned:</span>
-                          <span className="font-semibold text-accent">{formatCurrency(detail.totalCDEarned)}</span>
+                          <span className="text-sm text-muted-foreground">Fixed Scheme/MT:</span>
+                          <span className="font-semibold text-success">{formatCurrency(detail.discountBreakdown.fixedSchemePerMT)}</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-sm text-muted-foreground">Invoice Qty:</span>
-                          <span className="font-semibold">{formatMT(detail.invoice.quantityMT)}</span>
+                          <span className="text-sm text-muted-foreground">Payment CD/MT:</span>
+                          <span className="font-semibold text-success">{formatCurrency(detail.discountBreakdown.paymentCDPerMT)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-sm text-muted-foreground">Invoice Close CD/MT:</span>
+                          <span className="font-semibold text-success">{formatCurrency(detail.discountBreakdown.invoiceCloseCDPerMT)}</span>
                         </div>
                         <div className="flex justify-between border-t pt-2">
-                          <span className="text-sm text-muted-foreground">CD/MT:</span>
-                          <span className="font-bold text-accent">{formatCurrency(detail.cdPerMT)}</span>
+                          <span className="text-sm text-muted-foreground">Total CD/MT:</span>
+                          <span className="font-bold text-accent">{formatCurrency(detail.discountBreakdown.totalCDPerMT)}</span>
+                        </div>
+                        <div className="flex justify-between text-xs text-muted-foreground mt-2 pt-2 border-t">
+                          <span>Total CD Earned:</span>
+                          <span className="font-semibold">{formatCurrency(detail.totalCDEarned)}</span>
+                        </div>
+                        <div className="flex justify-between text-xs text-muted-foreground">
+                          <span>Invoice Qty:</span>
+                          <span className="font-semibold">{formatMT(detail.invoice.quantityMT)}</span>
                         </div>
                       </div>
                     </div>
