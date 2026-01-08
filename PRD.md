@@ -34,11 +34,11 @@ This is a full-featured ERP with multiple interconnected modules including purch
 - **Success criteria**: Invoice stored, appears in pending allocations, triggers discount expectations
 
 ### Payment Entry & Auto-Allocation
-- **Functionality**: Record payments with FIFO-based automatic allocation to oldest pending invoices
+- **Functionality**: Record payments with FIFO-based automatic allocation to oldest pending invoices; system automatically detects advance payments
 - **Purpose**: Track payment status and calculate payment-based discounts
 - **Trigger**: User clicks "New Payment"
-- **Progression**: Click New → Select supplier → Enter amount/date/mode → Mark if Advance → Save → Auto-FIFO allocates → Payment CD calculated
-- **Success criteria**: Payment allocated correctly to oldest invoices first, advance payments treated as 0-day CD
+- **Progression**: Click New → Select supplier → Enter amount/date/mode → Save → Auto-FIFO allocates to available invoices → Unallocated amount automatically marked as Advance → Payment CD calculated (0 days for advances)
+- **Success criteria**: Payment allocated correctly to oldest invoices first, unallocated amounts automatically treated as advance with 0-day CD, advance status determined by system not user
 
 ### Discount Wallet (Live Calculation Engine)
 - **Functionality**: Calculate expected discounts from Payment CD, Invoice Close CD, and Fixed Schemes; track received discounts with FIFO allocation
@@ -77,7 +77,7 @@ This is a full-featured ERP with multiple interconnected modules including purch
 
 ## Edge Case Handling
 
-**Advance Payments** - Always treated as 0-day CD regardless of timing, properly allocated in FIFO sequence
+**Advance Payments** - Automatically detected when payment amount exceeds available invoice balance or no invoices exist; always treated as 0-day CD regardless of timing, properly allocated in FIFO sequence when new invoices are added
 
 **Partial Allocations** - Payments or discounts can partially cover invoices/expected amounts, remainder stays pending
 

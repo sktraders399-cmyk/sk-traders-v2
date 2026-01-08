@@ -34,6 +34,7 @@ export function calculatePaymentAllocations(
     
     for (const invoice of sortedInvoices) {
       if (invoice.supplierId !== payment.supplierId) continue
+      if (new Date(invoice.invoiceDate) > new Date(payment.paymentDate)) continue
       
       const invoiceBalance = invoiceBalances.get(invoice.id) || 0
       if (invoiceBalance <= 0) continue
@@ -58,6 +59,17 @@ export function calculatePaymentAllocations(
   return allocations
 }
 
+export function isPaymentAdvance(
+  payment: Payment,
+  paymentAllocations: PaymentAllocation[]
+): boolean {
+  const allocatedAmount = paymentAllocations
+    .filter(a => a.paymentId === payment.id)
+    .reduce((sum, a) => sum + a.allocatedAmount, 0)
+  
+  return allocatedAmount < payment.amount
+}
+
 export function calculateExpectedDiscounts(
   invoices: PurchaseInvoice[],
   payments: Payment[],
@@ -79,7 +91,9 @@ export function calculateExpectedDiscounts(
       const payment = payments.find(p => p.id === allocation.paymentId)
       if (!payment) continue
       
-      const paymentDays = payment.isAdvance 
+      const isAdvance = isPaymentAdvance(payment, paymentAllocations)
+      
+      const paymentDays = isAdvance 
         ? 0 
         : Math.floor(
             (new Date(payment.paymentDate).getTime() - 

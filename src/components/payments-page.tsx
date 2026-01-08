@@ -8,9 +8,8 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Plus, CurrencyDollar, Trash } from '@phosphor-icons/react'
-import { formatCurrency, calculatePaymentAllocations } from '@/lib/calculations'
+import { formatCurrency, calculatePaymentAllocations, isPaymentAdvance } from '@/lib/calculations'
 
 interface PaymentsPageProps {
   payments: Payment[]
@@ -43,7 +42,7 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
       paymentDate: formData.get('paymentDate') as string,
       amount: parseFloat(formData.get('amount') as string),
       mode: formData.get('mode') as Payment['mode'],
-      isAdvance: formData.get('isAdvance') === 'true',
+      isAdvance: false,
       fy: currentFY
     }
 
@@ -133,13 +132,6 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
                 </Select>
               </div>
 
-              <div className="flex items-center space-x-2">
-                <Checkbox id="isAdvance" name="isAdvance" value="true" />
-                <Label htmlFor="isAdvance" className="text-sm font-normal cursor-pointer">
-                  This is an advance payment (0-day CD)
-                </Label>
-              </div>
-
               <Button type="submit" className="w-full">
                 Add Payment
               </Button>
@@ -196,6 +188,7 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
                       .map(payment => {
                         const supplier = supplierMap.get(payment.supplierId)
                         const paymentAllocations = allocations.filter(a => a.paymentId === payment.id)
+                        const isAdvance = isPaymentAdvance(payment, allocations)
                         
                         return (
                           <TableRow key={payment.id}>
@@ -206,7 +199,7 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
                             </TableCell>
                             <TableCell className="text-right font-mono">{formatCurrency(payment.amount)}</TableCell>
                             <TableCell>
-                              {payment.isAdvance ? (
+                              {isAdvance ? (
                                 <Badge className="bg-accent text-accent-foreground">Advance</Badge>
                               ) : (
                                 <Badge variant="secondary">Regular</Badge>
