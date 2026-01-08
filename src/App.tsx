@@ -4,6 +4,11 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -28,7 +33,8 @@ import {
   ChartPie,
   Cube,
   CalendarBlank,
-  Trash
+  Trash,
+  CaretDown
 } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { getCurrentFY } from '@/lib/calculations'
@@ -80,16 +86,6 @@ type NavGroup = {
 
 const navGroups: NavGroup[] = [
   {
-    title: 'Masters',
-    items: [
-      { id: 'suppliers', label: 'Suppliers', icon: Users },
-      { id: 'customers', label: 'Customers', icon: UsersThree },
-      { id: 'items', label: 'Items', icon: Package },
-      { id: 'expense-types', label: 'Expense Types', icon: FileText },
-      { id: 'fixed-schemes', label: 'Fixed Schemes', icon: CalendarBlank },
-    ]
-  },
-  {
     title: 'Transactions',
     items: [
       { id: 'invoices', label: 'Purchase Invoice', icon: Receipt },
@@ -111,6 +107,16 @@ const navGroups: NavGroup[] = [
       { id: 'invoice-details', label: 'Invoice Details', icon: Receipt },
       { id: 'payment-details', label: 'Payment Details', icon: CreditCard },
     ]
+  },
+  {
+    title: 'Masters',
+    items: [
+      { id: 'suppliers', label: 'Suppliers', icon: Users },
+      { id: 'customers', label: 'Customers', icon: UsersThree },
+      { id: 'items', label: 'Items', icon: Package },
+      { id: 'expense-types', label: 'Expense Types', icon: FileText },
+      { id: 'fixed-schemes', label: 'Fixed Schemes', icon: CalendarBlank },
+    ]
   }
 ]
 
@@ -130,6 +136,11 @@ function App() {
   const [fixedSchemes, setFixedSchemesRaw] = useKV<FixedScheme[]>('fixed-schemes', [])
   
   const [activeView, setActiveView] = useState('dashboard')
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+    'Transactions': true,
+    'Reports': false,
+    'Masters': false
+  })
 
   const safeSuppliers = suppliers || []
   const safeCustomers = customers || []
@@ -448,31 +459,47 @@ function App() {
             </div>
 
             {navGroups.map((group) => (
-              <div key={group.title}>
-                <h3 className="px-3 mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  {group.title}
-                </h3>
-                <div className="space-y-1">
-                  {group.items.map((item) => {
-                    const Icon = item.icon
-                    return (
-                      <button
-                        key={item.id}
-                        onClick={() => setActiveView(item.id)}
-                        className={cn(
-                          "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                          activeView === item.id
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                        )}
-                      >
-                        <Icon className="h-4 w-4" weight="duotone" />
-                        {item.label}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
+              <Collapsible
+                key={group.title}
+                open={openGroups[group.title]}
+                onOpenChange={(open) => setOpenGroups(prev => ({ ...prev, [group.title]: open }))}
+              >
+                <CollapsibleTrigger className="w-full group">
+                  <div className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-accent/50 transition-colors">
+                    <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                      {group.title}
+                    </h3>
+                    <CaretDown 
+                      className={cn(
+                        "h-4 w-4 text-muted-foreground transition-transform duration-200",
+                        openGroups[group.title] && "rotate-180"
+                      )}
+                    />
+                  </div>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="mt-1">
+                  <div className="space-y-1">
+                    {group.items.map((item) => {
+                      const Icon = item.icon
+                      return (
+                        <button
+                          key={item.id}
+                          onClick={() => setActiveView(item.id)}
+                          className={cn(
+                            "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                            activeView === item.id
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                          )}
+                        >
+                          <Icon className="h-4 w-4" weight="duotone" />
+                          {item.label}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
             ))}
           </nav>
         </ScrollArea>
