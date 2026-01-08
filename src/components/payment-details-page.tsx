@@ -76,6 +76,8 @@ export default function PaymentDetailsPage({
       .map(payment => {
         const supplier = supplierMap.get(payment.supplierId)!
         
+        const isAdvancePayment = isPaymentAdvance(payment, paymentAllocations)
+        
         const payAllocations = paymentAllocations.filter(a => a.paymentId === payment.id)
         const allocatedInvoices = payAllocations.map(alloc => {
           const invoice = invoices.find(i => i.id === alloc.invoiceId)!
@@ -85,7 +87,7 @@ export default function PaymentDetailsPage({
              new Date(invoice.invoiceDate).getTime()) / 
             (1000 * 60 * 60 * 24)
           )
-          const days = Math.max(0, calculatedDays)
+          const days = isAdvancePayment ? 0 : Math.max(0, calculatedDays)
 
           const paymentCDRule = supplier.paymentCDRules?.find(
             rule => days >= rule.minDays && days <= rule.maxDays
@@ -112,7 +114,6 @@ export default function PaymentDetailsPage({
 
         const allocatedAmount = payAllocations.reduce((sum, a) => sum + a.allocatedAmount, 0)
         const unallocatedAmount = payment.amount - allocatedAmount
-        const isAdvance = isPaymentAdvance(payment, paymentAllocations)
         const totalCDEarned = allocatedInvoices.reduce((sum, ai) => sum + ai.cdEarned, 0)
 
         return {
@@ -121,7 +122,7 @@ export default function PaymentDetailsPage({
           allocatedInvoices,
           allocatedAmount,
           unallocatedAmount,
-          isAdvance,
+          isAdvance: isAdvancePayment,
           totalCDEarned
         }
       })
