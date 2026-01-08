@@ -114,70 +114,67 @@ function App() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card sticky top-0 z-50 shadow-sm">
-        <div className="container mx-auto px-6 py-4">
+      <header className="border-b border-border bg-card sticky top-0 z-50">
+        <div className="container mx-auto px-8 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+              <h1 className="text-2xl font-semibold text-foreground">
                 Steel Trading ERP
               </h1>
-              <p className="text-sm text-muted-foreground mt-1">
-                Source-Driven Financial Management System
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Source-Driven Financial Management
               </p>
             </div>
-            <div className="flex items-center gap-3">
-              <Badge variant="outline" className="text-sm px-3 py-1.5 font-mono">
-                {currentFY}
-              </Badge>
-              <Badge className="bg-accent text-accent-foreground animate-pulse-subtle text-xs px-2.5 py-1">
-                LIVE
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="text-xs px-2.5 py-1 font-mono font-normal">
+                FY {currentFY}
               </Badge>
             </div>
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-6 py-6">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <div className="flex flex-col gap-3">
-            <TabsList className="grid grid-cols-2 w-full max-w-2xl mx-auto">
-              <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-              <TabsTrigger value="reports">Reports</TabsTrigger>
+      <main className="container mx-auto px-8 py-6">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-5">
+          <div className="flex flex-col gap-2">
+            <TabsList className="grid grid-cols-2 w-full max-w-xl h-9">
+              <TabsTrigger value="dashboard" className="text-sm">Dashboard</TabsTrigger>
+              <TabsTrigger value="reports" className="text-sm">Reports</TabsTrigger>
             </TabsList>
 
-            <TabsList className="grid grid-cols-3 w-full max-w-2xl mx-auto">
-              <TabsTrigger value="suppliers">Suppliers</TabsTrigger>
-              <TabsTrigger value="customers">Customers</TabsTrigger>
-              <TabsTrigger value="items">Items</TabsTrigger>
+            <TabsList className="grid grid-cols-3 w-full max-w-xl h-9">
+              <TabsTrigger value="suppliers" className="text-sm">Suppliers</TabsTrigger>
+              <TabsTrigger value="customers" className="text-sm">Customers</TabsTrigger>
+              <TabsTrigger value="items" className="text-sm">Items</TabsTrigger>
             </TabsList>
             
-            <TabsList className="grid grid-cols-5 w-full max-w-5xl mx-auto">
-              <TabsTrigger value="invoices">Purchase Invoice</TabsTrigger>
-              <TabsTrigger value="payments">Supplier Payment</TabsTrigger>
-              <TabsTrigger value="sales-invoices">Sales Invoice</TabsTrigger>
-              <TabsTrigger value="customer-payments">Customer Payment</TabsTrigger>
-              <TabsTrigger value="fixed-schemes">Fixed Schemes</TabsTrigger>
+            <TabsList className="grid grid-cols-5 w-full max-w-4xl h-9">
+              <TabsTrigger value="invoices" className="text-sm">Purchase Invoice</TabsTrigger>
+              <TabsTrigger value="payments" className="text-sm">Supplier Payment</TabsTrigger>
+              <TabsTrigger value="sales-invoices" className="text-sm">Sales Invoice</TabsTrigger>
+              <TabsTrigger value="customer-payments" className="text-sm">Customer Payment</TabsTrigger>
+              <TabsTrigger value="fixed-schemes" className="text-sm">Fixed Schemes</TabsTrigger>
             </TabsList>
 
-            <TabsList className="grid grid-cols-2 w-full max-w-2xl mx-auto">
-              <TabsTrigger value="invoice-details">Invoice Details</TabsTrigger>
-              <TabsTrigger value="payment-details">Payment Details</TabsTrigger>
+            <TabsList className="grid grid-cols-2 w-full max-w-xl h-9">
+              <TabsTrigger value="invoice-details" className="text-sm">Invoice Details</TabsTrigger>
+              <TabsTrigger value="payment-details" className="text-sm">Payment Details</TabsTrigger>
             </TabsList>
             
-            <TabsList className="grid grid-cols-4 w-full max-w-4xl mx-auto">
-              <TabsTrigger value="wallet">Discount Wallet</TabsTrigger>
-              <TabsTrigger value="annual">Annual Discount</TabsTrigger>
-              <TabsTrigger value="ledgers">Ledgers</TabsTrigger>
-              <TabsTrigger value="item-reports">Item Reports</TabsTrigger>
+            <TabsList className="grid grid-cols-4 w-full max-w-3xl h-9">
+              <TabsTrigger value="wallet" className="text-sm">Discount Wallet</TabsTrigger>
+              <TabsTrigger value="annual" className="text-sm">Annual Discount</TabsTrigger>
+              <TabsTrigger value="ledgers" className="text-sm">Ledgers</TabsTrigger>
+              <TabsTrigger value="item-reports" className="text-sm">Item Reports</TabsTrigger>
             </TabsList>
             
-            <TabsList className="grid grid-cols-2 w-full max-w-2xl mx-auto">
-              <TabsTrigger value="expense-types">Expense Types</TabsTrigger>
-              <TabsTrigger value="expense-entries">Expense Entries</TabsTrigger>
+            <TabsList className="grid grid-cols-2 w-full max-w-xl h-9">
+              <TabsTrigger value="expense-types" className="text-sm">Expense Types</TabsTrigger>
+              <TabsTrigger value="expense-entries" className="text-sm">Expense Entries</TabsTrigger>
             </TabsList>
           </div>
 
-          <TabsContent value="dashboard" className="space-y-6">
+          <TabsContent value="dashboard" className="space-y-5">
             <MasterDashboardPage
               suppliers={safeSuppliers}
               customers={safeCustomers}
@@ -202,11 +199,11 @@ function App() {
             />
           </TabsContent>
 
-          <TabsContent value="reports" className="space-y-6">
-            <Tabs value={activeReportTab} onValueChange={setActiveReportTab} className="space-y-6">
-              <TabsList className="grid grid-cols-2 w-full max-w-2xl mx-auto">
-                <TabsTrigger value="inventory">Inventory</TabsTrigger>
-                <TabsTrigger value="cd-risk">CD at Risk</TabsTrigger>
+          <TabsContent value="reports" className="space-y-5">
+            <Tabs value={activeReportTab} onValueChange={setActiveReportTab} className="space-y-5">
+              <TabsList className="grid grid-cols-2 w-full max-w-xl h-9">
+                <TabsTrigger value="inventory" className="text-sm">Inventory</TabsTrigger>
+                <TabsTrigger value="cd-risk" className="text-sm">CD at Risk</TabsTrigger>
               </TabsList>
 
               <TabsContent value="inventory">
@@ -229,28 +226,28 @@ function App() {
             </Tabs>
           </TabsContent>
 
-          <TabsContent value="suppliers" className="space-y-6">
+          <TabsContent value="suppliers" className="space-y-5">
             <SuppliersPage 
               suppliers={safeSuppliers}
               setSuppliers={setSuppliers}
             />
           </TabsContent>
 
-          <TabsContent value="customers" className="space-y-6">
+          <TabsContent value="customers" className="space-y-5">
             <CustomersPage 
               customers={safeCustomers}
               setCustomers={setCustomers}
             />
           </TabsContent>
 
-          <TabsContent value="items" className="space-y-6">
+          <TabsContent value="items" className="space-y-5">
             <ItemsPage 
               items={safeItems}
               setItems={setItems}
             />
           </TabsContent>
 
-          <TabsContent value="invoices" className="space-y-6">
+          <TabsContent value="invoices" className="space-y-5">
             <InvoicesPage
               invoices={safeInvoices}
               setInvoices={setInvoices}
@@ -260,7 +257,7 @@ function App() {
             />
           </TabsContent>
 
-          <TabsContent value="payments" className="space-y-6">
+          <TabsContent value="payments" className="space-y-5">
             <PaymentsPage
               payments={safePayments}
               setPayments={setPayments}
@@ -270,7 +267,7 @@ function App() {
             />
           </TabsContent>
 
-          <TabsContent value="sales-invoices" className="space-y-6">
+          <TabsContent value="sales-invoices" className="space-y-5">
             <SalesInvoicesPage
               salesInvoices={safeSalesInvoices}
               setSalesInvoices={setSalesInvoices}
@@ -280,7 +277,7 @@ function App() {
             />
           </TabsContent>
 
-          <TabsContent value="customer-payments" className="space-y-6">
+          <TabsContent value="customer-payments" className="space-y-5">
             <CustomerPaymentsPage
               customerPayments={safeCustomerPayments}
               setCustomerPayments={setCustomerPayments}
@@ -289,7 +286,7 @@ function App() {
             />
           </TabsContent>
 
-          <TabsContent value="fixed-schemes" className="space-y-6">
+          <TabsContent value="fixed-schemes" className="space-y-5">
             <FixedSchemesPage
               fixedSchemes={safeFixedSchemes}
               setFixedSchemes={setFixedSchemes}
@@ -297,7 +294,7 @@ function App() {
             />
           </TabsContent>
 
-          <TabsContent value="wallet" className="space-y-6">
+          <TabsContent value="wallet" className="space-y-5">
             <DiscountWalletPage
               suppliers={safeSuppliers}
               invoices={safeInvoices}
@@ -309,7 +306,7 @@ function App() {
             />
           </TabsContent>
 
-          <TabsContent value="annual" className="space-y-6">
+          <TabsContent value="annual" className="space-y-5">
             <AnnualDiscountPage
               suppliers={safeSuppliers}
               invoices={safeInvoices}
@@ -319,8 +316,8 @@ function App() {
             />
           </TabsContent>
 
-          <TabsContent value="ledgers" className="space-y-6">
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <TabsContent value="ledgers" className="space-y-5">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
               <SupplierLedgerPage
                 suppliers={safeSuppliers}
                 invoices={safeInvoices}
@@ -336,7 +333,7 @@ function App() {
             </div>
           </TabsContent>
 
-          <TabsContent value="item-reports" className="space-y-6">
+          <TabsContent value="item-reports" className="space-y-5">
             <ItemReportsPage
               items={safeItems}
               purchaseInvoices={safeInvoices}
@@ -349,7 +346,7 @@ function App() {
             />
           </TabsContent>
 
-          <TabsContent value="expense-types" className="space-y-6">
+          <TabsContent value="expense-types" className="space-y-5">
             <ExpenseTypesPage
               expenseTypes={safeExpenseTypes}
               setExpenseTypes={setExpenseTypes}
@@ -357,7 +354,7 @@ function App() {
             />
           </TabsContent>
 
-          <TabsContent value="expense-entries" className="space-y-6">
+          <TabsContent value="expense-entries" className="space-y-5">
             <ExpenseEntriesPage
               expenseEntries={safeExpenseEntries}
               setExpenseEntries={setExpenseEntries}
@@ -368,7 +365,7 @@ function App() {
             />
           </TabsContent>
 
-          <TabsContent value="invoice-details" className="space-y-6">
+          <TabsContent value="invoice-details" className="space-y-5">
             <PurchaseInvoiceDetailsPage
               invoices={safeInvoices}
               payments={safePayments}
@@ -382,7 +379,7 @@ function App() {
             />
           </TabsContent>
 
-          <TabsContent value="payment-details" className="space-y-6">
+          <TabsContent value="payment-details" className="space-y-5">
             <PaymentDetailsPage
               payments={safePayments}
               invoices={safeInvoices}

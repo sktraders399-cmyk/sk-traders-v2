@@ -72,24 +72,24 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight">Suppliers</h2>
-          <p className="text-sm text-muted-foreground mt-1">
+          <h2 className="text-xl font-semibold text-foreground">Suppliers</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
             Manage supplier master data and discount configurations
           </p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button onClick={() => setEditingSupplier(null)}>
-              <Plus className="mr-2" size={18} />
+            <Button onClick={() => setEditingSupplier(null)} size="sm">
+              <Plus className="mr-1.5" size={16} />
               Add Supplier
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitle className="text-lg">
                 {editingSupplier ? 'Edit Supplier' : 'Add New Supplier'}
               </DialogTitle>
             </DialogHeader>
@@ -101,28 +101,29 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
         </Dialog>
       </div>
 
-      <div className="grid gap-4">
+      <div className="grid gap-3">
         {suppliers.length === 0 ? (
-          <Card>
-            <CardContent className="flex flex-col items-center justify-center py-12">
-              <Building size={48} className="text-muted-foreground mb-4" />
-              <p className="text-muted-foreground text-center">
+          <Card className="border-border">
+            <CardContent className="flex flex-col items-center justify-center py-16">
+              <Building size={40} className="text-muted-foreground mb-3" />
+              <p className="text-sm text-muted-foreground text-center">
                 No suppliers yet. Add your first supplier to get started.
               </p>
             </CardContent>
           </Card>
         ) : (
           suppliers.map(supplier => (
-            <Card key={supplier.id}>
-              <CardHeader className="pb-3">
+            <Card key={supplier.id} className="border-border">
+              <CardHeader className="pb-3 border-b border-border">
                 <div className="flex items-start justify-between">
                   <div>
-                    <CardTitle className="text-xl">{supplier.name}</CardTitle>
+                    <CardTitle className="text-base font-semibold">{supplier.name}</CardTitle>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-1.5">
                     <Button 
                       variant="outline" 
                       size="sm"
+                      className="h-7 px-2 text-xs"
                       onClick={() => {
                         setEditingSupplier(supplier)
                         setOpen(true)
@@ -131,22 +132,23 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
                       Edit
                     </Button>
                     <Button 
-                      variant="destructive" 
+                      variant="ghost" 
                       size="sm"
+                      className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
                       onClick={() => handleDelete(supplier.id)}
                     >
-                      <Trash size={16} />
+                      <Trash size={14} />
                     </Button>
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="pt-3 space-y-3">
                 {supplier.paymentCDRules && supplier.paymentCDRules.length > 0 && (
                   <div>
-                    <h4 className="text-sm font-medium mb-2">Payment CD Rules (% on Payment Amount)</h4>
-                    <div className="space-y-1 text-sm">
+                    <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1.5">Payment CD Rules (% on Payment Amount)</h4>
+                    <div className="space-y-0.5 text-xs">
                       {supplier.paymentCDRules.map((rule, idx) => (
-                        <div key={idx} className="text-muted-foreground">
+                        <div key={idx} className="text-foreground/80">
                           {rule.minDays}-{rule.maxDays} days: {rule.percentageRate}%
                         </div>
                       ))}
@@ -156,10 +158,10 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
                 
                 {supplier.invoiceCloseCDRules && supplier.invoiceCloseCDRules.length > 0 && (
                   <div>
-                    <h4 className="text-sm font-medium mb-2">Invoice Close CD Rules</h4>
-                    <div className="space-y-1 text-sm">
+                    <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1.5">Invoice Close CD Rules</h4>
+                    <div className="space-y-0.5 text-xs">
                       {supplier.invoiceCloseCDRules.map((rule, idx) => (
-                        <div key={idx} className="text-muted-foreground">
+                        <div key={idx} className="text-foreground/80">
                           {rule.minDays}-{rule.maxDays} days: {formatCurrency(rule.ratePerMT)}/MT
                         </div>
                       ))}
@@ -169,8 +171,8 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
 
                 {supplier.annualTarget && (
                   <div>
-                    <h4 className="text-sm font-medium mb-2">Annual Target</h4>
-                    <div className="text-sm text-muted-foreground">
+                    <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1.5">Annual Target</h4>
+                    <div className="text-xs text-foreground/80">
                       {supplier.annualTarget.targetMT} MT @ {formatCurrency(supplier.annualTarget.ratePerMT)}/MT
                     </div>
                   </div>
@@ -189,57 +191,63 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
   const [invoiceCloseCDCount, setInvoiceCloseCDCount] = useState(supplier?.invoiceCloseCDRules?.length || 0)
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
+    <form onSubmit={onSubmit} className="space-y-5">
       <input type="hidden" name="paymentCDCount" value={paymentCDCount} />
       <input type="hidden" name="invoiceCloseCDCount" value={invoiceCloseCDCount} />
 
-      <div className="space-y-2">
-        <Label htmlFor="name">Supplier Name</Label>
+      <div className="space-y-1.5">
+        <Label htmlFor="name" className="text-xs font-medium">Supplier Name <span className="text-destructive">*</span></Label>
         <Input 
           id="name" 
           name="name" 
           defaultValue={supplier?.name}
+          className="h-9 text-sm"
           required 
         />
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <Label>Payment CD Rules (% on Payment Amount)</Label>
+          <Label className="text-xs font-medium">Payment CD Rules (% on Payment Amount)</Label>
           <Button 
             type="button" 
             variant="outline" 
             size="sm"
+            className="h-7 px-2 text-xs"
             onClick={() => setPaymentCDCount(paymentCDCount + 1)}
           >
-            <Plus size={16} />
+            <Plus size={14} className="mr-1" />
+            Add
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">Payment CD is always calculated as a percentage of the payment amount, not per MT</p>
+        <p className="text-[11px] text-muted-foreground">Payment CD is calculated as a percentage of the payment amount</p>
         {Array.from({ length: paymentCDCount }).map((_, idx) => (
-          <div key={idx} className="flex gap-2 items-end">
+          <div key={idx} className="flex gap-2 items-end p-2.5 bg-muted/30 rounded border border-border">
             <div className="flex-1">
-              <Label className="text-xs">Min Days</Label>
+              <Label className="text-[11px] font-medium">Min Days</Label>
               <Input 
                 name={`paymentCD${idx}MinDays`}
                 type="number"
+                className="h-8 text-sm"
                 defaultValue={supplier?.paymentCDRules[idx]?.minDays}
               />
             </div>
             <div className="flex-1">
-              <Label className="text-xs">Max Days</Label>
+              <Label className="text-[11px] font-medium">Max Days</Label>
               <Input 
                 name={`paymentCD${idx}MaxDays`}
                 type="number"
+                className="h-8 text-sm"
                 defaultValue={supplier?.paymentCDRules[idx]?.maxDays}
               />
             </div>
             <div className="flex-1">
-              <Label className="text-xs">Percentage (%)</Label>
+              <Label className="text-[11px] font-medium">Percentage (%)</Label>
               <Input 
                 name={`paymentCD${idx}Rate`}
                 type="number"
                 step="0.01"
+                className="h-8 text-sm"
                 defaultValue={supplier?.paymentCDRules[idx]?.percentageRate}
               />
             </div>
@@ -248,52 +256,58 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
                 type="button" 
                 variant="ghost" 
                 size="sm"
+                className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
                 onClick={() => setPaymentCDCount(paymentCDCount - 1)}
               >
-                <Trash size={16} />
+                <Trash size={14} />
               </Button>
             )}
           </div>
         ))}
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <Label>Invoice Close CD Rules (Optional)</Label>
+          <Label className="text-xs font-medium">Invoice Close CD Rules (Optional)</Label>
           <Button 
             type="button" 
             variant="outline" 
             size="sm"
+            className="h-7 px-2 text-xs"
             onClick={() => setInvoiceCloseCDCount(invoiceCloseCDCount + 1)}
           >
-            <Plus size={16} />
+            <Plus size={14} className="mr-1" />
+            Add
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">Invoice Close CD is calculated per MT based on days to close the invoice</p>
+        <p className="text-[11px] text-muted-foreground">Invoice Close CD is calculated per MT based on days to close the invoice</p>
         {Array.from({ length: invoiceCloseCDCount }).map((_, idx) => (
-          <div key={idx} className="flex gap-2 items-end">
+          <div key={idx} className="flex gap-2 items-end p-2.5 bg-muted/30 rounded border border-border">
             <div className="flex-1">
-              <Label className="text-xs">Min Days</Label>
+              <Label className="text-[11px] font-medium">Min Days</Label>
               <Input 
                 name={`invoiceCloseCD${idx}MinDays`}
                 type="number"
+                className="h-8 text-sm"
                 defaultValue={supplier?.invoiceCloseCDRules[idx]?.minDays}
               />
             </div>
             <div className="flex-1">
-              <Label className="text-xs">Max Days</Label>
+              <Label className="text-[11px] font-medium">Max Days</Label>
               <Input 
                 name={`invoiceCloseCD${idx}MaxDays`}
                 type="number"
+                className="h-8 text-sm"
                 defaultValue={supplier?.invoiceCloseCDRules[idx]?.maxDays}
               />
             </div>
             <div className="flex-1">
-              <Label className="text-xs">Rate/MT (₹)</Label>
+              <Label className="text-[11px] font-medium">Rate/MT (₹)</Label>
               <Input 
                 name={`invoiceCloseCD${idx}Rate`}
                 type="number"
                 step="0.01"
+                className="h-8 text-sm"
                 defaultValue={supplier?.invoiceCloseCDRules[idx]?.ratePerMT}
               />
             </div>
@@ -302,40 +316,43 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
                 type="button" 
                 variant="ghost" 
                 size="sm"
+                className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
                 onClick={() => setInvoiceCloseCDCount(invoiceCloseCDCount - 1)}
               >
-                <Trash size={16} />
+                <Trash size={14} />
               </Button>
             )}
           </div>
         ))}
       </div>
 
-      <div className="space-y-3">
-        <Label>Annual Target (Optional)</Label>
+      <div className="space-y-2.5">
+        <Label className="text-xs font-medium">Annual Target (Optional)</Label>
         <div className="flex gap-2">
           <div className="flex-1">
-            <Label className="text-xs">Target MT</Label>
+            <Label className="text-[11px] font-medium">Target MT</Label>
             <Input 
               name="annualTargetMT"
               type="number"
               step="0.01"
+              className="h-9 text-sm"
               defaultValue={supplier?.annualTarget?.targetMT}
             />
           </div>
           <div className="flex-1">
-            <Label className="text-xs">Rate/MT (₹)</Label>
+            <Label className="text-[11px] font-medium">Rate/MT (₹)</Label>
             <Input 
               name="annualTargetRate"
               type="number"
               step="0.01"
+              className="h-9 text-sm"
               defaultValue={supplier?.annualTarget?.ratePerMT}
             />
           </div>
         </div>
       </div>
 
-      <Button type="submit" className="w-full">
+      <Button type="submit" size="sm" className="w-full">
         {supplier ? 'Update Supplier' : 'Add Supplier'}
       </Button>
     </form>
