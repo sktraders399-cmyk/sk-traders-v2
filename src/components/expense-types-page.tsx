@@ -6,8 +6,10 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Badge } from '@/components/ui/badge'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ExpenseType } from '@/lib/types'
-import { Plus, Trash, Receipt } from '@phosphor-icons/react'
+import { Plus, Trash, Receipt, LinkSimple, TrendDown } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 
 interface ExpenseTypesPageProps {
@@ -19,6 +21,7 @@ export default function ExpenseTypesPage({ expenseTypes, setExpenseTypes }: Expe
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
+  const [linkType, setLinkType] = useState<'invoice' | 'netprofit'>('netprofit')
 
   const handleAddExpenseType = () => {
     if (!name.trim()) {
@@ -29,13 +32,15 @@ export default function ExpenseTypesPage({ expenseTypes, setExpenseTypes }: Expe
     const newExpenseType: ExpenseType = {
       id: `exp-type-${Date.now()}`,
       name: name.trim(),
-      description: description.trim() || undefined
+      description: description.trim() || undefined,
+      linkType
     }
 
     setExpenseTypes((prev) => [...prev, newExpenseType])
     
     setName('')
     setDescription('')
+    setLinkType('netprofit')
     setIsAddDialogOpen(false)
     toast.success('Expense type added successfully')
   }
@@ -89,6 +94,31 @@ export default function ExpenseTypesPage({ expenseTypes, setExpenseTypes }: Expe
                   rows={3}
                 />
               </div>
+              <div className="space-y-3">
+                <Label>Link Type *</Label>
+                <Tabs value={linkType} onValueChange={(v) => setLinkType(v as 'invoice' | 'netprofit')}>
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="netprofit">
+                      <TrendDown className="mr-2" size={16} />
+                      Reduce from Net Profit
+                    </TabsTrigger>
+                    <TabsTrigger value="invoice">
+                      <LinkSimple className="mr-2" size={16} />
+                      Link to Invoice
+                    </TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="netprofit" className="mt-3">
+                    <p className="text-sm text-muted-foreground">
+                      Expenses will be deducted from net profit calculations
+                    </p>
+                  </TabsContent>
+                  <TabsContent value="invoice" className="mt-3">
+                    <p className="text-sm text-muted-foreground">
+                      Expenses will be linked to specific purchase invoices for item costing
+                    </p>
+                  </TabsContent>
+                </Tabs>
+              </div>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
@@ -120,6 +150,7 @@ export default function ExpenseTypesPage({ expenseTypes, setExpenseTypes }: Expe
                 <TableHeader>
                   <TableRow>
                     <TableHead>Expense Type</TableHead>
+                    <TableHead>Link Type</TableHead>
                     <TableHead>Description</TableHead>
                     <TableHead className="w-[100px]">Actions</TableHead>
                   </TableRow>
@@ -128,6 +159,19 @@ export default function ExpenseTypesPage({ expenseTypes, setExpenseTypes }: Expe
                   {expenseTypes.map((expenseType) => (
                     <TableRow key={expenseType.id}>
                       <TableCell className="font-medium">{expenseType.name}</TableCell>
+                      <TableCell>
+                        {expenseType.linkType === 'invoice' ? (
+                          <Badge variant="outline" className="gap-1">
+                            <LinkSimple size={14} />
+                            Linked to Invoice
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary" className="gap-1">
+                            <TrendDown size={14} />
+                            Reduce from Net Profit
+                          </Badge>
+                        )}
+                      </TableCell>
                       <TableCell className="text-muted-foreground">
                         {expenseType.description || '-'}
                       </TableCell>

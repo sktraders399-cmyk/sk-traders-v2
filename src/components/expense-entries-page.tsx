@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ExpenseEntry, ExpenseType, Supplier, PurchaseInvoice } from '@/lib/types'
-import { Plus, Trash, CurrencyInr, LinkSimple } from '@phosphor-icons/react'
+import { Plus, Trash, CurrencyInr, LinkSimple, TrendDown } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 
 interface ExpenseEntriesPageProps {
@@ -37,7 +37,9 @@ export default function ExpenseEntriesPage({
   const [amount, setAmount] = useState('')
   const [linkedInvoiceId, setLinkedInvoiceId] = useState<string>('')
   const [notes, setNotes] = useState('')
-  const [linkType, setLinkType] = useState<'invoice' | 'netprofit'>('netprofit')
+
+  const selectedExpenseType = expenseTypes.find(et => et.id === expenseTypeId)
+  const linkType = selectedExpenseType?.linkType || 'netprofit'
 
   const resetForm = () => {
     setSupplierId('')
@@ -46,7 +48,6 @@ export default function ExpenseEntriesPage({
     setAmount('')
     setLinkedInvoiceId('')
     setNotes('')
-    setLinkType('netprofit')
   }
 
   const handleAddExpense = () => {
@@ -64,6 +65,10 @@ export default function ExpenseEntriesPage({
     }
     if (!amount || parseFloat(amount) <= 0) {
       toast.error('Please enter a valid amount')
+      return
+    }
+    if (linkType === 'invoice' && !linkedInvoiceId) {
+      toast.error('Please select an invoice')
       return
     }
 
@@ -119,7 +124,7 @@ export default function ExpenseEntriesPage({
               <TableHead>Supplier</TableHead>
               <TableHead>Expense Type</TableHead>
               <TableHead className="text-right">Amount (₹)</TableHead>
-              <TableHead>Linked To</TableHead>
+              <TableHead>Invoice No</TableHead>
               <TableHead>Notes</TableHead>
               <TableHead className="w-[100px]">Actions</TableHead>
             </TableRow>
@@ -139,7 +144,24 @@ export default function ExpenseEntriesPage({
                   </TableCell>
                   <TableCell className="font-medium">{supplier?.name || 'Unknown'}</TableCell>
                   <TableCell>
-                    <Badge variant="outline">{expenseType?.name || 'Unknown'}</Badge>
+                    <div className="flex flex-col gap-1">
+                      <span className="font-medium">{expenseType?.name || 'Unknown'}</span>
+                      {expenseType && (
+                        <Badge variant={expenseType.linkType === 'invoice' ? 'outline' : 'secondary'} className="w-fit text-xs gap-1">
+                          {expenseType.linkType === 'invoice' ? (
+                            <>
+                              <LinkSimple size={12} />
+                              Invoice Linked
+                            </>
+                          ) : (
+                            <>
+                              <TrendDown size={12} />
+                              Net Profit
+                            </>
+                          )}
+                        </Badge>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell className="text-right font-mono">
                     ₹{expense.amount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
@@ -151,7 +173,7 @@ export default function ExpenseEntriesPage({
                         <span className="text-sm font-mono">{invoice.invoiceNo}</span>
                       </div>
                     ) : (
-                      <Badge variant="secondary">Net Profit</Badge>
+                      <span className="text-sm text-muted-foreground">-</span>
                     )}
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
@@ -261,38 +283,48 @@ export default function ExpenseEntriesPage({
 
               <div className="space-y-3">
                 <Label>Link To</Label>
-                <Tabs value={linkType} onValueChange={(v) => setLinkType(v as 'invoice' | 'netprofit')}>
-                  <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="netprofit">Reduce from Net Profit</TabsTrigger>
-                    <TabsTrigger value="invoice">Link to Invoice</TabsTrigger>
-                  </TabsList>
-
-                  <TabsContent value="invoice" className="space-y-2 mt-3">
-                    <Label htmlFor="linkedInvoice">Select Invoice</Label>
-                    <Select 
-                      value={linkedInvoiceId} 
-                      onValueChange={setLinkedInvoiceId}
-                      disabled={!supplierId}
-                    >
-                      <SelectTrigger id="linkedInvoice">
-                        <SelectValue placeholder={supplierId ? "Select invoice" : "Select supplier first"} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {supplierInvoices.map(invoice => (
-                          <SelectItem key={invoice.id} value={invoice.id}>
-                            {invoice.invoiceNo} - {new Date(invoice.invoiceDate).toLocaleDateString('en-IN')} - ₹{invoice.invoiceAmount.toLocaleString('en-IN')}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </TabsContent>
-
-                  <TabsContent value="netprofit" className="mt-3">
+                <div className="p-4 border rounded-lg bg-muted/30">
+                  {expenseTypeId ? (
+                    linkType === 'invoice' ? (
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-2 text-sm font-medium">
+                          <LinkSimple size={16} className="text-accent" />
+                          <span>Link to Invoice (configured in Expense Type)</span>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="linkedInvoice">Select Invoice *</Label>
+                          <Select 
+                            value={linkedInvoiceId} 
+                            onValueChange={setLinkedInvoiceId}
+                            disabled={!supplierId}
+                          >
+                            <SelectTrigger id="linkedInvoice">
+                              <SelectValue placeholder={supplierId ? "Select invoice" : "Select supplier first"} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {supplierInvoices.map(invoice => (
+                                <SelectItem key={invoice.id} value={invoice.id}>
+                                  {invoice.invoiceNo} - {new Date(invoice.invoiceDate).toLocaleDateString('en-IN')} - ₹{invoice.invoiceAmount.toLocaleString('en-IN')}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 text-sm">
+                        <TrendDown size={16} className="text-muted-foreground" />
+                        <span className="text-muted-foreground">
+                          This expense will be deducted from net profit calculations (configured in Expense Type)
+                        </span>
+                      </div>
+                    )
+                  ) : (
                     <p className="text-sm text-muted-foreground">
-                      This expense will be deducted from net profit calculations
+                      Select an expense type to see link configuration
                     </p>
-                  </TabsContent>
-                </Tabs>
+                  )}
+                </div>
               </div>
 
               <div className="space-y-2">
