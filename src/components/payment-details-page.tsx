@@ -35,6 +35,8 @@ interface PaymentDetails {
     allocatedAmount: number
     days: number
     cdEarned: number
+    cdPercentage: number
+    cdPerMT: number
   }>
   allocatedAmount: number
   unallocatedAmount: number
@@ -95,11 +97,24 @@ export default function PaymentDetailsPage({
           )
           const cdEarned = invoiceCDs.reduce((sum, cd) => sum + cd.expectedAmount, 0)
 
+          const paymentCDRule = supplier.paymentCDRules?.find(
+            rule => days >= rule.minDays && days <= rule.maxDays
+          )
+          const cdPercentage = paymentCDRule?.percentageRate || 0
+
+          const totalCDFromInvoice = expectedDiscounts
+            .filter(ed => ed.invoiceId === invoice.id)
+            .reduce((sum, cd) => sum + cd.expectedAmount, 0)
+          
+          const cdPerMT = invoice.quantityMT > 0 ? totalCDFromInvoice / invoice.quantityMT : 0
+
           return {
             invoice,
             allocatedAmount: alloc.allocatedAmount,
             days,
-            cdEarned
+            cdEarned,
+            cdPercentage,
+            cdPerMT
           }
         })
 
@@ -364,6 +379,8 @@ export default function PaymentDetailsPage({
                             <TableHead className="text-right">Invoice Amount</TableHead>
                             <TableHead className="text-right">Allocated Amount</TableHead>
                             <TableHead className="text-right">Days</TableHead>
+                            <TableHead className="text-right">CD %</TableHead>
+                            <TableHead className="text-right">CD/MT</TableHead>
                             <TableHead className="text-right">CD Earned</TableHead>
                           </TableRow>
                         </TableHeader>
@@ -382,6 +399,20 @@ export default function PaymentDetailsPage({
                                 </Badge>
                               </TableCell>
                               <TableCell className="text-right">
+                                {ai.cdPercentage > 0 ? (
+                                  <span className="font-semibold text-accent">{ai.cdPercentage}%</span>
+                                ) : (
+                                  <span className="text-muted-foreground">-</span>
+                                )}
+                              </TableCell>
+                              <TableCell className="text-right">
+                                {ai.cdPerMT > 0 ? (
+                                  <span className="font-semibold text-accent">{formatCurrency(ai.cdPerMT)}</span>
+                                ) : (
+                                  <span className="text-muted-foreground">-</span>
+                                )}
+                              </TableCell>
+                              <TableCell className="text-right">
                                 {ai.cdEarned > 0 ? (
                                   <span className="font-semibold text-accent">{formatCurrency(ai.cdEarned)}</span>
                                 ) : (
@@ -392,7 +423,7 @@ export default function PaymentDetailsPage({
                           ))}
                           {detail.totalCDEarned > 0 && (
                             <TableRow className="bg-accent/5">
-                              <TableCell colSpan={5} className="font-semibold">Total CD Earned from this Payment</TableCell>
+                              <TableCell colSpan={7} className="font-semibold">Total CD Earned from this Payment</TableCell>
                               <TableCell className="text-right font-bold text-accent">
                                 {formatCurrency(detail.totalCDEarned)}
                               </TableCell>
