@@ -25,6 +25,7 @@ import SalesInvoicesPage from '@/components/sales-invoices-page'
 import CustomerPaymentsPage from '@/components/customer-payments-page'
 import SupplierLedgerPage from '@/components/supplier-ledger-page'
 import CustomerLedgerPage from '@/components/customer-ledger-page'
+import ItemReportsPage from '@/components/item-reports-page'
 
 function App() {
   const [currentFY] = useState(getCurrentFY())
@@ -122,10 +123,11 @@ function App() {
               <TabsTrigger value="customer-payments">Customer Payment</TabsTrigger>
             </TabsList>
             
-            <TabsList className="grid grid-cols-3 w-full max-w-3xl mx-auto">
+            <TabsList className="grid grid-cols-4 w-full max-w-4xl mx-auto">
               <TabsTrigger value="wallet">Discount Wallet</TabsTrigger>
               <TabsTrigger value="annual">Annual Discount</TabsTrigger>
               <TabsTrigger value="ledgers">Ledgers</TabsTrigger>
+              <TabsTrigger value="item-reports">Item Reports</TabsTrigger>
             </TabsList>
           </div>
 
@@ -225,6 +227,17 @@ function App() {
                 currentFY={currentFY}
               />
             </div>
+          </TabsContent>
+
+          <TabsContent value="item-reports" className="space-y-6">
+            <ItemReportsPage
+              items={safeItems}
+              purchaseInvoices={safeInvoices}
+              salesInvoices={safeSalesInvoices}
+              suppliers={safeSuppliers}
+              customers={safeCustomers}
+              currentFY={currentFY}
+            />
           </TabsContent>
         </Tabs>
       </main>

@@ -433,3 +433,238 @@ export function exportPendingStatementPDF(
   
   doc.save(fileName)
 }
+
+interface ItemPurchaseDetail {
+  itemId: string
+  itemName: string
+  totalQuantity: number
+  totalAmount: number
+  avgRate: number
+  invoiceCount: number
+  supplierCount: number
+  firstPurchaseDate: string
+  lastPurchaseDate: string
+}
+
+interface ItemSalesDetail {
+  itemId: string
+  itemName: string
+  totalQuantity: number
+  totalAmount: number
+  avgRate: number
+  invoiceCount: number
+  customerCount: number
+  firstSaleDate: string
+  lastSaleDate: string
+}
+
+interface ItemTransactionDetail {
+  date: string
+  type: 'purchase' | 'sale'
+  invoiceNo: string
+  partyName: string
+  quantity: number
+  rate: number
+  amount: number
+}
+
+interface ItemReportOptions {
+  type: 'purchase' | 'sale' | 'transactions'
+  itemName: string
+  details?: ItemPurchaseDetail[] | ItemSalesDetail[]
+  transactions?: ItemTransactionDetail[]
+  fy: string
+}
+
+export function exportItemReportToPDF(options: ItemReportOptions) {
+  const doc = new jsPDF('landscape')
+  
+  doc.setFontSize(18)
+  doc.setFont('helvetica', 'bold')
+  doc.text('Steel Trading ERP', 14, 15)
+  
+  doc.setFontSize(14)
+  const title = options.type === 'purchase' ? 'Item-Wise Purchase Report' :
+                options.type === 'sale' ? 'Item-Wise Sales Report' :
+                'Item Transaction History'
+  doc.text(title, 14, 23)
+  
+  doc.setFontSize(9)
+  doc.setFont('helvetica', 'normal')
+  doc.text(`Financial Year: ${options.fy}`, 14, 30)
+  doc.text(`Item: ${options.itemName}`, 14, 35)
+  doc.text(`Generated: ${new Date().toLocaleDateString('en-IN')}`, 14, 40)
+
+  let yPos = 47
+
+  if (options.type === 'purchase' && options.details) {
+    const purchaseDetails = options.details as ItemPurchaseDetail[]
+    const totalQty = purchaseDetails.reduce((sum, d) => sum + d.totalQuantity, 0)
+    const totalAmt = purchaseDetails.reduce((sum, d) => sum + d.totalAmount, 0)
+
+    doc.setFillColor(245, 245, 250)
+    doc.rect(14, yPos, 268, 18, 'F')
+    
+    doc.setFontSize(8)
+    doc.setFont('helvetica', 'bold')
+    doc.text('SUMMARY', 16, yPos + 5)
+    
+    doc.setFontSize(10)
+    doc.text('Total Quantity:', 16, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatMT(totalQty), 16, yPos + 15)
+    
+    doc.setFont('helvetica', 'bold')
+    doc.text('Total Amount:', 70, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatCurrency(totalAmt), 70, yPos + 15)
+    
+    doc.setFont('helvetica', 'bold')
+    doc.text('Avg Rate:', 135, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(totalQty > 0 ? formatCurrency(totalAmt / totalQty) + '/MT' : '-', 135, yPos + 15)
+
+    const tableData = purchaseDetails.map(d => [
+      d.itemName,
+      formatMT(d.totalQuantity),
+      formatCurrency(d.totalAmount),
+      formatCurrency(d.avgRate) + '/MT',
+      d.invoiceCount.toString(),
+      d.supplierCount.toString(),
+      new Date(d.firstPurchaseDate).toLocaleDateString('en-IN'),
+      new Date(d.lastPurchaseDate).toLocaleDateString('en-IN')
+    ])
+
+    autoTable(doc, {
+      startY: yPos + 22,
+      head: [['Item', 'Quantity (MT)', 'Amount', 'Avg Rate', 'Invoices', 'Suppliers', 'First Purchase', 'Last Purchase']],
+      body: tableData.length > 0 ? tableData : [['No purchase data', '', '', '', '', '', '', '']],
+      theme: 'grid',
+      headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
+      bodyStyles: { fontSize: 8 },
+      columnStyles: {
+        1: { halign: 'right', fontStyle: 'bold' },
+        2: { halign: 'right', fontStyle: 'bold' },
+        3: { halign: 'right', fontStyle: 'bold' },
+        4: { halign: 'center' },
+        5: { halign: 'center' },
+      },
+      margin: { left: 14, right: 14 },
+    })
+  } else if (options.type === 'sale' && options.details) {
+    const salesDetails = options.details as ItemSalesDetail[]
+    const totalQty = salesDetails.reduce((sum, d) => sum + d.totalQuantity, 0)
+    const totalAmt = salesDetails.reduce((sum, d) => sum + d.totalAmount, 0)
+
+    doc.setFillColor(245, 245, 250)
+    doc.rect(14, yPos, 268, 18, 'F')
+    
+    doc.setFontSize(8)
+    doc.setFont('helvetica', 'bold')
+    doc.text('SUMMARY', 16, yPos + 5)
+    
+    doc.setFontSize(10)
+    doc.text('Total Quantity:', 16, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatMT(totalQty), 16, yPos + 15)
+    
+    doc.setFont('helvetica', 'bold')
+    doc.text('Total Amount:', 70, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatCurrency(totalAmt), 70, yPos + 15)
+    
+    doc.setFont('helvetica', 'bold')
+    doc.text('Avg Rate:', 135, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(totalQty > 0 ? formatCurrency(totalAmt / totalQty) + '/MT' : '-', 135, yPos + 15)
+
+    const tableData = salesDetails.map(d => [
+      d.itemName,
+      formatMT(d.totalQuantity),
+      formatCurrency(d.totalAmount),
+      formatCurrency(d.avgRate) + '/MT',
+      d.invoiceCount.toString(),
+      d.customerCount.toString(),
+      new Date(d.firstSaleDate).toLocaleDateString('en-IN'),
+      new Date(d.lastSaleDate).toLocaleDateString('en-IN')
+    ])
+
+    autoTable(doc, {
+      startY: yPos + 22,
+      head: [['Item', 'Quantity (MT)', 'Amount', 'Avg Rate', 'Invoices', 'Customers', 'First Sale', 'Last Sale']],
+      body: tableData.length > 0 ? tableData : [['No sales data', '', '', '', '', '', '', '']],
+      theme: 'grid',
+      headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
+      bodyStyles: { fontSize: 8 },
+      columnStyles: {
+        1: { halign: 'right', fontStyle: 'bold' },
+        2: { halign: 'right', fontStyle: 'bold' },
+        3: { halign: 'right', fontStyle: 'bold' },
+        4: { halign: 'center' },
+        5: { halign: 'center' },
+      },
+      margin: { left: 14, right: 14 },
+    })
+  } else if (options.type === 'transactions' && options.transactions) {
+    const transactions = options.transactions
+    const totalQty = transactions.reduce((sum, t) => sum + t.quantity, 0)
+    const totalAmt = transactions.reduce((sum, t) => sum + t.amount, 0)
+    const purchaseQty = transactions.filter(t => t.type === 'purchase').reduce((sum, t) => sum + t.quantity, 0)
+    const saleQty = transactions.filter(t => t.type === 'sale').reduce((sum, t) => sum + t.quantity, 0)
+
+    doc.setFillColor(245, 245, 250)
+    doc.rect(14, yPos, 268, 18, 'F')
+    
+    doc.setFontSize(8)
+    doc.setFont('helvetica', 'bold')
+    doc.text('SUMMARY', 16, yPos + 5)
+    
+    doc.setFontSize(10)
+    doc.text('Purchase Qty:', 16, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatMT(purchaseQty), 16, yPos + 15)
+    
+    doc.setFont('helvetica', 'bold')
+    doc.text('Sale Qty:', 70, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatMT(saleQty), 70, yPos + 15)
+    
+    doc.setFont('helvetica', 'bold')
+    doc.text('Total Transactions:', 135, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(transactions.length.toString(), 135, yPos + 15)
+
+    const tableData = transactions.map(t => [
+      new Date(t.date).toLocaleDateString('en-IN'),
+      t.type === 'purchase' ? 'Purchase' : 'Sale',
+      t.invoiceNo,
+      t.partyName,
+      formatMT(t.quantity),
+      formatCurrency(t.rate) + '/MT',
+      formatCurrency(t.amount)
+    ])
+
+    autoTable(doc, {
+      startY: yPos + 22,
+      head: [['Date', 'Type', 'Invoice No', 'Party', 'Quantity (MT)', 'Rate', 'Amount']],
+      body: tableData.length > 0 ? tableData : [['No transactions', '', '', '', '', '', '']],
+      theme: 'grid',
+      headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
+      bodyStyles: { fontSize: 8 },
+      columnStyles: {
+        4: { halign: 'right', fontStyle: 'bold' },
+        5: { halign: 'right', fontStyle: 'bold' },
+        6: { halign: 'right', fontStyle: 'bold' },
+      },
+      margin: { left: 14, right: 14 },
+    })
+  }
+
+  const fileName = options.type === 'purchase' 
+    ? `Item_Purchase_Report_${options.itemName.replace(/\s+/g, '_')}_${options.fy}_${new Date().toISOString().split('T')[0]}.pdf`
+    : options.type === 'sale'
+    ? `Item_Sales_Report_${options.itemName.replace(/\s+/g, '_')}_${options.fy}_${new Date().toISOString().split('T')[0]}.pdf`
+    : `Item_Transactions_${options.itemName.replace(/\s+/g, '_')}_${options.fy}_${new Date().toISOString().split('T')[0]}.pdf`
+  
+  doc.save(fileName)
+}
