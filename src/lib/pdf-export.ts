@@ -1,0 +1,435 @@
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
+import { 
+  PendingDiscount, 
+  ReceivedDiscount, 
+  Supplier,
+  PendingAnnualDiscount 
+} from './types'
+import { formatCurrency, formatMT } from './calculations'
+
+interface PDFExportOptions {
+  title: string
+  fy: string
+  generatedDate: string
+  filters?: {
+    supplier?: string
+    category?: string
+  }
+}
+
+export function exportDiscountWalletPDF(
+  pendingDiscounts: PendingDiscount[],
+  receivedDiscounts: ReceivedDiscount[],
+  suppliers: Supplier[],
+  options: PDFExportOptions
+) {
+  const doc = new jsPDF('landscape')
+  const supplierMap = new Map(suppliers.map(s => [s.id, s]))
+  
+  const totalExpected = pendingDiscounts.reduce((sum, pd) => sum + pd.expectedAmount, 0)
+  const totalReceived = receivedDiscounts.reduce((sum, rd) => sum + rd.amount, 0)
+  const totalAllocated = receivedDiscounts.filter(rd => rd.status === 'Allocated').reduce((sum, rd) => sum + rd.amount, 0)
+  const totalAdvance = receivedDiscounts.filter(rd => rd.status === 'Advance').reduce((sum, rd) => sum + rd.amount, 0)
+  const totalPending = pendingDiscounts.reduce((sum, pd) => sum + pd.pendingAmount, 0)
+
+  doc.setFontSize(18)
+  doc.setFont('helvetica', 'bold')
+  doc.text('Steel Trading ERP', 14, 15)
+  
+  doc.setFontSize(14)
+  doc.text(options.title, 14, 23)
+  
+  doc.setFontSize(9)
+  doc.setFont('helvetica', 'normal')
+  doc.text(`Financial Year: ${options.fy}`, 14, 30)
+  doc.text(`Generated: ${options.generatedDate}`, 14, 35)
+  
+  if (options.filters?.supplier && options.filters.supplier !== 'all') {
+    const supplier = supplierMap.get(options.filters.supplier)
+    doc.text(`Supplier: ${supplier?.name || 'Unknown'}`, 14, 40)
+  }
+  
+  if (options.filters?.category && options.filters.category !== 'all') {
+    const categoryLabel = options.filters.category === 'paymentCD' ? 'Payment CD' : 
+                         options.filters.category === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                         'Fixed Scheme'
+    doc.text(`Category: ${categoryLabel}`, 14, options.filters.supplier ? 45 : 40)
+  }
+
+  let yPos = options.filters?.supplier && options.filters?.category ? 52 : 
+             options.filters?.supplier || options.filters?.category ? 47 : 42
+
+  doc.setFillColor(245, 245, 250)
+  doc.rect(14, yPos, 268, 24, 'F')
+  
+  doc.setFontSize(8)
+  doc.setFont('helvetica', 'bold')
+  doc.text('SUMMARY', 16, yPos + 5)
+  
+  doc.setFontSize(10)
+  doc.text('Expected:', 16, yPos + 11)
+  doc.setFont('helvetica', 'normal')
+  doc.text(formatCurrency(totalExpected), 16, yPos + 16)
+  
+  doc.setFont('helvetica', 'bold')
+  doc.text('Received (Allocated):', 70, yPos + 11)
+  doc.setFont('helvetica', 'normal')
+  doc.text(formatCurrency(totalAllocated), 70, yPos + 16)
+  
+  doc.setFont('helvetica', 'bold')
+  doc.text('Advance (Unallocated):', 135, yPos + 11)
+  doc.setFont('helvetica', 'normal')
+  doc.text(formatCurrency(totalAdvance), 135, yPos + 16)
+  
+  doc.setFont('helvetica', 'bold')
+  doc.text('Pending Balance:', 200, yPos + 11)
+  doc.setFont('helvetica', 'normal')
+  doc.text(formatCurrency(totalPending), 200, yPos + 16)
+
+  yPos += 30
+
+  doc.setFontSize(11)
+  doc.setFont('helvetica', 'bold')
+  doc.text('Pending Discounts', 14, yPos)
+  yPos += 2
+
+  const pendingTableData = pendingDiscounts
+    .filter(pd => pd.status !== 'Received')
+    .sort((a, b) => new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime())
+    .map(pd => {
+      const supplier = supplierMap.get(pd.supplierId)
+      const typeLabel = pd.type === 'paymentCD' ? 'Payment CD' : 
+                       pd.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                       'Fixed Scheme'
+      
+      return [
+        supplier?.name || 'Unknown',
+        pd.invoiceNo || pd.schemeName || '-',
+        typeLabel,
+        new Date(pd.earnedDate).toLocaleDateString('en-IN'),
+        formatCurrency(pd.expectedAmount),
+        formatCurrency(pd.receivedAmount),
+        formatCurrency(pd.pendingAmount),
+        pd.status
+      ]
+    })
+
+  autoTable(doc, {
+    startY: yPos,
+    head: [['Supplier', 'Invoice/Scheme', 'Type', 'Earned Date', 'Expected', 'Received', 'Pending', 'Status']],
+    body: pendingTableData.length > 0 ? pendingTableData : [['No pending discounts', '', '', '', '', '', '', '']],
+    theme: 'grid',
+    headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
+    bodyStyles: { fontSize: 8 },
+    columnStyles: {
+      4: { halign: 'right', fontStyle: 'bold' },
+      5: { halign: 'right', fontStyle: 'bold' },
+      6: { halign: 'right', fontStyle: 'bold' },
+    },
+    margin: { left: 14, right: 14 },
+  })
+
+  const finalY = (doc as any).lastAutoTable.finalY + 10
+
+  doc.setFontSize(11)
+  doc.setFont('helvetica', 'bold')
+  doc.text('Received Discounts', 14, finalY)
+
+  const receivedTableData = receivedDiscounts
+    .sort((a, b) => new Date(b.discountReceivedDate).getTime() - new Date(a.discountReceivedDate).getTime())
+    .map(rd => {
+      const supplier = supplierMap.get(rd.supplierId)
+      
+      return [
+        supplier?.name || 'Unknown',
+        new Date(rd.discountReceivedDate).toLocaleDateString('en-IN'),
+        rd.notes || '-',
+        formatCurrency(rd.amount),
+        rd.status
+      ]
+    })
+
+  autoTable(doc, {
+    startY: finalY + 2,
+    head: [['Supplier', 'Received Date', 'Notes', 'Amount', 'Status']],
+    body: receivedTableData.length > 0 ? receivedTableData : [['No received discounts', '', '', '', '']],
+    theme: 'grid',
+    headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
+    bodyStyles: { fontSize: 8 },
+    columnStyles: {
+      2: { cellWidth: 80 },
+      3: { halign: 'right', fontStyle: 'bold' },
+    },
+    margin: { left: 14, right: 14 },
+  })
+
+  const fileName = `Discount_Wallet_${options.fy}_${new Date().toISOString().split('T')[0]}.pdf`
+  doc.save(fileName)
+}
+
+export function exportAnnualDiscountPDF(
+  pendingAnnual: PendingAnnualDiscount[],
+  receivedDiscounts: ReceivedDiscount[],
+  suppliers: Supplier[],
+  options: PDFExportOptions
+) {
+  const doc = new jsPDF('landscape')
+  const supplierMap = new Map(suppliers.map(s => [s.id, s]))
+  
+  const totalExpected = pendingAnnual.reduce((sum, pd) => sum + pd.expectedAmount, 0)
+  const totalReceived = receivedDiscounts.reduce((sum, rd) => sum + rd.amount, 0)
+  const totalAllocated = receivedDiscounts.filter(rd => rd.status === 'Allocated').reduce((sum, rd) => sum + rd.amount, 0)
+  const totalAdvance = receivedDiscounts.filter(rd => rd.status === 'Advance').reduce((sum, rd) => sum + rd.amount, 0)
+  const totalPending = pendingAnnual.reduce((sum, pd) => sum + pd.pendingAmount, 0)
+
+  doc.setFontSize(18)
+  doc.setFont('helvetica', 'bold')
+  doc.text('Steel Trading ERP', 14, 15)
+  
+  doc.setFontSize(14)
+  doc.text(options.title, 14, 23)
+  
+  doc.setFontSize(9)
+  doc.setFont('helvetica', 'normal')
+  doc.text(`Financial Year: ${options.fy}`, 14, 30)
+  doc.text(`Generated: ${options.generatedDate}`, 14, 35)
+  
+  if (options.filters?.supplier && options.filters.supplier !== 'all') {
+    const supplier = supplierMap.get(options.filters.supplier)
+    doc.text(`Supplier: ${supplier?.name || 'Unknown'}`, 14, 40)
+  }
+
+  const yPos = options.filters?.supplier ? 47 : 42
+
+  doc.setFillColor(245, 245, 250)
+  doc.rect(14, yPos, 268, 24, 'F')
+  
+  doc.setFontSize(8)
+  doc.setFont('helvetica', 'bold')
+  doc.text('SUMMARY', 16, yPos + 5)
+  
+  doc.setFontSize(10)
+  doc.text('Expected:', 16, yPos + 11)
+  doc.setFont('helvetica', 'normal')
+  doc.text(formatCurrency(totalExpected), 16, yPos + 16)
+  
+  doc.setFont('helvetica', 'bold')
+  doc.text('Received (Allocated):', 70, yPos + 11)
+  doc.setFont('helvetica', 'normal')
+  doc.text(formatCurrency(totalAllocated), 70, yPos + 16)
+  
+  doc.setFont('helvetica', 'bold')
+  doc.text('Advance (Unallocated):', 135, yPos + 11)
+  doc.setFont('helvetica', 'normal')
+  doc.text(formatCurrency(totalAdvance), 135, yPos + 16)
+  
+  doc.setFont('helvetica', 'bold')
+  doc.text('Pending Balance:', 200, yPos + 11)
+  doc.setFont('helvetica', 'normal')
+  doc.text(formatCurrency(totalPending), 200, yPos + 16)
+
+  let tableYPos = yPos + 30
+
+  doc.setFontSize(11)
+  doc.setFont('helvetica', 'bold')
+  doc.text('Pending Annual Discounts', 14, tableYPos)
+  tableYPos += 2
+
+  const pendingTableData = pendingAnnual
+    .filter(pd => pd.status !== 'Received')
+    .map(pd => [
+      pd.supplierName,
+      formatMT(pd.targetMT),
+      formatMT(pd.achievedMT),
+      formatCurrency(pd.ratePerMT),
+      formatCurrency(pd.expectedAmount),
+      formatCurrency(pd.receivedAmount),
+      formatCurrency(pd.pendingAmount),
+      pd.status
+    ])
+
+  autoTable(doc, {
+    startY: tableYPos,
+    head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate/MT', 'Expected', 'Received', 'Pending', 'Status']],
+    body: pendingTableData.length > 0 ? pendingTableData : [['No pending annual discounts', '', '', '', '', '', '', '']],
+    theme: 'grid',
+    headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
+    bodyStyles: { fontSize: 8 },
+    columnStyles: {
+      1: { halign: 'right', fontStyle: 'bold' },
+      2: { halign: 'right', fontStyle: 'bold' },
+      3: { halign: 'right', fontStyle: 'bold' },
+      4: { halign: 'right', fontStyle: 'bold' },
+      5: { halign: 'right', fontStyle: 'bold' },
+      6: { halign: 'right', fontStyle: 'bold' },
+    },
+    margin: { left: 14, right: 14 },
+  })
+
+  const finalY = (doc as any).lastAutoTable.finalY + 10
+
+  doc.setFontSize(11)
+  doc.setFont('helvetica', 'bold')
+  doc.text('Received Annual Discounts', 14, finalY)
+
+  const receivedTableData = receivedDiscounts
+    .sort((a, b) => new Date(b.discountReceivedDate).getTime() - new Date(a.discountReceivedDate).getTime())
+    .map(rd => {
+      const supplier = supplierMap.get(rd.supplierId)
+      
+      return [
+        supplier?.name || 'Unknown',
+        new Date(rd.discountReceivedDate).toLocaleDateString('en-IN'),
+        rd.notes || '-',
+        formatCurrency(rd.amount),
+        rd.status
+      ]
+    })
+
+  autoTable(doc, {
+    startY: finalY + 2,
+    head: [['Supplier', 'Received Date', 'Notes', 'Amount', 'Status']],
+    body: receivedTableData.length > 0 ? receivedTableData : [['No received annual discounts', '', '', '', '']],
+    theme: 'grid',
+    headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
+    bodyStyles: { fontSize: 8 },
+    columnStyles: {
+      2: { cellWidth: 80 },
+      3: { halign: 'right', fontStyle: 'bold' },
+    },
+    margin: { left: 14, right: 14 },
+  })
+
+  const fileName = `Annual_Discount_${options.fy}_${new Date().toISOString().split('T')[0]}.pdf`
+  doc.save(fileName)
+}
+
+export function exportPendingStatementPDF(
+  type: 'wallet' | 'annual',
+  pendingDiscounts: PendingDiscount[] | PendingAnnualDiscount[],
+  suppliers: Supplier[],
+  options: PDFExportOptions
+) {
+  const doc = new jsPDF('landscape')
+  const supplierMap = new Map(suppliers.map(s => [s.id, s]))
+  
+  doc.setFontSize(18)
+  doc.setFont('helvetica', 'bold')
+  doc.text('Steel Trading ERP', 14, 15)
+  
+  doc.setFontSize(14)
+  doc.text(options.title, 14, 23)
+  
+  doc.setFontSize(9)
+  doc.setFont('helvetica', 'normal')
+  doc.text(`Financial Year: ${options.fy}`, 14, 30)
+  doc.text(`Generated: ${options.generatedDate}`, 14, 35)
+  doc.text('Status: Pending & Partially Received Only', 14, 40)
+  
+  if (options.filters?.supplier && options.filters.supplier !== 'all') {
+    const supplier = supplierMap.get(options.filters.supplier)
+    doc.text(`Supplier: ${supplier?.name || 'Unknown'}`, 14, 45)
+  }
+
+  const yPos = options.filters?.supplier ? 52 : 47
+
+  if (type === 'wallet') {
+    const walletPending = pendingDiscounts as PendingDiscount[]
+    const totalPending = walletPending.reduce((sum, pd) => sum + pd.pendingAmount, 0)
+
+    doc.setFillColor(252, 211, 77)
+    doc.rect(14, yPos, 268, 12, 'F')
+    
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'bold')
+    doc.text('TOTAL PENDING AMOUNT:', 16, yPos + 8)
+    doc.setFontSize(12)
+    doc.text(formatCurrency(totalPending), 200, yPos + 8)
+
+    const tableData = walletPending
+      .filter(pd => pd.status !== 'Received')
+      .sort((a, b) => new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime())
+      .map(pd => {
+        const supplier = supplierMap.get(pd.supplierId)
+        const typeLabel = pd.type === 'paymentCD' ? 'Payment CD' : 
+                         pd.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                         'Fixed Scheme'
+        
+        return [
+          supplier?.name || 'Unknown',
+          pd.invoiceNo || pd.schemeName || '-',
+          typeLabel,
+          new Date(pd.earnedDate).toLocaleDateString('en-IN'),
+          formatCurrency(pd.expectedAmount),
+          formatCurrency(pd.receivedAmount),
+          formatCurrency(pd.pendingAmount),
+          pd.status
+        ]
+      })
+
+    autoTable(doc, {
+      startY: yPos + 15,
+      head: [['Supplier', 'Invoice/Scheme', 'Type', 'Earned Date', 'Expected', 'Received', 'Pending', 'Status']],
+      body: tableData.length > 0 ? tableData : [['No pending discounts', '', '', '', '', '', '', '']],
+      theme: 'grid',
+      headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
+      bodyStyles: { fontSize: 8 },
+      columnStyles: {
+        4: { halign: 'right', fontStyle: 'bold' },
+        5: { halign: 'right', fontStyle: 'bold' },
+        6: { halign: 'right', fontStyle: 'bold', fillColor: [255, 250, 230] },
+      },
+      margin: { left: 14, right: 14 },
+    })
+  } else {
+    const annualPending = pendingDiscounts as PendingAnnualDiscount[]
+    const totalPending = annualPending.reduce((sum, pd) => sum + pd.pendingAmount, 0)
+
+    doc.setFillColor(252, 211, 77)
+    doc.rect(14, yPos, 268, 12, 'F')
+    
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'bold')
+    doc.text('TOTAL PENDING AMOUNT:', 16, yPos + 8)
+    doc.setFontSize(12)
+    doc.text(formatCurrency(totalPending), 200, yPos + 8)
+
+    const tableData = annualPending
+      .filter(pd => pd.status !== 'Received')
+      .map(pd => [
+        pd.supplierName,
+        formatMT(pd.targetMT),
+        formatMT(pd.achievedMT),
+        formatCurrency(pd.ratePerMT),
+        formatCurrency(pd.expectedAmount),
+        formatCurrency(pd.receivedAmount),
+        formatCurrency(pd.pendingAmount),
+        pd.status
+      ])
+
+    autoTable(doc, {
+      startY: yPos + 15,
+      head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate/MT', 'Expected', 'Received', 'Pending', 'Status']],
+      body: tableData.length > 0 ? tableData : [['No pending annual discounts', '', '', '', '', '', '', '']],
+      theme: 'grid',
+      headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
+      bodyStyles: { fontSize: 8 },
+      columnStyles: {
+        1: { halign: 'right', fontStyle: 'bold' },
+        2: { halign: 'right', fontStyle: 'bold' },
+        3: { halign: 'right', fontStyle: 'bold' },
+        4: { halign: 'right', fontStyle: 'bold' },
+        5: { halign: 'right', fontStyle: 'bold' },
+        6: { halign: 'right', fontStyle: 'bold', fillColor: [255, 250, 230] },
+      },
+      margin: { left: 14, right: 14 },
+    })
+  }
+
+  const fileName = type === 'wallet' 
+    ? `Pending_Discounts_Statement_${options.fy}_${new Date().toISOString().split('T')[0]}.pdf`
+    : `Pending_Annual_Statement_${options.fy}_${new Date().toISOString().split('T')[0]}.pdf`
+  
+  doc.save(fileName)
+}

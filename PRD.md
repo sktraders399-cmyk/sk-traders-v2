@@ -68,6 +68,13 @@ This is a full-featured ERP with multiple interconnected modules including purch
 - **Progression**: Click delete → Confirm → Remove from DB → All calculations rerun → UI updates instantly
 - **Success criteria**: No orphaned data, pending balances recalculate, advances reopen if needed
 
+### PDF Export for Discount Reports
+- **Functionality**: Export discount wallet and annual discount reports as professionally formatted PDF documents
+- **Purpose**: Enable sharing, printing, and archiving of discount statements for audit and reconciliation
+- **Trigger**: User clicks "Export Full Report" or "Export Pending" buttons
+- **Progression**: Click Export → Select report type → PDF generated with current filters → Auto-download with timestamped filename
+- **Success criteria**: PDF includes summary totals, filtered data tables, current FY, generation timestamp, and respects active filters; pending-only export shows only unreceived amounts
+
 ## Edge Case Handling
 
 **Advance Payments** - Always treated as 0-day CD regardless of timing, properly allocated in FIFO sequence
@@ -168,6 +175,8 @@ Animations should emphasize **live recalculation and data flow** through the sys
 - ArrowRight (FIFO allocation indicator)
 - CheckCircle (Received status)
 - Clock (Pending status)
+- FilePdf (Export full PDF report)
+- FileText (Export pending statement PDF)
 
 **Spacing**:
 - Page padding: p-6 (24px)

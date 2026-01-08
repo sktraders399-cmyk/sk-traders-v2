@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
-import { Plus, TrendUp, Trash, FunnelSimple } from '@phosphor-icons/react'
+import { Plus, TrendUp, Trash, FunnelSimple, FilePdf, FileText } from '@phosphor-icons/react'
 import { 
   formatCurrency, 
   calculatePaymentAllocations,
@@ -17,6 +17,7 @@ import {
   calculateDiscountAllocations,
   calculatePendingDiscounts
 } from '@/lib/calculations'
+import { exportDiscountWalletPDF, exportPendingStatementPDF } from '@/lib/pdf-export'
 
 interface DiscountWalletPageProps {
   suppliers: Supplier[]
@@ -138,6 +139,40 @@ export default function DiscountWalletPage({
 
   const supplierMap = new Map(suppliers.map(s => [s.id, s]))
 
+  const handleExportFullReport = () => {
+    exportDiscountWalletPDF(
+      filteredPending,
+      filteredReceived,
+      suppliers,
+      {
+        title: 'Discount Wallet Report',
+        fy: currentFY,
+        generatedDate: new Date().toLocaleString('en-IN'),
+        filters: {
+          supplier: selectedSupplier,
+          category: selectedCategory
+        }
+      }
+    )
+  }
+
+  const handleExportPendingOnly = () => {
+    exportPendingStatementPDF(
+      'wallet',
+      filteredPending,
+      suppliers,
+      {
+        title: 'Pending Discounts Statement',
+        fy: currentFY,
+        generatedDate: new Date().toLocaleString('en-IN'),
+        filters: {
+          supplier: selectedSupplier,
+          category: selectedCategory
+        }
+      }
+    )
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -147,13 +182,30 @@ export default function DiscountWalletPage({
             Live calculated discount expectations vs received amounts
           </p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button disabled={suppliers.length === 0}>
-              <Plus className="mr-2" size={18} />
-              Receive Discount
-            </Button>
-          </DialogTrigger>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            onClick={handleExportPendingOnly}
+            disabled={filteredPending.length === 0}
+          >
+            <FileText className="mr-2" size={18} />
+            Export Pending
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={handleExportFullReport}
+            disabled={filteredExpected.length === 0 && filteredReceived.length === 0}
+          >
+            <FilePdf className="mr-2" size={18} />
+            Export Full Report
+          </Button>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+              <Button disabled={suppliers.length === 0}>
+                <Plus className="mr-2" size={18} />
+                Receive Discount
+              </Button>
+            </DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Record Received Discount</DialogTitle>
@@ -210,7 +262,8 @@ export default function DiscountWalletPage({
               </Button>
             </form>
           </DialogContent>
-        </Dialog>
+          </Dialog>
+        </div>
       </div>
 
       <Card className="border-accent/20">

@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
-import { Plus, Target, Trash } from '@phosphor-icons/react'
+import { Plus, Target, Trash, FilePdf, FileText } from '@phosphor-icons/react'
 import { 
   formatCurrency,
   formatMT,
@@ -17,6 +17,7 @@ import {
   calculateAnnualDiscountAllocations,
   calculatePendingAnnualDiscounts
 } from '@/lib/calculations'
+import { exportAnnualDiscountPDF, exportPendingStatementPDF } from '@/lib/pdf-export'
 
 interface AnnualDiscountPageProps {
   suppliers: Supplier[]
@@ -128,6 +129,38 @@ export default function AnnualDiscountPage({
   const supplierMap = new Map(suppliers.map(s => [s.id, s]))
   const suppliersWithTargets = suppliers.filter(s => s.annualTarget)
 
+  const handleExportFullReport = () => {
+    exportAnnualDiscountPDF(
+      filteredPending,
+      filteredReceived,
+      suppliers,
+      {
+        title: 'Annual Discount Report',
+        fy: currentFY,
+        generatedDate: new Date().toLocaleString('en-IN'),
+        filters: {
+          supplier: selectedSupplier
+        }
+      }
+    )
+  }
+
+  const handleExportPendingOnly = () => {
+    exportPendingStatementPDF(
+      'annual',
+      filteredPending,
+      suppliers,
+      {
+        title: 'Pending Annual Discounts Statement',
+        fy: currentFY,
+        generatedDate: new Date().toLocaleString('en-IN'),
+        filters: {
+          supplier: selectedSupplier
+        }
+      }
+    )
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -137,13 +170,30 @@ export default function AnnualDiscountPage({
             Volume-based annual rebates calculated from achieved MT
           </p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button disabled={suppliersWithTargets.length === 0}>
-              <Plus className="mr-2" size={18} />
-              Receive Annual Discount
-            </Button>
-          </DialogTrigger>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            onClick={handleExportPendingOnly}
+            disabled={filteredPending.length === 0}
+          >
+            <FileText className="mr-2" size={18} />
+            Export Pending
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={handleExportFullReport}
+            disabled={filteredExpected.length === 0 && filteredReceived.length === 0}
+          >
+            <FilePdf className="mr-2" size={18} />
+            Export Full Report
+          </Button>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+              <Button disabled={suppliersWithTargets.length === 0}>
+                <Plus className="mr-2" size={18} />
+                Receive Annual Discount
+              </Button>
+            </DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Record Received Annual Discount</DialogTitle>
@@ -200,7 +250,8 @@ export default function AnnualDiscountPage({
               </Button>
             </form>
           </DialogContent>
-        </Dialog>
+          </Dialog>
+        </div>
       </div>
 
       {suppliersWithTargets.length > 0 && (
