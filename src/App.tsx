@@ -31,6 +31,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { 
   Database, 
   SquaresFour,
@@ -50,7 +57,8 @@ import {
   DownloadSimple,
   UploadSimple,
   Pencil,
-  Buildings
+  Buildings,
+  Gear
 } from '@phosphor-icons/react'
 import { toast, Toaster } from 'sonner'
 import { getCurrentFY } from '@/lib/calculations'
@@ -138,7 +146,7 @@ const navGroups: NavGroup[] = [
 ]
 
 function App() {
-  const [currentFY] = useState(getCurrentFY())
+  const [currentFY, setCurrentFY] = useKV<string>('current-fy', getCurrentFY())
   
   const [suppliers, setSuppliersRaw] = useKV<Supplier[]>('suppliers', [])
   const [customers, setCustomersRaw] = useKV<Customer[]>('customers', [])
@@ -161,8 +169,9 @@ function App() {
   })
   
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false)
-  const [businessNameDialogOpen, setBusinessNameDialogOpen] = useState(false)
+  const [settingsDialogOpen, setSettingsDialogOpen] = useState(false)
   const [tempBusinessName, setTempBusinessName] = useState('')
+  const [tempFY, setTempFY] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const safeSuppliers = suppliers || []
@@ -176,6 +185,8 @@ function App() {
   const safeExpenseTypes = expenseTypes || []
   const safeExpenseEntries = expenseEntries || []
   const safeFixedSchemes = fixedSchemes || []
+  const safeCurrentFY = currentFY || getCurrentFY()
+  const safeBusinessName = businessName || 'Steel Trading ERP'
   
   const setSuppliers = (updater: (prev: Supplier[]) => Supplier[]) => {
     setSuppliersRaw((prev) => updater(prev || []))
@@ -243,7 +254,7 @@ function App() {
 
   const handleBackup = () => {
     const backup = createBackup(
-      currentFY,
+      safeCurrentFY,
       safeSuppliers,
       safeCustomers,
       safeItems,
@@ -299,18 +310,45 @@ function App() {
     }
   }
 
-  const handleBusinessNameEdit = () => {
-    setTempBusinessName(businessName || 'Steel Trading ERP')
-    setBusinessNameDialogOpen(true)
+  const generateFYOptions = (): string[] => {
+    const now = new Date()
+    const currentYear = now.getFullYear()
+    const currentMonth = now.getMonth() + 1
+    
+    const years: string[] = []
+    
+    for (let i = -5; i <= 5; i++) {
+      const baseYear = currentYear + i
+      const fy = `FY${baseYear}-${(baseYear + 1).toString().slice(2)}`
+      years.push(fy)
+    }
+    
+    return years
   }
 
-  const handleBusinessNameSave = () => {
-    if (tempBusinessName.trim()) {
+  const handleSettingsOpen = () => {
+    setTempBusinessName(safeBusinessName)
+    setTempFY(safeCurrentFY)
+    setSettingsDialogOpen(true)
+  }
+
+  const handleSettingsSave = () => {
+    let hasChanges = false
+    
+    if (tempBusinessName.trim() && tempBusinessName !== businessName) {
       setBusinessName(tempBusinessName.trim())
-      setBusinessNameDialogOpen(false)
-      toast.success('Business name updated successfully')
-    } else {
-      toast.error('Business name cannot be empty')
+      hasChanges = true
+    }
+    
+    if (tempFY && tempFY !== currentFY) {
+      setCurrentFY(tempFY)
+      hasChanges = true
+    }
+    
+    setSettingsDialogOpen(false)
+    
+    if (hasChanges) {
+      toast.success('Settings updated successfully')
     }
   }
 
@@ -364,7 +402,7 @@ function App() {
             expenseTypes={safeExpenseTypes}
             fixedSchemes={safeFixedSchemes}
             receivedDiscounts={safeReceivedDiscounts}
-            currentFY={currentFY}
+            currentFY={safeCurrentFY}
             onNavigateToReport={(reportName) => setActiveView(reportName)}
           />
         )
@@ -381,7 +419,7 @@ function App() {
             setInvoices={setInvoices}
             suppliers={safeSuppliers}
             items={safeItems}
-            currentFY={currentFY}
+            currentFY={safeCurrentFY}
           />
         )
       case 'payments':
@@ -391,7 +429,7 @@ function App() {
             setPayments={setPayments}
             invoices={safeInvoices}
             suppliers={safeSuppliers}
-            currentFY={currentFY}
+            currentFY={safeCurrentFY}
           />
         )
       case 'sales-invoices':
@@ -401,7 +439,7 @@ function App() {
             setSalesInvoices={setSalesInvoices}
             customers={safeCustomers}
             items={safeItems}
-            currentFY={currentFY}
+            currentFY={safeCurrentFY}
           />
         )
       case 'customer-payments':
@@ -410,7 +448,7 @@ function App() {
             customerPayments={safeCustomerPayments}
             setCustomerPayments={setCustomerPayments}
             customers={safeCustomers}
-            currentFY={currentFY}
+            currentFY={safeCurrentFY}
           />
         )
       case 'fixed-schemes':
@@ -430,8 +468,8 @@ function App() {
             receivedDiscounts={safeReceivedDiscounts}
             setReceivedDiscounts={setReceivedDiscounts}
             fixedSchemes={safeFixedSchemes}
-            currentFY={currentFY}
-            businessName={businessName}
+            currentFY={safeCurrentFY}
+            businessName={safeBusinessName}
           />
         )
       case 'annual':
@@ -441,8 +479,8 @@ function App() {
             invoices={safeInvoices}
             receivedDiscounts={safeReceivedDiscounts}
             setReceivedDiscounts={setReceivedDiscounts}
-            currentFY={currentFY}
-            businessName={businessName}
+            currentFY={safeCurrentFY}
+            businessName={safeBusinessName}
           />
         )
       case 'ledgers':
@@ -452,13 +490,13 @@ function App() {
               suppliers={safeSuppliers}
               invoices={safeInvoices}
               payments={safePayments}
-              currentFY={currentFY}
+              currentFY={safeCurrentFY}
             />
             <CustomerLedgerPage
               customers={safeCustomers}
               salesInvoices={safeSalesInvoices}
               customerPayments={safeCustomerPayments}
-              currentFY={currentFY}
+              currentFY={safeCurrentFY}
             />
           </div>
         )
@@ -472,8 +510,8 @@ function App() {
             customers={safeCustomers}
             expenseEntries={safeExpenseEntries}
             expenseTypes={safeExpenseTypes}
-            currentFY={currentFY}
-            businessName={businessName}
+            currentFY={safeCurrentFY}
+            businessName={safeBusinessName}
           />
         )
       case 'expense-types':
@@ -492,7 +530,7 @@ function App() {
             expenseTypes={safeExpenseTypes}
             suppliers={safeSuppliers}
             invoices={safeInvoices}
-            currentFY={currentFY}
+            currentFY={safeCurrentFY}
           />
         )
       case 'inventory':
@@ -501,7 +539,7 @@ function App() {
             items={safeItems}
             purchaseInvoices={safeInvoices}
             salesInvoices={safeSalesInvoices}
-            currentFY={currentFY}
+            currentFY={safeCurrentFY}
           />
         )
       case 'cd-risk':
@@ -510,7 +548,7 @@ function App() {
             purchaseInvoices={safeInvoices}
             payments={safePayments}
             suppliers={safeSuppliers}
-            currentFY={currentFY}
+            currentFY={safeCurrentFY}
           />
         )
       case 'invoice-details':
@@ -524,7 +562,7 @@ function App() {
             receivedDiscounts={safeReceivedDiscounts}
             expenseEntries={safeExpenseEntries}
             expenseTypes={safeExpenseTypes}
-            currentFY={currentFY}
+            currentFY={safeCurrentFY}
           />
         )
       case 'payment-details':
@@ -535,7 +573,7 @@ function App() {
             suppliers={safeSuppliers}
             fixedSchemes={safeFixedSchemes}
             receivedDiscounts={safeReceivedDiscounts}
-            currentFY={currentFY}
+            currentFY={safeCurrentFY}
           />
         )
       default:
@@ -549,15 +587,15 @@ function App() {
       <div className="flex h-screen bg-background overflow-hidden">
         <aside className="w-64 bg-sidebar border-r border-sidebar-border flex flex-col">
         <div className="px-responsive-lg py-responsive-md border-b border-sidebar-border">
-          <div className="flex items-center gap-responsive-sm mb-1 group cursor-pointer" onClick={handleBusinessNameEdit}>
+          <div className="flex items-center gap-responsive-sm mb-1 group cursor-pointer" onClick={handleSettingsOpen}>
             <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-md">
               <Buildings className="h-6 w-6 text-primary-foreground" weight="duotone" />
             </div>
             <div className="flex-1 min-w-0">
-              <h1 className="text-responsive-lg font-semibold text-sidebar-foreground truncate leading-tight">{businessName || 'Steel Trading ERP'}</h1>
+              <h1 className="text-responsive-lg font-semibold text-sidebar-foreground truncate leading-tight">{safeBusinessName}</h1>
             </div>
             <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 hover:bg-sidebar-accent text-sidebar-foreground">
-              <Pencil className="h-3.5 w-3.5" />
+              <Gear className="h-3.5 w-3.5" />
             </Button>
           </div>
         </div>
@@ -835,20 +873,20 @@ function App() {
           </div>
           <div className="flex items-center gap-responsive-md">
             <Badge variant="outline" className="text-responsive-xs px-3 py-1.5 font-mono font-normal">
-              FY {currentFY}
+              {safeCurrentFY}
             </Badge>
           </div>
         </header>
 
-        <Dialog open={businessNameDialogOpen} onOpenChange={setBusinessNameDialogOpen}>
-          <DialogContent>
+        <Dialog open={settingsDialogOpen} onOpenChange={setSettingsDialogOpen}>
+          <DialogContent className="modal-content">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Pencil className="h-5 w-5 text-primary" />
-                Edit Business Name
+                <Gear className="h-5 w-5 text-primary" />
+                Settings
               </DialogTitle>
               <DialogDescription>
-                Update your business name that appears in the header
+                Update your business name and financial year settings
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
@@ -860,19 +898,33 @@ function App() {
                   onChange={(e) => setTempBusinessName(e.target.value)}
                   placeholder="Enter business name"
                   autoFocus
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      handleBusinessNameSave()
-                    }
-                  }}
                 />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="financial-year">Financial Year</Label>
+                <Select value={tempFY} onValueChange={setTempFY}>
+                  <SelectTrigger id="financial-year">
+                    <SelectValue placeholder="Select Financial Year" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {generateFYOptions().map((fy) => (
+                      <SelectItem key={fy} value={fy}>
+                        {fy}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Financial year runs from April to March
+                </p>
               </div>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setBusinessNameDialogOpen(false)}>
+              <Button variant="outline" onClick={() => setSettingsDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={handleBusinessNameSave}>
+              <Button onClick={handleSettingsSave}>
                 Save Changes
               </Button>
             </DialogFooter>
