@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { cn } from '@/lib/utils'
 import {
   PurchaseInvoice,
   SalesInvoice,
@@ -36,7 +37,11 @@ import {
   Warning,
   ChartLine,
   ArrowRight,
-  Calendar
+  Calendar,
+  Wallet,
+  Percent,
+  ArrowsLeftRight,
+  Bank
 } from '@phosphor-icons/react'
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
@@ -199,6 +204,72 @@ export default function MasterDashboardPage({
     'hsl(var(--chart-4))'
   ]
 
+  const totalDiscountsPending = useMemo(() => {
+    const totalExpected = expectedDiscounts.reduce((sum, disc) => sum + disc.expectedAmount, 0)
+    const allocatedReceived = receivedDiscounts
+      .filter(rd => rd.type === 'wallet' && rd.status === 'Allocated')
+      .reduce((sum, rd) => sum + rd.amount, 0)
+    return totalExpected - allocatedReceived
+  }, [expectedDiscounts, receivedDiscounts])
+
+  const totalDiscountsReceived = useMemo(() => {
+    return receivedDiscounts
+      .filter(rd => rd.type === 'wallet')
+      .reduce((sum, rd) => sum + rd.amount, 0)
+  }, [receivedDiscounts])
+
+  const totalAnnualDiscountPending = useMemo(() => {
+    const totalExpected = expectedAnnual.reduce((sum, disc) => sum + disc.expectedAmount, 0)
+    const allocatedReceived = receivedDiscounts
+      .filter(rd => rd.type === 'annual' && rd.status === 'Allocated')
+      .reduce((sum, rd) => sum + rd.amount, 0)
+    return totalExpected - allocatedReceived
+  }, [expectedAnnual, receivedDiscounts])
+
+  const profitMargin = useMemo(() => {
+    const totalSalesRevenue = salesInvoices.reduce((sum, inv) => sum + inv.invoiceAmount, 0)
+    if (totalSalesRevenue === 0) return 0
+    return (netProfit / totalSalesRevenue) * 100
+  }, [netProfit, salesInvoices])
+
+  const cashInflow = useMemo(() => {
+    return customerPayments.reduce((sum, payment) => sum + payment.amount, 0)
+  }, [customerPayments])
+
+  const cashOutflow = useMemo(() => {
+    const paymentOutflow = payments.reduce((sum, payment) => sum + payment.amount, 0)
+    const expenseOutflow = expenseEntries.reduce((sum, entry) => sum + entry.amount, 0)
+    return paymentOutflow + expenseOutflow
+  }, [payments, expenseEntries])
+
+  const netCashFlow = useMemo(() => {
+    return cashInflow - cashOutflow
+  }, [cashInflow, cashOutflow])
+
+  const workingCapital = useMemo(() => {
+    return totalReceivables + totalStockValue - totalPayables
+  }, [totalReceivables, totalStockValue, totalPayables])
+
+  const totalPurchaseVolume = useMemo(() => {
+    return purchaseInvoices.reduce((sum, inv) => sum + inv.quantityMT, 0)
+  }, [purchaseInvoices])
+
+  const totalSalesVolume = useMemo(() => {
+    return salesInvoices.reduce((sum, inv) => sum + inv.quantityMT, 0)
+  }, [salesInvoices])
+
+  const avgPurchaseRate = useMemo(() => {
+    if (totalPurchaseVolume === 0) return 0
+    const totalAmount = purchaseInvoices.reduce((sum, inv) => sum + inv.invoiceAmount, 0)
+    return totalAmount / totalPurchaseVolume
+  }, [purchaseInvoices, totalPurchaseVolume])
+
+  const avgSalesRate = useMemo(() => {
+    if (totalSalesVolume === 0) return 0
+    const totalAmount = salesInvoices.reduce((sum, inv) => sum + inv.invoiceAmount, 0)
+    return totalAmount / totalSalesVolume
+  }, [salesInvoices, totalSalesVolume])
+
   const recentTransactions = useMemo(() => {
     const allTransactions: Array<{
       date: string
@@ -327,7 +398,135 @@ export default function MasterDashboardPage({
               {formatCurrency(netProfit)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              {expenseEntries.length} expenses tracked
+              Margin: {profitMargin.toFixed(2)}%
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="border-l-4 border-l-primary">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Cash Flow</CardTitle>
+              <ArrowsLeftRight className={cn(
+                "h-5 w-5",
+                netCashFlow >= 0 ? "text-success" : "text-destructive"
+              )} weight="duotone" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className={cn(
+              "text-2xl font-bold",
+              netCashFlow >= 0 ? "text-success" : "text-destructive"
+            )}>
+              {formatCurrency(netCashFlow)}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              In: {formatCurrency(cashInflow)} • Out: {formatCurrency(cashOutflow)}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-primary">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Working Capital</CardTitle>
+              <Bank className={cn(
+                "h-5 w-5",
+                workingCapital >= 0 ? "text-success" : "text-destructive"
+              )} weight="duotone" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className={cn(
+              "text-2xl font-bold",
+              workingCapital >= 0 ? "text-success" : "text-destructive"
+            )}>
+              {formatCurrency(workingCapital)}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Current Assets - Liabilities
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-chart-2">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Discounts Pending</CardTitle>
+              <Wallet className="h-5 w-5 text-chart-2" weight="duotone" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-foreground">{formatCurrency(totalDiscountsPending)}</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Received: {formatCurrency(totalDiscountsReceived)}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-chart-3">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Annual Discount</CardTitle>
+              <Percent className="h-5 w-5 text-chart-3" weight="duotone" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-foreground">{formatCurrency(totalAnnualDiscountPending)}</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Pending from target achievement
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Purchase Volume</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-foreground">{formatMT(totalPurchaseVolume)}</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Avg Rate: {formatCurrency(avgPurchaseRate)}/MT
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Sales Volume</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-foreground">{formatMT(totalSalesVolume)}</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Avg Rate: {formatCurrency(avgSalesRate)}/MT
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Total Suppliers</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-foreground">{suppliers.length}</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Active vendor base
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Total Customers</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-foreground">{customers.length}</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Active customer base
             </p>
           </CardContent>
         </Card>
@@ -533,8 +732,4 @@ export default function MasterDashboardPage({
       </Card>
     </div>
   )
-}
-
-function cn(...classes: (string | boolean | undefined)[]) {
-  return classes.filter(Boolean).join(' ')
 }
