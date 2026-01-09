@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Plus, Package, Trash } from '@phosphor-icons/react'
+import { Plus, Package, Trash, Pencil } from '@phosphor-icons/react'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 
@@ -19,6 +19,7 @@ interface ItemsPageProps {
 
 export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPageProps) {
   const [open, setOpen] = useState(false)
+  const [editingItem, setEditingItem] = useState<Item | null>(null)
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -27,18 +28,34 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
     const openingStock = parseFloat(formData.get('openingStock') as string) || 0
     const openingValue = parseFloat(formData.get('openingValue') as string) || 0
 
-    const item: Item = {
-      id: `item-${Date.now()}`,
-      name: formData.get('name') as string,
-      unit: formData.get('unit') as 'MT' | 'KG' | 'PCS' | 'TON',
-      description: formData.get('description') as string || undefined,
-      openingStock: openingStock > 0 ? openingStock : undefined,
-      openingValue: openingValue > 0 ? openingValue : undefined
+    if (editingItem) {
+      const updatedItem: Item = {
+        ...editingItem,
+        name: formData.get('name') as string,
+        unit: formData.get('unit') as 'MT' | 'KG' | 'PCS' | 'TON',
+        description: formData.get('description') as string || undefined,
+        openingStock: openingStock > 0 ? openingStock : undefined,
+        openingValue: openingValue > 0 ? openingValue : undefined
+      }
+
+      setItems((prev) => prev.map(item => item.id === editingItem.id ? updatedItem : item))
+      toast.success('Item updated successfully')
+    } else {
+      const item: Item = {
+        id: `item-${Date.now()}`,
+        name: formData.get('name') as string,
+        unit: formData.get('unit') as 'MT' | 'KG' | 'PCS' | 'TON',
+        description: formData.get('description') as string || undefined,
+        openingStock: openingStock > 0 ? openingStock : undefined,
+        openingValue: openingValue > 0 ? openingValue : undefined
+      }
+
+      setItems((prev) => [...prev, item])
+      toast.success('Item added successfully')
     }
 
-    setItems((prev) => [...prev, item])
     setOpen(false)
-    toast.success('Item added successfully')
+    setEditingItem(null)
   }
 
   const handleDelete = (id: string) => {
@@ -60,7 +77,26 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
       })
       return
     }
+    setEditingItem(null)
     setOpen(true)
+  }
+
+  const handleEdit = (item: Item) => {
+    if (isLocked) {
+      toast.error('Cannot edit in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    setEditingItem(item)
+    setOpen(true)
+  }
+
+  const handleDialogClose = (isOpen: boolean) => {
+    setOpen(isOpen)
+    if (!isOpen) {
+      setEditingItem(null)
+    }
   }
 
   return (
@@ -72,7 +108,7 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
             Manage all steel products and items
           </p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={handleDialogClose}>
           <DialogTrigger asChild>
             <Button onClick={handleAdd}>
               <Plus className="mr-2" size={18} />
@@ -81,7 +117,7 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Add New Item</DialogTitle>
+              <DialogTitle>{editingItem ? 'Edit Item' : 'Add New Item'}</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
@@ -90,13 +126,14 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
                   id="name" 
                   name="name" 
                   placeholder="e.g., HR Coil 2.5mm"
+                  defaultValue={editingItem?.name}
                   required 
                 />
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="unit">Unit</Label>
-                <Select name="unit" required defaultValue="MT">
+                <Select name="unit" required defaultValue={editingItem?.unit || "MT"}>
                   <SelectTrigger id="unit">
                     <SelectValue placeholder="Select unit" />
                   </SelectTrigger>
@@ -116,6 +153,7 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
                   name="description" 
                   placeholder="Additional details about this item"
                   rows={3}
+                  defaultValue={editingItem?.description}
                 />
               </div>
 
@@ -133,6 +171,7 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
                       min="0"
                       placeholder="0.000"
                       className="font-mono"
+                      defaultValue={editingItem?.openingStock}
                     />
                   </div>
 
@@ -146,6 +185,7 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
                       min="0"
                       placeholder="0.00"
                       className="font-mono"
+                      defaultValue={editingItem?.openingValue}
                     />
                   </div>
                 </div>
@@ -155,9 +195,12 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
                 </p>
               </div>
 
-              <Button type="submit" className="w-full">
-                Add Item
-              </Button>
+              <div className="flex gap-3 justify-end pt-4">
+                <Button type="button" variant="outline" onClick={() => handleDialogClose(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit">{editingItem ? 'Update Item' : 'Add Item'}</Button>
+              </div>
             </form>
           </DialogContent>
         </Dialog>
@@ -214,13 +257,24 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
                         {item.description || '-'}
                       </TableCell>
                       <TableCell>
-                        <Button 
-                          variant="ghost" 
-                          size="sm"
-                          onClick={() => handleDelete(item.id)}
-                        >
-                          <Trash size={16} className="text-destructive" />
-                        </Button>
+                        <div className="flex items-center justify-end gap-1">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => handleEdit(item)}
+                            className="text-primary hover:text-primary hover:bg-primary/10"
+                          >
+                            <Pencil size={16} weight="bold" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => handleDelete(item.id)}
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash size={16} weight="bold" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}

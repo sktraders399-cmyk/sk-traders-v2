@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Plus, UserCircle, Trash } from '@phosphor-icons/react'
+import { Plus, UserCircle, Trash, Pencil } from '@phosphor-icons/react'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 
@@ -18,6 +18,7 @@ interface CustomersPageProps {
 
 export default function CustomersPage({ customers, setCustomers, isLocked = false }: CustomersPageProps) {
   const [open, setOpen] = useState(false)
+  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null)
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -25,18 +26,34 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
 
     const openingBalance = parseFloat(formData.get('openingBalance') as string) || 0
 
-    const customer: Customer = {
-      id: `customer-${Date.now()}`,
-      name: formData.get('name') as string,
-      email: formData.get('email') as string || undefined,
-      phone: formData.get('phone') as string || undefined,
-      address: formData.get('address') as string || undefined,
-      openingBalance: openingBalance !== 0 ? openingBalance : undefined
-    }
+    if (editingCustomer) {
+      const updatedCustomer: Customer = {
+        ...editingCustomer,
+        name: formData.get('name') as string,
+        email: formData.get('email') as string || undefined,
+        phone: formData.get('phone') as string || undefined,
+        address: formData.get('address') as string || undefined,
+        openingBalance: openingBalance !== 0 ? openingBalance : undefined
+      }
 
-    setCustomers((prev) => [...prev, customer])
+      setCustomers((prev) => prev.map(c => c.id === editingCustomer.id ? updatedCustomer : c))
+      toast.success('Customer updated successfully')
+    } else {
+      const customer: Customer = {
+        id: `customer-${Date.now()}`,
+        name: formData.get('name') as string,
+        email: formData.get('email') as string || undefined,
+        phone: formData.get('phone') as string || undefined,
+        address: formData.get('address') as string || undefined,
+        openingBalance: openingBalance !== 0 ? openingBalance : undefined
+      }
+
+      setCustomers((prev) => [...prev, customer])
+      toast.success('Customer added successfully')
+    }
+    
     setOpen(false)
-    toast.success('Customer added successfully')
+    setEditingCustomer(null)
   }
 
   const deleteCustomer = (id: string) => {
@@ -58,7 +75,26 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
       })
       return
     }
+    setEditingCustomer(null)
     setOpen(true)
+  }
+
+  const handleEdit = (customer: Customer) => {
+    if (isLocked) {
+      toast.error('Cannot edit in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    setEditingCustomer(customer)
+    setOpen(true)
+  }
+
+  const handleDialogClose = (isOpen: boolean) => {
+    setOpen(isOpen)
+    if (!isOpen) {
+      setEditingCustomer(null)
+    }
   }
 
   return (
@@ -69,7 +105,7 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
             <UserCircle size={24} weight="duotone" className="text-primary" />
             Customer Master
           </CardTitle>
-          <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog open={open} onOpenChange={handleDialogClose}>
             <DialogTrigger asChild>
               <Button onClick={handleAdd}>
                 <Plus size={18} weight="bold" />
@@ -78,7 +114,7 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Add New Customer</DialogTitle>
+                <DialogTitle>{editingCustomer ? 'Edit Customer' : 'Add New Customer'}</DialogTitle>
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
@@ -87,6 +123,7 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
                     id="name"
                     name="name"
                     placeholder="Enter customer name"
+                    defaultValue={editingCustomer?.name}
                     required
                   />
                 </div>
@@ -98,6 +135,7 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
                     name="phone"
                     placeholder="Enter phone number"
                     type="tel"
+                    defaultValue={editingCustomer?.phone}
                   />
                 </div>
 
@@ -108,6 +146,7 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
                     name="email"
                     placeholder="Enter email address"
                     type="email"
+                    defaultValue={editingCustomer?.email}
                   />
                 </div>
 
@@ -118,6 +157,7 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
                     name="address"
                     placeholder="Enter full address"
                     rows={3}
+                    defaultValue={editingCustomer?.address}
                   />
                 </div>
 
@@ -130,7 +170,7 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
                     step="0.01"
                     placeholder="0.00"
                     className="font-mono"
-                    defaultValue={0}
+                    defaultValue={editingCustomer?.openingBalance || 0}
                   />
                   <p className="text-xs text-muted-foreground">
                     Positive = Amount receivable from customer | Negative = Advance received
@@ -138,10 +178,10 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
                 </div>
 
                 <div className="flex gap-3 justify-end pt-4">
-                  <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                  <Button type="button" variant="outline" onClick={() => handleDialogClose(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit">Add Customer</Button>
+                  <Button type="submit">{editingCustomer ? 'Update Customer' : 'Add Customer'}</Button>
                 </div>
               </form>
             </DialogContent>
@@ -178,14 +218,24 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
                         {customer.openingBalance ? `₹${customer.openingBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-'}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => deleteCustomer(customer.id)}
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                        >
-                          <Trash size={16} weight="bold" />
-                        </Button>
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleEdit(customer)}
+                            className="text-primary hover:text-primary hover:bg-primary/10"
+                          >
+                            <Pencil size={16} weight="bold" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => deleteCustomer(customer.id)}
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash size={16} weight="bold" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
