@@ -3,6 +3,8 @@ import { useKV } from '@github/spark/hooks'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import {
   Collapsible,
   CollapsibleContent,
@@ -46,7 +48,8 @@ import {
   Trash,
   CaretDown,
   DownloadSimple,
-  UploadSimple
+  UploadSimple,
+  Pencil
 } from '@phosphor-icons/react'
 import { toast, Toaster } from 'sonner'
 import { getCurrentFY } from '@/lib/calculations'
@@ -147,6 +150,7 @@ function App() {
   const [expenseTypes, setExpenseTypesRaw] = useKV<ExpenseType[]>('expense-types', [])
   const [expenseEntries, setExpenseEntriesRaw] = useKV<ExpenseEntry[]>('expense-entries', [])
   const [fixedSchemes, setFixedSchemesRaw] = useKV<FixedScheme[]>('fixed-schemes', [])
+  const [businessName, setBusinessName] = useKV<string>('business-name', 'Steel Trading ERP')
   
   const [activeView, setActiveView] = useState('dashboard')
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
@@ -156,6 +160,8 @@ function App() {
   })
   
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false)
+  const [businessNameDialogOpen, setBusinessNameDialogOpen] = useState(false)
+  const [tempBusinessName, setTempBusinessName] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const safeSuppliers = suppliers || []
@@ -289,6 +295,21 @@ function App() {
     
     if (fileInputRef.current) {
       fileInputRef.current.value = ''
+    }
+  }
+
+  const handleBusinessNameEdit = () => {
+    setTempBusinessName(businessName || 'Steel Trading ERP')
+    setBusinessNameDialogOpen(true)
+  }
+
+  const handleBusinessNameSave = () => {
+    if (tempBusinessName.trim()) {
+      setBusinessName(tempBusinessName.trim())
+      setBusinessNameDialogOpen(false)
+      toast.success('Business name updated successfully')
+    } else {
+      toast.error('Business name cannot be empty')
     }
   }
 
@@ -806,10 +827,60 @@ function App() {
             </h2>
             <p className="text-xs text-muted-foreground">Source-Driven Financial Management</p>
           </div>
-          <Badge variant="outline" className="text-xs px-3 py-1.5 font-mono font-normal">
-            FY {currentFY}
-          </Badge>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 group cursor-pointer" onClick={handleBusinessNameEdit}>
+              <div className="text-right">
+                <p className="text-sm font-semibold text-foreground">{businessName || 'Steel Trading ERP'}</p>
+                <p className="text-xs text-muted-foreground">Click to edit</p>
+              </div>
+              <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity">
+                <Pencil className="h-4 w-4" />
+              </Button>
+            </div>
+            <Badge variant="outline" className="text-xs px-3 py-1.5 font-mono font-normal">
+              FY {currentFY}
+            </Badge>
+          </div>
         </header>
+
+        <Dialog open={businessNameDialogOpen} onOpenChange={setBusinessNameDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Pencil className="h-5 w-5 text-primary" />
+                Edit Business Name
+              </DialogTitle>
+              <DialogDescription>
+                Update your business name that appears in the header
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="business-name">Business Name</Label>
+                <Input
+                  id="business-name"
+                  value={tempBusinessName}
+                  onChange={(e) => setTempBusinessName(e.target.value)}
+                  placeholder="Enter business name"
+                  autoFocus
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      handleBusinessNameSave()
+                    }
+                  }}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setBusinessNameDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleBusinessNameSave}>
+                Save Changes
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <div className="flex-1 overflow-auto">
           <div className="p-6">
