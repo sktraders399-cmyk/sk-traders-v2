@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { PurchaseInvoice, Supplier, Item, InvoiceItem } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -7,9 +7,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Plus, Receipt, Trash, X, Info } from '@phosphor-icons/react'
+import { Plus, Receipt, Trash, X, Info, PencilSimple, FunnelSimple } from '@phosphor-icons/react'
 import { formatCurrency, formatMT } from '@/lib/calculations'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Badge } from '@/components/ui/badge'
 
 interface InvoicesPageProps {
   invoices: PurchaseInvoice[]
@@ -22,11 +23,25 @@ interface InvoicesPageProps {
 export default function InvoicesPage({ invoices, setInvoices, suppliers, items, currentFY }: InvoicesPageProps) {
   const [open, setOpen] = useState(false)
   const [invoiceItems, setInvoiceItems] = useState<InvoiceItem[]>([])
+  const [editingInvoice, setEditingInvoice] = useState<PurchaseInvoice | null>(null)
+  const [selectedMonth, setSelectedMonth] = useState(() => {
+    const now = new Date()
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  })
   
   const fyInvoices = invoices.filter(inv => inv.fy === currentFY)
   
-  const totalMT = fyInvoices.reduce((sum, inv) => sum + inv.quantityMT, 0)
-  const totalAmount = fyInvoices.reduce((sum, inv) => sum + inv.invoiceAmount, 0)
+  const filteredInvoices = useMemo(() => {
+    if (!selectedMonth) return fyInvoices
+    return fyInvoices.filter(inv => {
+      const invDate = new Date(inv.invoiceDate)
+      const invMonth = `${invDate.getFullYear()}-${String(invDate.getMonth() + 1).padStart(2, '0')}`
+      return invMonth === selectedMonth
+    })
+  }, [fyInvoices, selectedMonth])
+  
+  const totalMT = filteredInvoices.reduce((sum, inv) => sum + inv.quantityMT, 0)
+  const totalAmount = filteredInvoices.reduce((sum, inv) => sum + inv.invoiceAmount, 0)
 
   const addInvoiceItem = () => {
     if (items.length === 0) return
@@ -80,27 +95,48 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
       return
     }
 
-    const invoice: PurchaseInvoice = {
-      id: `invoice-${Date.now()}`,
-      supplierId: formData.get('supplierId') as string,
-      invoiceNo: formData.get('invoiceNo') as string,
-      invoiceDate: formData.get('invoiceDate') as string,
-      items: invoiceItems,
-      quantityMT: totalQty,
-      invoiceAmount: totalAmt,
-      fy: currentFY
+    if (editingInvoice) {
+      const updated: PurchaseInvoice = {
+        ...editingInvoice,
+        supplierId: formData.get('supplierId') as string,
+        invoiceNo: formData.get('invoiceNo') as string,
+        invoiceDate: formData.get('invoiceDate') as string,
+        items: invoiceItems,
+        quantityMT: totalQty,
+        invoiceAmount: totalAmt,
+      }
+      setInvoices((prev) => prev.map(inv => inv.id === editingInvoice.id ? updated : inv))
+    } else {
+      const invoice: PurchaseInvoice = {
+        id: `invoice-${Date.now()}`,
+        supplierId: formData.get('supplierId') as string,
+        invoiceNo: formData.get('invoiceNo') as string,
+        invoiceDate: formData.get('invoiceDate') as string,
+        items: invoiceItems,
+        quantityMT: totalQty,
+        invoiceAmount: totalAmt,
+        fy: currentFY
+      }
+      setInvoices((prev) => [...prev, invoice])
     }
 
-    setInvoices((prev) => [...prev, invoice])
     setOpen(false)
     setInvoiceItems([])
+    setEditingInvoice(null)
   }
 
   const handleOpenChange = (newOpen: boolean) => {
     setOpen(newOpen)
     if (newOpen) {
       setInvoiceItems([])
+      setEditingInvoice(null)
     }
+  }
+
+  const handleEdit = (invoice: PurchaseInvoice) => {
+    setEditingInvoice(invoice)
+    setInvoiceItems(invoice.items || [])
+    setOpen(true)
   }
 
   const handleDelete = (id: string) => {
@@ -133,7 +169,9 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
           </DialogTrigger>
           <DialogContent className="max-w-5xl max-h-[95vh]">
             <DialogHeader>
-              <DialogTitle className="text-xl font-semibold">Add New Invoice</DialogTitle>
+              <DialogTitle className="text-xl font-semibold">
+                {editingInvoice ? 'Edit Invoice' : 'Add New Invoice'}
+              </DialogTitle>
               <p className="text-sm text-muted-foreground">Enter invoice header and add items</p>
             </DialogHeader>
             <ScrollArea className="max-h-[calc(95vh-140px)]">
@@ -141,7 +179,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="supplierId" className="text-sm font-medium">Supplier <span className="text-destructive">*</span></Label>
-                    <Select name="supplierId" required>
+                    <Select name="supplierId" required defaultValue={editingInvoice?.supplierId}>
                       <SelectTrigger id="supplierId" className="h-11">
                         <SelectValue placeholder="Select supplier" />
                       </SelectTrigger>
@@ -160,6 +198,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                     <Input 
                       id="invoiceNo" 
                       name="invoiceNo"
+                      defaultValue={editingInvoice?.invoiceNo}
                       placeholder="INV-001"
                       className="h-11"
                       required 
@@ -173,6 +212,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                     id="invoiceDate" 
                     name="invoiceDate" 
                     type="date"
+                    defaultValue={editingInvoice?.invoiceDate}
                     className="h-11"
                     required 
                   />
@@ -306,7 +346,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                     Cancel
                   </Button>
                   <Button type="submit" className="flex-1 bg-foreground text-background hover:bg-foreground/90" disabled={invoiceItems.length === 0}>
-                    Create Invoice
+                    {editingInvoice ? 'Update Invoice' : 'Create Invoice'}
                   </Button>
                 </div>
               </form>
@@ -346,6 +386,29 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
             </CardContent>
           </Card>
 
+          <Card className="border-border">
+            <CardContent className="pt-4 pb-4">
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 flex-1">
+                  <FunnelSimple size={18} className="text-muted-foreground" />
+                  <Label htmlFor="month-filter" className="text-sm font-medium">Filter by Month:</Label>
+                  <Input
+                    id="month-filter"
+                    type="month"
+                    value={selectedMonth}
+                    onChange={(e) => setSelectedMonth(e.target.value)}
+                    className="w-48 h-9"
+                  />
+                  {selectedMonth && (
+                    <Badge variant="secondary" className="gap-1.5">
+                      {filteredInvoices.length} invoice{filteredInvoices.length !== 1 ? 's' : ''}
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           <div className="grid grid-cols-2 gap-3">
             <Card className="border-border">
               <CardContent className="pt-4 pb-4">
@@ -361,12 +424,12 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
             </Card>
           </div>
 
-          {fyInvoices.length === 0 ? (
+          {filteredInvoices.length === 0 ? (
             <Card className="border-border">
               <CardContent className="flex flex-col items-center justify-center py-16">
                 <Receipt size={40} className="text-muted-foreground mb-3" />
                 <p className="text-sm text-muted-foreground text-center">
-                  No invoices yet. Add your first purchase invoice.
+                  No invoices found for the selected month.
                 </p>
               </CardContent>
             </Card>
@@ -383,11 +446,11 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                         <TableHead className="h-9 text-xs font-semibold">Items</TableHead>
                         <TableHead className="h-9 text-xs font-semibold text-right">Quantity</TableHead>
                         <TableHead className="h-9 text-xs font-semibold text-right">Amount</TableHead>
-                        <TableHead className="h-9 w-[60px]"></TableHead>
+                        <TableHead className="h-9 w-[80px]"></TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {fyInvoices
+                      {filteredInvoices
                         .sort((a, b) => new Date(b.invoiceDate).getTime() - new Date(a.invoiceDate).getTime())
                         .map(invoice => {
                           const supplier = supplierMap.get(invoice.supplierId)
@@ -399,21 +462,31 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                             <TableRow key={invoice.id} className="hover:bg-muted/20">
                               <TableCell className="text-xs font-medium">{invoice.invoiceNo}</TableCell>
                               <TableCell className="text-xs">{supplier?.name || 'Unknown'}</TableCell>
-                              <TableCell className="text-xs">{new Date(invoice.invoiceDate).toLocaleDateString('en-IN')}</TableCell>
-                              <TableCell className="text-xs text-muted-foreground max-w-[200px] truncate">
-                                {itemNames}
+                              <TableCell className="text-xs font-mono">{new Date(invoice.invoiceDate).toLocaleDateString()}</TableCell>
+                              <TableCell className="text-xs max-w-[200px] truncate" title={itemNames}>
+                                {itemNames || 'No items'}
                               </TableCell>
-                              <TableCell className="text-xs text-right font-mono">{formatMT(invoice.quantityMT)}</TableCell>
-                              <TableCell className="text-xs text-right font-mono">{formatCurrency(invoice.invoiceAmount)}</TableCell>
-                              <TableCell>
-                                <Button 
-                                  variant="ghost" 
-                                  size="sm"
-                                  className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
-                                  onClick={() => handleDelete(invoice.id)}
-                                >
-                                  <Trash size={14} />
-                                </Button>
+                              <TableCell className="text-xs font-mono text-right">{formatMT(invoice.quantityMT)}</TableCell>
+                              <TableCell className="text-xs font-mono text-right">{formatCurrency(invoice.invoiceAmount)}</TableCell>
+                              <TableCell className="text-xs">
+                                <div className="flex items-center gap-1 justify-end">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                                    onClick={() => handleEdit(invoice)}
+                                  >
+                                    <PencilSimple size={16} />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                                    onClick={() => handleDelete(invoice.id)}
+                                  >
+                                    <Trash size={16} />
+                                  </Button>
+                                </div>
                               </TableCell>
                             </TableRow>
                           )

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useKV } from '@github/spark/hooks'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -19,6 +19,15 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { 
   Database, 
   SquaresFour,
@@ -34,11 +43,14 @@ import {
   Cube,
   CalendarBlank,
   Trash,
-  CaretDown
+  CaretDown,
+  DownloadSimple,
+  UploadSimple
 } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { getCurrentFY } from '@/lib/calculations'
 import { cn } from '@/lib/utils'
+import { createBackup, downloadBackup, validateBackup, BackupData } from '@/lib/backup-utils'
 import {
   Supplier,
   PurchaseInvoice,
@@ -141,6 +153,9 @@ function App() {
     'Reports': false,
     'Masters': false
   })
+  
+  const [restoreDialogOpen, setRestoreDialogOpen] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const safeSuppliers = suppliers || []
   const safeCustomers = customers || []
@@ -216,6 +231,76 @@ function App() {
     } catch (error) {
       toast.error('Failed to clear data')
     }
+  }
+
+  const handleBackup = () => {
+    const backup = createBackup(
+      currentFY,
+      safeSuppliers,
+      safeCustomers,
+      safeItems,
+      safeInvoices,
+      safePayments,
+      safeReceivedDiscounts,
+      safeSalesInvoices,
+      safeCustomerPayments,
+      safeExpenseTypes,
+      safeExpenseEntries,
+      safeFixedSchemes
+    )
+    downloadBackup(backup)
+    toast.success('Backup downloaded successfully')
+  }
+
+  const handleRestoreFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target?.result as string)
+        
+        if (!validateBackup(data)) {
+          toast.error('Invalid backup file format')
+          return
+        }
+
+        setSuppliersRaw(data.data.suppliers)
+        setCustomersRaw(data.data.customers)
+        setItemsRaw(data.data.items)
+        setInvoicesRaw(data.data.invoices)
+        setPaymentsRaw(data.data.payments)
+        setReceivedDiscountsRaw(data.data.receivedDiscounts)
+        setSalesInvoicesRaw(data.data.salesInvoices)
+        setCustomerPaymentsRaw(data.data.customerPayments)
+        setExpenseTypesRaw(data.data.expenseTypes)
+        setExpenseEntriesRaw(data.data.expenseEntries)
+        setFixedSchemesRaw(data.data.fixedSchemes)
+
+        setRestoreDialogOpen(false)
+        toast.success(`Data restored from backup (FY ${data.fy})`)
+      } catch (error) {
+        toast.error('Failed to read backup file')
+      }
+    }
+    reader.readAsText(file)
+    
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
+
+  const handleNavigate = (viewId: string, groupTitle: string) => {
+    setActiveView(viewId)
+    
+    setOpenGroups(prev => {
+      const newState: Record<string, boolean> = {}
+      Object.keys(prev).forEach(key => {
+        newState[key] = key === groupTitle
+      })
+      return newState
+    })
   }
 
   const dataCounts = {
@@ -484,7 +569,7 @@ function App() {
                       return (
                         <button
                           key={item.id}
-                          onClick={() => setActiveView(item.id)}
+                          onClick={() => handleNavigate(item.id, group.title)}
                           className={cn(
                             "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
                             activeView === item.id
@@ -504,7 +589,73 @@ function App() {
           </nav>
         </ScrollArea>
 
-        <div className="p-3 border-t border-border">
+        <div className="p-3 border-t border-border space-y-2">
+          <div className="flex gap-2">
+            <Button 
+              variant="outline" 
+              size="sm"
+              className="flex-1 gap-2 justify-start"
+              onClick={handleBackup}
+              disabled={totalDataCount === 0}
+            >
+              <DownloadSimple className="h-4 w-4" />
+              <span className="text-xs">Backup</span>
+            </Button>
+            
+            <Dialog open={restoreDialogOpen} onOpenChange={setRestoreDialogOpen}>
+              <DialogTrigger asChild>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  className="flex-1 gap-2 justify-start"
+                >
+                  <UploadSimple className="h-4 w-4" />
+                  <span className="text-xs">Restore</span>
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2">
+                    <UploadSimple className="h-5 w-5 text-primary" />
+                    Restore from Backup
+                  </DialogTitle>
+                  <DialogDescription>
+                    Select a backup file to restore your data. This will replace all current data.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div className="border-2 border-dashed border-border rounded-lg p-6 text-center">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".json"
+                      onChange={handleRestoreFile}
+                      className="hidden"
+                      id="backup-file"
+                    />
+                    <label htmlFor="backup-file" className="cursor-pointer">
+                      <UploadSimple className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
+                      <p className="text-sm font-medium mb-1">Click to select backup file</p>
+                      <p className="text-xs text-muted-foreground">JSON files only</p>
+                    </label>
+                  </div>
+                  {totalDataCount > 0 && (
+                    <div className="bg-warning/10 border border-warning/20 rounded-lg p-3">
+                      <p className="text-sm text-warning-foreground">
+                        <strong>Warning:</strong> Restoring will overwrite {totalDataCount} existing records.
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setRestoreDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+          
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button 
