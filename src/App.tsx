@@ -551,6 +551,7 @@ function App() {
             purchaseInvoices={safeInvoices}
             salesInvoices={safeSalesInvoices}
             currentFY={safeCurrentFY}
+            businessName={safeBusinessName}
           />
         )
       case 'cd-risk':
@@ -560,6 +561,7 @@ function App() {
             payments={safePayments}
             suppliers={safeSuppliers}
             currentFY={safeCurrentFY}
+            businessName={safeBusinessName}
           />
         )
       case 'invoice-details':

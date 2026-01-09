@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { PurchaseInvoice, Payment, Supplier } from '@/lib/types'
 import { calculateCDAtRisk } from '@/lib/report-calculations'
 import { calculatePaymentAllocations, formatCurrency, formatMT } from '@/lib/calculations'
-import { Warning, Clock, TrendDown, CaretDown } from '@phosphor-icons/react'
+import { exportCDAtRiskToExcel } from '@/lib/excel-export'
+import { Warning, Clock, TrendDown, CaretDown, FilePdf, FileXls } from '@phosphor-icons/react'
 import { format } from 'date-fns'
 import {
   Collapsible,
@@ -13,19 +15,24 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 import { motion, AnimatePresence } from 'framer-motion'
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
+import { toast } from 'sonner'
 
 interface CDAtRiskReportPageProps {
   purchaseInvoices: PurchaseInvoice[]
   payments: Payment[]
   suppliers: Supplier[]
   currentFY: string
+  businessName?: string
 }
 
 export default function CDAtRiskReportPage({
   purchaseInvoices,
   payments,
   suppliers,
-  currentFY
+  currentFY,
+  businessName = 'Steel Trading ERP'
 }: CDAtRiskReportPageProps) {
   const [ineligibleOpen, setIneligibleOpen] = useState(false)
 
@@ -57,6 +64,152 @@ export default function CDAtRiskReportPage({
     }
   }, [cdAtRiskData, eligibleInvoices, ineligibleInvoices])
 
+  const handleExportPDF = () => {
+    const doc = new jsPDF('landscape')
+    
+    doc.setFontSize(18)
+    doc.setFont('helvetica', 'bold')
+    doc.text(businessName, 14, 15)
+    
+    doc.setFontSize(14)
+    doc.text('CD at Risk Report', 14, 23)
+    
+    doc.setFontSize(9)
+    doc.setFont('helvetica', 'normal')
+    doc.text(`Financial Year: ${currentFY}`, 14, 30)
+    doc.text(`Generated: ${new Date().toLocaleString('en-IN')}`, 14, 35)
+    
+    const yPos = 42
+    doc.setFillColor(245, 245, 250)
+    doc.rect(14, yPos, 268, 20, 'F')
+    
+    doc.setFontSize(8)
+    doc.setFont('helvetica', 'bold')
+    doc.text('SUMMARY', 16, yPos + 5)
+    
+    doc.setFontSize(10)
+    doc.text('Total CD at Risk:', 16, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatCurrency(summary.totalAtRisk), 16, yPos + 15)
+    
+    doc.setFont('helvetica', 'bold')
+    doc.text('Pending Amount:', 70, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatCurrency(summary.totalPending), 70, yPos + 15)
+    
+    doc.setFont('helvetica', 'bold')
+    doc.text('Eligible Invoices:', 135, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(summary.totalEligible.toString(), 135, yPos + 15)
+
+    doc.setFontSize(11)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Eligible Invoices - CD Available', 14, yPos + 26)
+
+    const eligibleTableData = eligibleInvoices.map(data => [
+      data.invoiceNo,
+      data.supplierName,
+      format(new Date(data.invoiceDate), 'dd MMM yyyy'),
+      `${data.daysSinceInvoice}d`,
+      formatCurrency(data.pendingAmount),
+      `${formatCurrency(data.potentialPaymentCD)} (${data.expectedPaymentCDRate}%)`,
+      `${formatCurrency(data.potentialInvoiceCloseCD)} (₹${data.expectedInvoiceCloseCDRate}/MT)`,
+      formatCurrency(data.totalCDAtRisk),
+      data.nextSlabDays > 0 ? `${data.nextSlabDays}d` : 'Max'
+    ])
+
+    autoTable(doc, {
+      startY: yPos + 28,
+      head: [['Invoice No', 'Supplier', 'Date', 'Days', 'Pending', 'Payment CD', 'Invoice CD', 'Total at Risk', 'Next Slab']],
+      body: eligibleTableData.length > 0 ? eligibleTableData : [['No eligible invoices', '', '', '', '', '', '', '', '']],
+      theme: 'grid',
+      headStyles: { fillColor: [64, 44, 120], fontSize: 8, fontStyle: 'bold' },
+      bodyStyles: { fontSize: 7 },
+      columnStyles: {
+        3: { halign: 'right' },
+        4: { halign: 'right' },
+        5: { halign: 'right' },
+        6: { halign: 'right' },
+        7: { halign: 'right', fontStyle: 'bold' },
+        8: { halign: 'right' },
+      },
+      margin: { left: 14, right: 14 },
+    })
+
+    const finalY = (doc as any).lastAutoTable.finalY + 10
+
+    doc.setFontSize(11)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Ineligible Invoices - CD Expired', 14, finalY)
+
+    const ineligibleTableData = ineligibleInvoices.map(data => [
+      data.invoiceNo,
+      data.supplierName,
+      format(new Date(data.invoiceDate), 'dd MMM yyyy'),
+      `${data.daysSinceInvoice}d`,
+      formatCurrency(data.pendingAmount),
+      'CD Expired'
+    ])
+
+    autoTable(doc, {
+      startY: finalY + 2,
+      head: [['Invoice No', 'Supplier', 'Date', 'Days', 'Pending', 'Status']],
+      body: ineligibleTableData.length > 0 ? ineligibleTableData : [['No ineligible invoices', '', '', '', '', '']],
+      theme: 'grid',
+      headStyles: { fillColor: [64, 44, 120], fontSize: 8, fontStyle: 'bold' },
+      bodyStyles: { fontSize: 7 },
+      columnStyles: {
+        3: { halign: 'right' },
+        4: { halign: 'right' },
+      },
+      margin: { left: 14, right: 14 },
+    })
+
+    const fileName = `CD_at_Risk_${currentFY}_${new Date().toISOString().split('T')[0]}.pdf`
+    doc.save(fileName)
+    toast.success('PDF exported successfully')
+  }
+
+  const handleExportExcel = () => {
+    const eligibleData = eligibleInvoices.map(data => ({
+      invoiceId: data.invoiceId,
+      invoiceNo: data.invoiceNo,
+      invoiceDate: data.invoiceDate,
+      supplierName: data.supplierName,
+      invoiceAmount: data.invoiceAmount,
+      paidAmount: data.paidAmount,
+      pendingAmount: data.pendingAmount,
+      lastPaymentDate: null,
+      daysElapsed: data.daysSinceInvoice,
+      currentSlabDays: data.daysSinceInvoice,
+      currentCDRate: data.expectedPaymentCDRate,
+      nextSlabDays: data.nextSlabDays || null,
+      nextCDRate: data.nextSlabPaymentCD || null,
+      daysToNextSlab: data.nextSlabDays || null,
+      currentCDEarned: data.potentialPaymentCD + data.potentialInvoiceCloseCD,
+      potentialCDLoss: data.totalCDAtRisk,
+      status: data.totalCDAtRisk > 10000 ? 'Critical' : 'At Risk'
+    }))
+
+    const ineligibleData = ineligibleInvoices.map(data => ({
+      invoiceId: data.invoiceId,
+      invoiceNo: data.invoiceNo,
+      invoiceDate: data.invoiceDate,
+      supplierName: data.supplierName,
+      invoiceAmount: data.invoiceAmount,
+      paidAmount: data.paidAmount,
+      pendingAmount: data.pendingAmount,
+      lastPaymentDate: null,
+      daysElapsed: data.daysSinceInvoice,
+      currentSlabDays: 0,
+      currentCDRate: 0,
+      status: 'CD Expired'
+    }))
+
+    exportCDAtRiskToExcel(eligibleData, ineligibleData, currentFY, businessName)
+    toast.success('Excel exported successfully')
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -66,9 +219,31 @@ export default function CDAtRiskReportPage({
             Potential discount loss on pending payments
           </p>
         </div>
-        <Badge variant="outline" className="text-sm px-3 py-1.5 font-mono">
-          {currentFY}
-        </Badge>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportPDF}
+            className="gap-2"
+            disabled={cdAtRiskData.length === 0}
+          >
+            <FilePdf className="h-4 w-4" />
+            Export PDF
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportExcel}
+            className="gap-2"
+            disabled={cdAtRiskData.length === 0}
+          >
+            <FileXls className="h-4 w-4" />
+            Export Excel
+          </Button>
+          <Badge variant="outline" className="text-sm px-3 py-1.5 font-mono">
+            {currentFY}
+          </Badge>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-4">

@@ -2,23 +2,30 @@ import { useMemo } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Item, PurchaseInvoice, SalesInvoice } from '@/lib/types'
 import { calculateInventoryReport, InventoryData } from '@/lib/report-calculations'
 import { formatCurrency, formatMT } from '@/lib/calculations'
-import { Package, TrendUp, TrendDown } from '@phosphor-icons/react'
+import { exportInventoryToExcel } from '@/lib/excel-export'
+import { Package, TrendUp, TrendDown, FilePdf, FileXls } from '@phosphor-icons/react'
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
+import { toast } from 'sonner'
 
 interface InventoryReportPageProps {
   items: Item[]
   purchaseInvoices: PurchaseInvoice[]
   salesInvoices: SalesInvoice[]
   currentFY: string
+  businessName?: string
 }
 
 export default function InventoryReportPage({
   items,
   purchaseInvoices,
   salesInvoices,
-  currentFY
+  currentFY,
+  businessName = 'Steel Trading ERP'
 }: InventoryReportPageProps) {
   const inventoryData = useMemo(() => {
     return calculateInventoryReport(items, purchaseInvoices, salesInvoices)
@@ -36,6 +43,90 @@ export default function InventoryReportPage({
     )
   }, [inventoryData])
 
+  const handleExportPDF = () => {
+    const doc = new jsPDF('landscape')
+    
+    doc.setFontSize(18)
+    doc.setFont('helvetica', 'bold')
+    doc.text(businessName, 14, 15)
+    
+    doc.setFontSize(14)
+    doc.text('Inventory Report', 14, 23)
+    
+    doc.setFontSize(9)
+    doc.setFont('helvetica', 'normal')
+    doc.text(`Financial Year: ${currentFY}`, 14, 30)
+    doc.text(`Generated: ${new Date().toLocaleString('en-IN')}`, 14, 35)
+    
+    const yPos = 42
+    doc.setFillColor(245, 245, 250)
+    doc.rect(14, yPos, 268, 20, 'F')
+    
+    doc.setFontSize(8)
+    doc.setFont('helvetica', 'bold')
+    doc.text('SUMMARY', 16, yPos + 5)
+    
+    doc.setFontSize(10)
+    doc.text('Total Purchase:', 16, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatMT(totals.totalPurchaseMT), 16, yPos + 15)
+    
+    doc.setFont('helvetica', 'bold')
+    doc.text('Total Sales:', 70, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatMT(totals.totalSalesMT), 70, yPos + 15)
+    
+    doc.setFont('helvetica', 'bold')
+    doc.text('Closing Stock:', 120, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatMT(totals.balanceMT), 120, yPos + 15)
+    
+    doc.setFont('helvetica', 'bold')
+    doc.text('Stock Value:', 180, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatCurrency(totals.totalStockValue), 180, yPos + 15)
+
+    const tableData = inventoryData.map(item => [
+      item.itemName,
+      item.unit,
+      item.openingStockMT > 0 ? formatMT(item.openingStockMT) : '-',
+      formatMT(item.totalPurchaseMT),
+      formatMT(item.totalSalesMT),
+      formatMT(item.balanceMT),
+      formatCurrency(item.avgPurchaseRate),
+      formatCurrency(item.avgSalesRate),
+      formatCurrency(item.currentStockValue)
+    ])
+
+    autoTable(doc, {
+      startY: yPos + 24,
+      head: [['Item Name', 'Unit', 'Opening', 'Purchased', 'Sold', 'Balance', 'Avg Purch Rate', 'Avg Sales Rate', 'Stock Value']],
+      body: tableData.length > 0 ? tableData : [['No inventory data', '', '', '', '', '', '', '', '']],
+      theme: 'grid',
+      headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
+      bodyStyles: { fontSize: 8 },
+      columnStyles: {
+        2: { halign: 'right' },
+        3: { halign: 'right' },
+        4: { halign: 'right' },
+        5: { halign: 'right' },
+        6: { halign: 'right' },
+        7: { halign: 'right' },
+        8: { halign: 'right', fontStyle: 'bold' },
+      },
+      margin: { left: 14, right: 14 },
+    })
+
+    const fileName = `Inventory_Report_${currentFY}_${new Date().toISOString().split('T')[0]}.pdf`
+    doc.save(fileName)
+    toast.success('PDF exported successfully')
+  }
+
+  const handleExportExcel = () => {
+    exportInventoryToExcel(inventoryData, currentFY, businessName)
+    toast.success('Excel exported successfully')
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -45,9 +136,31 @@ export default function InventoryReportPage({
             Current stock position and valuation
           </p>
         </div>
-        <Badge variant="outline" className="text-sm px-3 py-1.5 font-mono">
-          {currentFY}
-        </Badge>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportPDF}
+            className="gap-2"
+            disabled={inventoryData.length === 0}
+          >
+            <FilePdf className="h-4 w-4" />
+            Export PDF
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportExcel}
+            className="gap-2"
+            disabled={inventoryData.length === 0}
+          >
+            <FileXls className="h-4 w-4" />
+            Export Excel
+          </Button>
+          <Badge variant="outline" className="text-sm px-3 py-1.5 font-mono">
+            {currentFY}
+          </Badge>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-4">

@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
-import { Plus, Target, Trash, FilePdf, FileText } from '@phosphor-icons/react'
+import { Plus, Target, Trash, FilePdf, FileText, FileXls } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { 
   formatCurrency,
@@ -22,6 +22,7 @@ import {
   isDateInFY
 } from '@/lib/calculations'
 import { exportAnnualDiscountPDF, exportPendingStatementPDF } from '@/lib/pdf-export'
+import { exportAnnualDiscountToExcel } from '@/lib/excel-export'
 
 interface AnnualDiscountPageProps {
   suppliers: Supplier[]
@@ -218,6 +219,18 @@ export default function AnnualDiscountPage({
     )
   }
 
+  const handleExportExcel = () => {
+    exportAnnualDiscountToExcel(
+      filteredPending,
+      filteredReceived,
+      suppliers,
+      currentFY,
+      businessName || 'Steel Trading ERP',
+      selectedSupplier
+    )
+    toast.success('Excel exported successfully')
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -230,24 +243,35 @@ export default function AnnualDiscountPage({
         <div className="flex gap-2">
           <Button 
             variant="outline" 
+            size="sm"
             onClick={handleExportPendingOnly}
             disabled={filteredPending.length === 0}
           >
-            <FileText className="mr-2" size={18} />
-            Export Pending
+            <FileText className="mr-2" size={16} />
+            Pending PDF
           </Button>
           <Button 
             variant="outline" 
+            size="sm"
             onClick={handleExportFullReport}
             disabled={filteredExpected.length === 0 && filteredReceived.length === 0}
           >
-            <FilePdf className="mr-2" size={18} />
-            Export Full Report
+            <FilePdf className="mr-2" size={16} />
+            Full PDF
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={handleExportExcel}
+            disabled={filteredExpected.length === 0 && filteredReceived.length === 0}
+          >
+            <FileXls className="mr-2" size={16} />
+            Export Excel
           </Button>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-              <Button onClick={handleAdd} disabled={suppliersWithTargets.length === 0}>
-                <Plus className="mr-2" size={18} />
+              <Button size="sm" onClick={handleAdd} disabled={suppliersWithTargets.length === 0}>
+                <Plus className="mr-2" size={16} />
                 Receive Annual Discount
               </Button>
             </DialogTrigger>
