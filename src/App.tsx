@@ -548,14 +548,13 @@ function App() {
       <div className="flex h-screen bg-background overflow-hidden">
         <aside className="w-64 bg-card border-r border-border flex flex-col">
         <div className="p-6 border-b border-border">
-          <div className="flex items-center gap-3 mb-1">
-            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
-              <SquaresFour className="h-6 w-6 text-primary-foreground" weight="duotone" />
+          <div className="flex items-center gap-2 mb-1 group cursor-pointer" onClick={handleBusinessNameEdit}>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-lg font-semibold text-foreground truncate">{businessName || 'Steel Trading ERP'}</h1>
             </div>
-            <div>
-              <h1 className="text-lg font-semibold text-foreground">Steel ERP</h1>
-              <p className="text-xs text-muted-foreground">Financial Suite</p>
-            </div>
+            <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+              <Pencil className="h-3.5 w-3.5" />
+            </Button>
           </div>
         </div>
 
@@ -831,15 +830,6 @@ function App() {
             <p className="text-xs text-muted-foreground">Source-Driven Financial Management</p>
           </div>
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 group cursor-pointer" onClick={handleBusinessNameEdit}>
-              <div className="text-right">
-                <p className="text-sm font-semibold text-foreground">{businessName || 'Steel Trading ERP'}</p>
-                <p className="text-xs text-muted-foreground">Click to edit</p>
-              </div>
-              <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity">
-                <Pencil className="h-4 w-4" />
-              </Button>
-            </div>
             <Badge variant="outline" className="text-xs px-3 py-1.5 font-mono font-normal">
               FY {currentFY}
             </Badge>
