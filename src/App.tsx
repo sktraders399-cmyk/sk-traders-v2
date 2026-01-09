@@ -293,14 +293,20 @@ function App() {
 
   const handleNavigate = (viewId: string, groupTitle: string) => {
     setActiveView(viewId)
-    
-    setOpenGroups(prev => {
-      const newState: Record<string, boolean> = {}
-      Object.keys(prev).forEach(key => {
-        newState[key] = key === groupTitle
+  }
+  
+  const handleGroupToggle = (groupTitle: string, isOpen: boolean) => {
+    if (isOpen) {
+      setOpenGroups(prev => {
+        const newState: Record<string, boolean> = {}
+        Object.keys(prev).forEach(key => {
+          newState[key] = key === groupTitle
+        })
+        return newState
       })
-      return newState
-    })
+    } else {
+      setOpenGroups(prev => ({ ...prev, [groupTitle]: false }))
+    }
   }
 
   const dataCounts = {
@@ -547,7 +553,7 @@ function App() {
               <Collapsible
                 key={group.title}
                 open={openGroups[group.title]}
-                onOpenChange={(open) => setOpenGroups(prev => ({ ...prev, [group.title]: open }))}
+                onOpenChange={(open) => handleGroupToggle(group.title, open)}
               >
                 <CollapsibleTrigger className="w-full group">
                   <div className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-accent/50 transition-colors">
