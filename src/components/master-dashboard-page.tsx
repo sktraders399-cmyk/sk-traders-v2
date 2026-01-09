@@ -1,9 +1,11 @@
-import { useMemo } from 'react'
+import { useMemo, useEffect, useRef } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
+import { AnimatedValue, AnimatedCard } from '@/components/animated-value'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
   PurchaseInvoice,
   SalesInvoice,
@@ -309,7 +311,7 @@ export default function MasterDashboardPage({
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-l-4 border-l-[oklch(0.65_0.20_160)] bg-gradient-to-br from-[oklch(0.65_0.20_160)]/5 to-transparent">
+        <AnimatedCard className="border-l-4 border-l-[oklch(0.65_0.20_160)] bg-gradient-to-br from-[oklch(0.65_0.20_160)]/5 to-transparent rounded-lg border border-border bg-card text-card-foreground shadow-sm">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium text-muted-foreground">Total Payables</CardTitle>
@@ -317,14 +319,24 @@ export default function MasterDashboardPage({
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">{formatCurrency(totalPayables)}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <AnimatedValue 
+              value={totalPayables} 
+              formatFn={formatCurrency}
+              className="text-2xl font-bold text-foreground"
+            />
+            <motion.p 
+              className="text-xs text-muted-foreground mt-1"
+              key={`${purchaseInvoices.length}-${payments.length}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.3 }}
+            >
               {purchaseInvoices.length} invoices • {payments.length} payments
-            </p>
+            </motion.p>
           </CardContent>
-        </Card>
+        </AnimatedCard>
 
-        <Card className="border-l-4 border-l-[oklch(0.58_0.16_145)] bg-gradient-to-br from-[oklch(0.58_0.16_145)]/5 to-transparent">
+        <AnimatedCard className="border-l-4 border-l-[oklch(0.58_0.16_145)] bg-gradient-to-br from-[oklch(0.58_0.16_145)]/5 to-transparent rounded-lg border border-border bg-card text-card-foreground shadow-sm">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium text-muted-foreground">Total Receivables</CardTitle>
@@ -332,14 +344,24 @@ export default function MasterDashboardPage({
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">{formatCurrency(totalReceivables)}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <AnimatedValue 
+              value={totalReceivables} 
+              formatFn={formatCurrency}
+              className="text-2xl font-bold text-foreground"
+            />
+            <motion.p 
+              className="text-xs text-muted-foreground mt-1"
+              key={`${salesInvoices.length}-${customerPayments.length}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.3 }}
+            >
               {salesInvoices.length} invoices • {customerPayments.length} payments
-            </p>
+            </motion.p>
           </CardContent>
-        </Card>
+        </AnimatedCard>
 
-        <Card className="border-l-4 border-l-[oklch(0.75_0.15_280)] bg-gradient-to-br from-[oklch(0.75_0.15_280)]/5 to-transparent">
+        <AnimatedCard className="border-l-4 border-l-[oklch(0.75_0.15_280)] bg-gradient-to-br from-[oklch(0.75_0.15_280)]/5 to-transparent rounded-lg border border-border bg-card text-card-foreground shadow-sm">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium text-muted-foreground">Stock on Hand</CardTitle>
@@ -347,15 +369,25 @@ export default function MasterDashboardPage({
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">{formatMT(totalStockMT)}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <AnimatedValue 
+              value={totalStockMT} 
+              formatFn={formatMT}
+              className="text-2xl font-bold text-foreground"
+            />
+            <motion.p 
+              className="text-xs text-muted-foreground mt-1"
+              key={totalStockValue}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.3 }}
+            >
               Value: {formatCurrency(totalStockValue)}
-            </p>
+            </motion.p>
           </CardContent>
-        </Card>
+        </AnimatedCard>
 
-        <Card className={cn(
-          "border-l-4",
+        <AnimatedCard className={cn(
+          "border-l-4 rounded-lg border border-border bg-card text-card-foreground shadow-sm",
           netProfit >= 0 ? "border-l-[oklch(0.58_0.16_145)] bg-gradient-to-br from-[oklch(0.58_0.16_145)]/5 to-transparent" : "border-l-destructive bg-gradient-to-br from-destructive/5 to-transparent"
         )}>
           <CardHeader className="pb-3">
@@ -369,21 +401,29 @@ export default function MasterDashboardPage({
             </div>
           </CardHeader>
           <CardContent>
-            <div className={cn(
-              "text-2xl font-bold",
-              netProfit >= 0 ? "text-[oklch(0.58_0.16_145)]" : "text-destructive"
-            )}>
-              {formatCurrency(netProfit)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <AnimatedValue 
+              value={netProfit} 
+              formatFn={formatCurrency}
+              className={cn(
+                "text-2xl font-bold",
+                netProfit >= 0 ? "text-[oklch(0.58_0.16_145)]" : "text-destructive"
+              )}
+            />
+            <motion.p 
+              className="text-xs text-muted-foreground mt-1"
+              key={profitMargin}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.3 }}
+            >
               Margin: {profitMargin.toFixed(2)}%
-            </p>
+            </motion.p>
           </CardContent>
-        </Card>
+        </AnimatedCard>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-l-4 border-l-[oklch(0.70_0.12_320)] bg-gradient-to-br from-[oklch(0.70_0.12_320)]/5 to-transparent">
+        <AnimatedCard className="border-l-4 border-l-[oklch(0.70_0.12_320)] bg-gradient-to-br from-[oklch(0.70_0.12_320)]/5 to-transparent rounded-lg border border-border bg-card text-card-foreground shadow-sm">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium text-muted-foreground">Discounts Pending</CardTitle>
@@ -391,14 +431,24 @@ export default function MasterDashboardPage({
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">{formatCurrency(totalDiscountsPending)}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <AnimatedValue 
+              value={totalDiscountsPending} 
+              formatFn={formatCurrency}
+              className="text-2xl font-bold text-foreground"
+            />
+            <motion.p 
+              className="text-xs text-muted-foreground mt-1"
+              key={totalDiscountsReceived}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.3 }}
+            >
               Received: {formatCurrency(totalDiscountsReceived)}
-            </p>
+            </motion.p>
           </CardContent>
-        </Card>
+        </AnimatedCard>
 
-        <Card className="border-l-4 border-l-[oklch(0.60_0.15_40)] bg-gradient-to-br from-[oklch(0.60_0.15_40)]/5 to-transparent">
+        <AnimatedCard className="border-l-4 border-l-[oklch(0.60_0.15_40)] bg-gradient-to-br from-[oklch(0.60_0.15_40)]/5 to-transparent rounded-lg border border-border bg-card text-card-foreground shadow-sm">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium text-muted-foreground">Annual Discount</CardTitle>
@@ -406,101 +456,160 @@ export default function MasterDashboardPage({
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">{formatCurrency(totalAnnualDiscountPending)}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <AnimatedValue 
+              value={totalAnnualDiscountPending} 
+              formatFn={formatCurrency}
+              className="text-2xl font-bold text-foreground"
+            />
+            <motion.p 
+              className="text-xs text-muted-foreground mt-1"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.3 }}
+            >
               Pending from target achievement
-            </p>
+            </motion.p>
           </CardContent>
-        </Card>
+        </AnimatedCard>
 
-        <Card className="bg-gradient-to-br from-primary/5 to-transparent">
+        <AnimatedCard className="bg-gradient-to-br from-primary/5 to-transparent rounded-lg border border-border bg-card text-card-foreground shadow-sm">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">Purchase Volume</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">{formatMT(totalPurchaseVolume)}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <AnimatedValue 
+              value={totalPurchaseVolume} 
+              formatFn={formatMT}
+              className="text-2xl font-bold text-foreground"
+            />
+            <motion.p 
+              className="text-xs text-muted-foreground mt-1"
+              key={avgPurchaseRate}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.3 }}
+            >
               Avg Rate: {formatCurrency(avgPurchaseRate)}/MT
-            </p>
+            </motion.p>
           </CardContent>
-        </Card>
+        </AnimatedCard>
 
-        <Card className="bg-gradient-to-br from-accent/5 to-transparent">
+        <AnimatedCard className="bg-gradient-to-br from-accent/5 to-transparent rounded-lg border border-border bg-card text-card-foreground shadow-sm">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">Sales Volume</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">{formatMT(totalSalesVolume)}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <AnimatedValue 
+              value={totalSalesVolume} 
+              formatFn={formatMT}
+              className="text-2xl font-bold text-foreground"
+            />
+            <motion.p 
+              className="text-xs text-muted-foreground mt-1"
+              key={avgSalesRate}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.3 }}
+            >
               Avg Rate: {formatCurrency(avgSalesRate)}/MT
-            </p>
+            </motion.p>
           </CardContent>
-        </Card>
+        </AnimatedCard>
       </div>
 
-      {cdAtRisk48Hours.length > 0 && (
-        <Card className="border-warning bg-warning/5">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Warning className="h-5 w-5 text-warning" weight="duotone" />
-                <CardTitle className="text-base">CD at Risk - Action Required</CardTitle>
-              </div>
-              <Badge variant="outline" className="bg-warning/10 text-warning border-warning">
-                {cdAtRisk48Hours.length} Invoice{cdAtRisk48Hours.length > 1 ? 's' : ''}
-              </Badge>
-            </div>
-            <CardDescription>
-              Pay within 48 hours to save cash discounts
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {cdAtRisk48Hours.slice(0, 5).map((item) => {
-                const invoice = purchaseInvoices.find(inv => inv.id === item.invoiceId)
-                const supplier = suppliers.find(s => s.id === invoice?.supplierId)
-                const invoiceDate = new Date(item.invoiceDate)
-                const maxDays = Math.max(
-                  ...(supplier?.paymentCDRules || []).map(rule => rule.maxDays),
-                  ...(supplier?.invoiceCloseCDRules || []).map(rule => rule.maxDays)
-                )
-                const lastDateForCD = new Date(invoiceDate.getTime() + maxDays * 24 * 60 * 60 * 1000)
-                const daysRemaining = Math.ceil((lastDateForCD.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
-                
-                return (
-                  <div key={item.invoiceId} className="flex items-center justify-between p-3 bg-card rounded-lg border border-border">
-                    <div className="flex-1">
-                      <div className="font-medium text-sm">{item.supplierName}</div>
-                      <div className="text-xs text-muted-foreground">Invoice: {item.invoiceNo} • {item.invoiceDate}</div>
-                    </div>
-                    <div className="text-right mr-4">
-                      <div className="font-semibold text-sm">{formatCurrency(item.pendingAmount)}</div>
-                      <div className="text-xs text-muted-foreground">Pending</div>
-                    </div>
-                    <div className="text-right">
-                      <Badge variant={daysRemaining <= 1 ? "destructive" : "secondary"}>
-                        {daysRemaining}d left
-                      </Badge>
-                      <div className="text-xs text-muted-foreground mt-1">{formatCurrency(item.totalCDAtRisk)} at risk</div>
-                    </div>
+      <AnimatePresence mode="wait">
+        {cdAtRisk48Hours.length > 0 && (
+          <motion.div
+            key="cd-risk-card"
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
+          >
+            <Card className="border-warning bg-warning/5">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Warning className="h-5 w-5 text-warning" weight="duotone" />
+                    <CardTitle className="text-base">CD at Risk - Action Required</CardTitle>
                   </div>
-                )
-              })}
-              {cdAtRisk48Hours.length > 5 && (
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="w-full mt-2"
-                  onClick={() => onNavigateToReport('cd-risk')}
-                >
-                  View All {cdAtRisk48Hours.length} Items
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
+                  >
+                    <Badge variant="outline" className="bg-warning/10 text-warning border-warning">
+                      {cdAtRisk48Hours.length} Invoice{cdAtRisk48Hours.length > 1 ? 's' : ''}
+                    </Badge>
+                  </motion.div>
+                </div>
+                <CardDescription>
+                  Pay within 48 hours to save cash discounts
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <AnimatePresence mode="popLayout">
+                    {cdAtRisk48Hours.slice(0, 5).map((item, index) => {
+                      const invoice = purchaseInvoices.find(inv => inv.id === item.invoiceId)
+                      const supplier = suppliers.find(s => s.id === invoice?.supplierId)
+                      const invoiceDate = new Date(item.invoiceDate)
+                      const maxDays = Math.max(
+                        ...(supplier?.paymentCDRules || []).map(rule => rule.maxDays),
+                        ...(supplier?.invoiceCloseCDRules || []).map(rule => rule.maxDays)
+                      )
+                      const lastDateForCD = new Date(invoiceDate.getTime() + maxDays * 24 * 60 * 60 * 1000)
+                      const daysRemaining = Math.ceil((lastDateForCD.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
+                      
+                      return (
+                        <motion.div 
+                          key={item.invoiceId} 
+                          className="flex items-center justify-between p-3 bg-card rounded-lg border border-border"
+                          initial={{ opacity: 0, x: -20 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={{ opacity: 0, x: 20 }}
+                          transition={{ 
+                            delay: index * 0.05,
+                            duration: 0.3,
+                            ease: "easeOut"
+                          }}
+                          layout
+                        >
+                          <div className="flex-1">
+                            <div className="font-medium text-sm">{item.supplierName}</div>
+                            <div className="text-xs text-muted-foreground">Invoice: {item.invoiceNo} • {item.invoiceDate}</div>
+                          </div>
+                          <div className="text-right mr-4">
+                            <div className="font-semibold text-sm">{formatCurrency(item.pendingAmount)}</div>
+                            <div className="text-xs text-muted-foreground">Pending</div>
+                          </div>
+                          <div className="text-right">
+                            <Badge variant={daysRemaining <= 1 ? "destructive" : "secondary"}>
+                              {daysRemaining}d left
+                            </Badge>
+                            <div className="text-xs text-muted-foreground mt-1">{formatCurrency(item.totalCDAtRisk)} at risk</div>
+                          </div>
+                        </motion.div>
+                      )
+                    })}
+                  </AnimatePresence>
+                  {cdAtRisk48Hours.length > 5 && (
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="w-full mt-2"
+                      onClick={() => onNavigateToReport('cd-risk')}
+                    >
+                      View All {cdAtRisk48Hours.length} Items
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
@@ -596,41 +705,55 @@ export default function MasterDashboardPage({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {recentTransactions.length > 0 ? (
-                  recentTransactions.map((txn, idx) => (
-                    <TableRow key={idx}>
-                      <TableCell className="font-mono text-xs">
-                        {new Date(txn.date).toLocaleDateString('en-GB')}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="text-xs">
-                          {txn.type}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="max-w-xs truncate">{txn.description}</TableCell>
-                      <TableCell className="text-right font-mono text-sm font-medium">
-                        {formatCurrency(txn.amount)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Badge 
-                          variant={txn.status === 'Credit' ? 'default' : 'secondary'}
-                          className={cn(
-                            txn.status === 'Credit' && 'bg-success/10 text-success border-success',
-                            txn.status === 'Debit' && 'bg-destructive/10 text-destructive border-destructive'
-                          )}
-                        >
-                          {txn.status}
-                        </Badge>
+                <AnimatePresence mode="popLayout">
+                  {recentTransactions.length > 0 ? (
+                    recentTransactions.map((txn, idx) => (
+                      <motion.tr 
+                        key={`${txn.date}-${txn.type}-${idx}`}
+                        className="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted"
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: 20 }}
+                        transition={{ 
+                          delay: idx * 0.03,
+                          duration: 0.2,
+                          ease: "easeOut"
+                        }}
+                        layout
+                      >
+                        <TableCell className="font-mono text-xs">
+                          {new Date(txn.date).toLocaleDateString('en-GB')}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="text-xs">
+                            {txn.type}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="max-w-xs truncate">{txn.description}</TableCell>
+                        <TableCell className="text-right font-mono text-sm font-medium">
+                          {formatCurrency(txn.amount)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Badge 
+                            variant={txn.status === 'Credit' ? 'default' : 'secondary'}
+                            className={cn(
+                              txn.status === 'Credit' && 'bg-success/10 text-success border-success',
+                              txn.status === 'Debit' && 'bg-destructive/10 text-destructive border-destructive'
+                            )}
+                          >
+                            {txn.status}
+                          </Badge>
+                        </TableCell>
+                      </motion.tr>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                        No transactions available
                       </TableCell>
                     </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                      No transactions available
-                    </TableCell>
-                  </TableRow>
-                )}
+                  )}
+                </AnimatePresence>
               </TableBody>
             </Table>
           </div>
