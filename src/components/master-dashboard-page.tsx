@@ -42,6 +42,7 @@ import {
   Percent
 } from '@phosphor-icons/react'
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
+import CDExpiryAlert from '@/components/cd-expiry-alert'
 
 interface MasterDashboardPageProps {
   suppliers: Supplier[]
@@ -517,99 +518,12 @@ export default function MasterDashboardPage({
         </AnimatedCard>
       </div>
 
-      <AnimatePresence mode="wait">
-        {cdAtRisk48Hours.length > 0 && (
-          <motion.div
-            key="cd-risk-card"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
-          >
-            <Card className="border-warning bg-warning/5">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Warning className="h-5 w-5 text-warning" weight="duotone" />
-                    <CardTitle className="text-base">CD at Risk - Action Required</CardTitle>
-                  </div>
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-                  >
-                    <Badge variant="outline" className="bg-warning/10 text-warning border-warning">
-                      {cdAtRisk48Hours.length} Invoice{cdAtRisk48Hours.length > 1 ? 's' : ''}
-                    </Badge>
-                  </motion.div>
-                </div>
-                <CardDescription>
-                  Pay within 48 hours to save cash discounts
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <AnimatePresence mode="popLayout">
-                    {cdAtRisk48Hours.slice(0, 5).map((item, index) => {
-                      const invoice = purchaseInvoices.find(inv => inv.id === item.invoiceId)
-                      const supplier = suppliers.find(s => s.id === invoice?.supplierId)
-                      const invoiceDate = new Date(item.invoiceDate)
-                      const maxDays = Math.max(
-                        ...(supplier?.paymentCDRules || []).map(rule => rule.maxDays),
-                        ...(supplier?.invoiceCloseCDRules || []).map(rule => rule.maxDays)
-                      )
-                      const lastDateForCD = new Date(invoiceDate.getTime() + maxDays * 24 * 60 * 60 * 1000)
-                      const daysRemaining = Math.ceil((lastDateForCD.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
-                      
-                      return (
-                        <motion.div 
-                          key={item.invoiceId} 
-                          className="flex items-center justify-between p-3 bg-card rounded-lg border border-border"
-                          initial={{ opacity: 0, x: -20 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          exit={{ opacity: 0, x: 20 }}
-                          transition={{ 
-                            delay: index * 0.05,
-                            duration: 0.3,
-                            ease: "easeOut"
-                          }}
-                          layout
-                        >
-                          <div className="flex-1">
-                            <div className="font-medium text-sm">{item.supplierName}</div>
-                            <div className="text-xs text-muted-foreground">Invoice: {item.invoiceNo} • {item.invoiceDate}</div>
-                          </div>
-                          <div className="text-right mr-4">
-                            <div className="font-semibold text-sm">{formatCurrency(item.pendingAmount)}</div>
-                            <div className="text-xs text-muted-foreground">Pending</div>
-                          </div>
-                          <div className="text-right">
-                            <Badge variant={daysRemaining <= 1 ? "destructive" : "secondary"}>
-                              {daysRemaining}d left
-                            </Badge>
-                            <div className="text-xs text-muted-foreground mt-1">{formatCurrency(item.totalCDAtRisk)} at risk</div>
-                          </div>
-                        </motion.div>
-                      )
-                    })}
-                  </AnimatePresence>
-                  {cdAtRisk48Hours.length > 5 && (
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      className="w-full mt-2"
-                      onClick={() => onNavigateToReport('cd-risk')}
-                    >
-                      View All {cdAtRisk48Hours.length} Items
-                      <ArrowRight className="ml-2 h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <CDExpiryAlert
+        purchaseInvoices={purchaseInvoices}
+        payments={payments}
+        suppliers={suppliers}
+        onNavigateToReport={() => onNavigateToReport('cd-risk')}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
