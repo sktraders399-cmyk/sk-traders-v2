@@ -198,7 +198,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
             </DialogHeader>
             
             <form onSubmit={handleSubmit} className="flex flex-col h-[calc(92vh-140px)]">
-              <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+              <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5 font-thin text-4xl">
                 <div className="bg-muted/20 p-4 rounded-lg space-y-4">
                   <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide">Invoice Header</h3>
                   <div className="grid grid-cols-3 gap-4">
@@ -387,7 +387,6 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
           </DialogContent>
         </Dialog>
       </div>
-
       {suppliers.length === 0 || items.length === 0 ? (
         <Card className="border-border">
           <CardContent className="flex flex-col items-center justify-center py-16">
@@ -555,5 +554,5 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         </>
       )}
     </div>
-  )
+  );
 }
