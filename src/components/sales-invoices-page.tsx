@@ -7,9 +7,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Plus, Receipt, Trash, X, Info, PencilSimple } from '@phosphor-icons/react'
-import { formatCurrency, formatMT } from '@/lib/calculations'
+import { Plus, Receipt, Trash, X, Info, PencilSimple, FunnelSimple } from '@phosphor-icons/react'
+import { formatCurrency, formatMT, getFYMonths } from '@/lib/calculations'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Badge } from '@/components/ui/badge'
 import { startOfMonth, endOfMonth, isWithinInterval, parseISO, format } from 'date-fns'
 
 interface SalesInvoicesPageProps {
@@ -25,20 +26,30 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
   const [invoiceItems, setInvoiceItems] = useState<InvoiceItem[]>([])
   const [editingInvoice, setEditingInvoice] = useState<SalesInvoice | null>(null)
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'))
+  const [selectedCustomer, setSelectedCustomer] = useState<string>('all')
   
   const fyInvoices = salesInvoices.filter(inv => inv.fy === currentFY)
+  const fyMonths = getFYMonths(currentFY)
   
   const filteredInvoices = useMemo(() => {
-    if (!selectedMonth) return fyInvoices
+    let result = fyInvoices
     
-    const monthStart = startOfMonth(parseISO(selectedMonth + '-01'))
-    const monthEnd = endOfMonth(parseISO(selectedMonth + '-01'))
+    if (selectedMonth !== 'all') {
+      const monthStart = startOfMonth(parseISO(selectedMonth + '-01'))
+      const monthEnd = endOfMonth(parseISO(selectedMonth + '-01'))
+      
+      result = result.filter(inv => {
+        const invDate = parseISO(inv.invoiceDate)
+        return isWithinInterval(invDate, { start: monthStart, end: monthEnd })
+      })
+    }
     
-    return fyInvoices.filter(inv => {
-      const invDate = parseISO(inv.invoiceDate)
-      return isWithinInterval(invDate, { start: monthStart, end: monthEnd })
-    })
-  }, [fyInvoices, selectedMonth])
+    if (selectedCustomer !== 'all') {
+      result = result.filter(inv => inv.customerId === selectedCustomer)
+    }
+    
+    return result
+  }, [fyInvoices, selectedMonth, selectedCustomer])
   
   const totalMT = filteredInvoices.reduce((sum, inv) => sum + inv.quantityMT, 0)
   const totalAmount = filteredInvoices.reduce((sum, inv) => sum + inv.invoiceAmount, 0)
@@ -200,26 +211,13 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
               <Receipt size={22} weight="duotone" className="text-primary" />
               Sales Invoice List
             </h3>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <Label htmlFor="month-filter" className="text-sm text-muted-foreground whitespace-nowrap">
-                  Filter by Month:
-                </Label>
-                <Input
-                  id="month-filter"
-                  type="month"
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(e.target.value)}
-                  className="w-[180px]"
-                />
-              </div>
-              <Dialog open={open} onOpenChange={handleOpenChange}>
-                <DialogTrigger asChild>
-                  <Button disabled={customers.length === 0 || items.length === 0}>
-                    <Plus size={18} weight="bold" />
-                    Add Sales Invoice
-                  </Button>
-                </DialogTrigger>
+            <Dialog open={open} onOpenChange={handleOpenChange}>
+              <DialogTrigger asChild>
+                <Button disabled={customers.length === 0 || items.length === 0}>
+                  <Plus size={18} weight="bold" />
+                  Add Sales Invoice
+                </Button>
+              </DialogTrigger>
                 <DialogContent className="max-w-5xl max-h-[95vh]">
                   <DialogHeader>
                     <DialogTitle className="text-xl font-semibold">
@@ -407,6 +405,46 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
               </DialogContent>
             </Dialog>
           </div>
+          
+          <div className="flex items-center gap-4 flex-wrap mb-4">
+            <div className="flex items-center gap-2">
+              <FunnelSimple size={18} className="text-muted-foreground" />
+              <Label htmlFor="customer-filter" className="text-sm font-medium">Customer:</Label>
+              <Select value={selectedCustomer} onValueChange={setSelectedCustomer}>
+                <SelectTrigger id="customer-filter" className="w-48 h-9">
+                  <SelectValue placeholder="All Customers" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Customers</SelectItem>
+                  {customers.map(customer => (
+                    <SelectItem key={customer.id} value={customer.id}>
+                      {customer.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <Label htmlFor="month-filter" className="text-sm font-medium">Month:</Label>
+              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                <SelectTrigger id="month-filter" className="w-48 h-9">
+                  <SelectValue placeholder="Select Month" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Months</SelectItem>
+                  {fyMonths.map((month) => (
+                    <SelectItem key={month.value} value={month.value}>
+                      {month.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <Badge variant="secondary" className="gap-1.5 ml-auto">
+              {filteredInvoices.length} invoice{filteredInvoices.length !== 1 ? 's' : ''}
+            </Badge>
           </div>
 
           {customers.length === 0 || items.length === 0 ? (

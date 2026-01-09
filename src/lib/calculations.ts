@@ -487,3 +487,24 @@ export function getCurrentFY(): string {
     return `FY${year - 1}-${year.toString().slice(2)}`
   }
 }
+
+export function getFYMonths(fy: string): { value: string; label: string }[] {
+  const yearMatch = fy.match(/FY(\d{4})-(\d{2})/)
+  if (!yearMatch) return []
+  
+  const startYear = parseInt(yearMatch[1])
+  const endYear = parseInt('20' + yearMatch[2])
+  
+  const months: { value: string; label: string }[] = []
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  
+  for (let m = 3; m < 15; m++) {
+    const monthIndex = m % 12
+    const year = m < 12 ? startYear : endYear
+    const monthValue = `${year}-${String(monthIndex + 1).padStart(2, '0')}`
+    const monthLabel = `${monthNames[monthIndex]} ${year}`
+    months.push({ value: monthValue, label: monthLabel })
+  }
+  
+  return months
+}

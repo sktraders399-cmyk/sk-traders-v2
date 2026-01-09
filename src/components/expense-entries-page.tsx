@@ -10,8 +10,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ExpenseEntry, ExpenseType, Supplier, PurchaseInvoice } from '@/lib/types'
-import { Plus, Trash, CurrencyInr, LinkSimple, TrendDown, PencilSimple } from '@phosphor-icons/react'
+import { Plus, Trash, CurrencyInr, LinkSimple, TrendDown, PencilSimple, FunnelSimple } from '@phosphor-icons/react'
 import { toast } from 'sonner'
+import { getFYMonths } from '@/lib/calculations'
 import { startOfMonth, endOfMonth, isWithinInterval, parseISO, format } from 'date-fns'
 
 interface ExpenseEntriesPageProps {
@@ -40,7 +41,10 @@ export default function ExpenseEntriesPage({
   const [linkedInvoiceId, setLinkedInvoiceId] = useState<string>('')
   const [notes, setNotes] = useState('')
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'))
+  const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
 
+  const fyExpenses = expenseEntries.filter(e => e.fy === currentFY)
+  const fyMonths = getFYMonths(currentFY)
   const selectedExpenseType = expenseTypes.find(et => et.id === expenseTypeId)
   const linkType = selectedExpenseType?.linkType || 'netprofit'
 
@@ -126,20 +130,26 @@ export default function ExpenseEntriesPage({
   const supplierInvoices = supplierId 
     ? invoices.filter(inv => inv.supplierId === supplierId && inv.fy === currentFY)
     : []
-
-  const fyExpenses = expenseEntries.filter(e => e.fy === currentFY)
   
   const filteredExpenses = useMemo(() => {
-    if (!selectedMonth) return fyExpenses
+    let result = fyExpenses
     
-    const monthStart = startOfMonth(parseISO(selectedMonth + '-01'))
-    const monthEnd = endOfMonth(parseISO(selectedMonth + '-01'))
+    if (selectedMonth !== 'all') {
+      const monthStart = startOfMonth(parseISO(selectedMonth + '-01'))
+      const monthEnd = endOfMonth(parseISO(selectedMonth + '-01'))
+      
+      result = result.filter(e => {
+        const eDate = parseISO(e.expenseDate)
+        return isWithinInterval(eDate, { start: monthStart, end: monthEnd })
+      })
+    }
     
-    return fyExpenses.filter(e => {
-      const eDate = parseISO(e.expenseDate)
-      return isWithinInterval(eDate, { start: monthStart, end: monthEnd })
-    })
-  }, [fyExpenses, selectedMonth])
+    if (selectedSupplier !== 'all') {
+      result = result.filter(e => e.supplierId === selectedSupplier)
+    }
+    
+    return result
+  }, [fyExpenses, selectedMonth, selectedSupplier])
 
   const invoiceLinkedExpenses = filteredExpenses.filter(e => e.linkedInvoiceId)
   const netProfitExpenses = filteredExpenses.filter(e => !e.linkedInvoiceId)
@@ -262,34 +272,21 @@ export default function ExpenseEntriesPage({
             <p className="text-sm text-muted-foreground">Track expenses linked to invoices or net profit</p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Label htmlFor="month-filter" className="text-sm text-muted-foreground whitespace-nowrap">
-              Filter by Month:
-            </Label>
-            <Input
-              id="month-filter"
-              type="month"
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              className="w-[180px]"
-            />
-          </div>
-          <Dialog open={isAddDialogOpen} onOpenChange={(open) => {
-            setIsAddDialogOpen(open)
-            if (!open) resetForm()
-          }}>
-            <DialogTrigger asChild>
-              <Button disabled={expenseTypes.length === 0}>
-                <Plus className="mr-2" size={18} weight="bold" />
-                Add Expense
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl">
-              <DialogHeader>
-                <DialogTitle>{editingExpense ? 'Edit Expense Entry' : 'Add Expense Entry'}</DialogTitle>
-                <DialogDescription>Record a new expense for cost tracking</DialogDescription>
-              </DialogHeader>
+        <Dialog open={isAddDialogOpen} onOpenChange={(open) => {
+          setIsAddDialogOpen(open)
+          if (!open) resetForm()
+        }}>
+          <DialogTrigger asChild>
+            <Button disabled={expenseTypes.length === 0}>
+              <Plus className="mr-2" size={18} weight="bold" />
+              Add Expense
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>{editingExpense ? 'Edit Expense Entry' : 'Add Expense Entry'}</DialogTitle>
+              <DialogDescription>Record a new expense for cost tracking</DialogDescription>
+            </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -420,8 +417,52 @@ export default function ExpenseEntriesPage({
             </DialogFooter>
           </DialogContent>
         </Dialog>
-        </div>
       </div>
+
+      <Card className="border-border">
+        <CardContent className="pt-4 pb-4">
+          <div className="flex items-center gap-4 flex-wrap">
+            <div className="flex items-center gap-2">
+              <FunnelSimple size={18} className="text-muted-foreground" />
+              <Label htmlFor="supplier-filter" className="text-sm font-medium">Supplier:</Label>
+              <Select value={selectedSupplier} onValueChange={setSelectedSupplier}>
+                <SelectTrigger id="supplier-filter" className="w-48 h-9">
+                  <SelectValue placeholder="All Suppliers" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Suppliers</SelectItem>
+                  {suppliers.map(supplier => (
+                    <SelectItem key={supplier.id} value={supplier.id}>
+                      {supplier.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <Label htmlFor="month-filter" className="text-sm font-medium">Month:</Label>
+              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                <SelectTrigger id="month-filter" className="w-48 h-9">
+                  <SelectValue placeholder="Select Month" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Months</SelectItem>
+                  {fyMonths.map((month) => (
+                    <SelectItem key={month.value} value={month.value}>
+                      {month.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <Badge variant="secondary" className="gap-1.5 ml-auto">
+              {filteredExpenses.length} expense{filteredExpenses.length !== 1 ? 's' : ''}
+            </Badge>
+          </div>
+        </CardContent>
+      </Card>
 
       {expenseTypes.length === 0 && (
         <Card className="border-warning bg-warning/5">

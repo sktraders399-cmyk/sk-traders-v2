@@ -8,8 +8,9 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
-import { Plus, CurrencyInr, Trash, Info, PencilSimple } from '@phosphor-icons/react'
-import { formatCurrency } from '@/lib/calculations'
+import { Badge } from '@/components/ui/badge'
+import { Plus, CurrencyInr, Trash, Info, PencilSimple, FunnelSimple } from '@phosphor-icons/react'
+import { formatCurrency, getFYMonths } from '@/lib/calculations'
 import { startOfMonth, endOfMonth, isWithinInterval, parseISO, format } from 'date-fns'
 
 interface CustomerPaymentsPageProps {
@@ -23,20 +24,30 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
   const [open, setOpen] = useState(false)
   const [editingPayment, setEditingPayment] = useState<CustomerPayment | null>(null)
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'))
+  const [selectedCustomer, setSelectedCustomer] = useState<string>('all')
 
   const fyPayments = customerPayments.filter(p => p.fy === currentFY)
+  const fyMonths = getFYMonths(currentFY)
   
   const filteredPayments = useMemo(() => {
-    if (!selectedMonth) return fyPayments
+    let result = fyPayments
     
-    const monthStart = startOfMonth(parseISO(selectedMonth + '-01'))
-    const monthEnd = endOfMonth(parseISO(selectedMonth + '-01'))
+    if (selectedMonth !== 'all') {
+      const monthStart = startOfMonth(parseISO(selectedMonth + '-01'))
+      const monthEnd = endOfMonth(parseISO(selectedMonth + '-01'))
+      
+      result = result.filter(p => {
+        const pDate = parseISO(p.paymentDate)
+        return isWithinInterval(pDate, { start: monthStart, end: monthEnd })
+      })
+    }
     
-    return fyPayments.filter(p => {
-      const pDate = parseISO(p.paymentDate)
-      return isWithinInterval(pDate, { start: monthStart, end: monthEnd })
-    })
-  }, [fyPayments, selectedMonth])
+    if (selectedCustomer !== 'all') {
+      result = result.filter(p => p.customerId === selectedCustomer)
+    }
+    
+    return result
+  }, [fyPayments, selectedMonth, selectedCustomer])
   
   const totalReceived = filteredPayments.reduce((sum, p) => sum + p.amount, 0)
 
@@ -128,43 +139,30 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
               <CurrencyInr size={22} weight="duotone" className="text-primary" />
               Customer Payments Received
             </h3>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <Label htmlFor="month-filter" className="text-sm text-muted-foreground whitespace-nowrap">
-                  Filter by Month:
-                </Label>
-                <Input
-                  id="month-filter"
-                  type="month"
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(e.target.value)}
-                  className="w-[180px]"
-                />
-              </div>
-              <Dialog open={open} onOpenChange={handleOpenChange}>
-                <DialogTrigger asChild>
-                  <Button disabled={customers.length === 0}>
-                    <Plus size={18} weight="bold" />
-                    Add Payment
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>{editingPayment ? 'Edit Customer Payment' : 'Record Customer Payment'}</DialogTitle>
-                  </DialogHeader>
-                  <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="customerId">Customer *</Label>
-                      <Select name="customerId" required defaultValue={editingPayment?.customerId}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select customer" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {customers.map((customer) => (
-                            <SelectItem key={customer.id} value={customer.id}>
-                              {customer.name}
-                            </SelectItem>
-                          ))}
+            <Dialog open={open} onOpenChange={handleOpenChange}>
+              <DialogTrigger asChild>
+                <Button disabled={customers.length === 0}>
+                  <Plus size={18} weight="bold" />
+                  Add Payment
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>{editingPayment ? 'Edit Customer Payment' : 'Record Customer Payment'}</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="customerId">Customer *</Label>
+                    <Select name="customerId" required defaultValue={editingPayment?.customerId}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select customer" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {customers.map((customer) => (
+                          <SelectItem key={customer.id} value={customer.id}>
+                            {customer.name}
+                          </SelectItem>
+                        ))}
                         </SelectContent>
                       </Select>
                     </div>
@@ -231,7 +229,47 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                   </form>
                 </DialogContent>
               </Dialog>
+          </div>
+          
+          <div className="flex items-center gap-4 flex-wrap mb-4">
+            <div className="flex items-center gap-2">
+              <FunnelSimple size={18} className="text-muted-foreground" />
+              <Label htmlFor="customer-filter" className="text-sm font-medium">Customer:</Label>
+              <Select value={selectedCustomer} onValueChange={setSelectedCustomer}>
+                <SelectTrigger id="customer-filter" className="w-48 h-9">
+                  <SelectValue placeholder="All Customers" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Customers</SelectItem>
+                  {customers.map(customer => (
+                    <SelectItem key={customer.id} value={customer.id}>
+                      {customer.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
+            
+            <div className="flex items-center gap-2">
+              <Label htmlFor="month-filter" className="text-sm font-medium">Month:</Label>
+              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                <SelectTrigger id="month-filter" className="w-48 h-9">
+                  <SelectValue placeholder="Select Month" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Months</SelectItem>
+                  {fyMonths.map((month) => (
+                    <SelectItem key={month.value} value={month.value}>
+                      {month.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <Badge variant="secondary" className="gap-1.5 ml-auto">
+              {filteredPayments.length} payment{filteredPayments.length !== 1 ? 's' : ''}
+            </Badge>
           </div>
 
           {customers.length === 0 ? (

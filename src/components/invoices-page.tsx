@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Plus, Receipt, Trash, X, Info, PencilSimple, FunnelSimple } from '@phosphor-icons/react'
-import { formatCurrency, formatMT } from '@/lib/calculations'
+import { formatCurrency, formatMT, getFYMonths } from '@/lib/calculations'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
 
@@ -28,17 +28,28 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
     const now = new Date()
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   })
+  const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
   
   const fyInvoices = invoices.filter(inv => inv.fy === currentFY)
+  const fyMonths = getFYMonths(currentFY)
   
   const filteredInvoices = useMemo(() => {
-    if (!selectedMonth) return fyInvoices
-    return fyInvoices.filter(inv => {
-      const invDate = new Date(inv.invoiceDate)
-      const invMonth = `${invDate.getFullYear()}-${String(invDate.getMonth() + 1).padStart(2, '0')}`
-      return invMonth === selectedMonth
-    })
-  }, [fyInvoices, selectedMonth])
+    let result = fyInvoices
+    
+    if (selectedMonth !== 'all') {
+      result = result.filter(inv => {
+        const invDate = new Date(inv.invoiceDate)
+        const invMonth = `${invDate.getFullYear()}-${String(invDate.getMonth() + 1).padStart(2, '0')}`
+        return invMonth === selectedMonth
+      })
+    }
+    
+    if (selectedSupplier !== 'all') {
+      result = result.filter(inv => inv.supplierId === selectedSupplier)
+    }
+    
+    return result
+  }, [fyInvoices, selectedMonth, selectedSupplier])
   
   const totalMT = filteredInvoices.reduce((sum, inv) => sum + inv.quantityMT, 0)
   const totalAmount = filteredInvoices.reduce((sum, inv) => sum + inv.invoiceAmount, 0)
@@ -388,23 +399,45 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
 
           <Card className="border-border">
             <CardContent className="pt-4 pb-4">
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2 flex-1">
+              <div className="flex items-center gap-4 flex-wrap">
+                <div className="flex items-center gap-2">
                   <FunnelSimple size={18} className="text-muted-foreground" />
-                  <Label htmlFor="month-filter" className="text-sm font-medium">Filter by Month:</Label>
-                  <Input
-                    id="month-filter"
-                    type="month"
-                    value={selectedMonth}
-                    onChange={(e) => setSelectedMonth(e.target.value)}
-                    className="w-48 h-9"
-                  />
-                  {selectedMonth && (
-                    <Badge variant="secondary" className="gap-1.5">
-                      {filteredInvoices.length} invoice{filteredInvoices.length !== 1 ? 's' : ''}
-                    </Badge>
-                  )}
+                  <Label htmlFor="supplier-filter" className="text-sm font-medium">Supplier:</Label>
+                  <Select value={selectedSupplier} onValueChange={setSelectedSupplier}>
+                    <SelectTrigger id="supplier-filter" className="w-48 h-9">
+                      <SelectValue placeholder="All Suppliers" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Suppliers</SelectItem>
+                      {suppliers.map(supplier => (
+                        <SelectItem key={supplier.id} value={supplier.id}>
+                          {supplier.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
+                
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="month-filter" className="text-sm font-medium">Month:</Label>
+                  <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                    <SelectTrigger id="month-filter" className="w-48 h-9">
+                      <SelectValue placeholder="Select Month" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Months</SelectItem>
+                      {fyMonths.map((month) => (
+                        <SelectItem key={month.value} value={month.value}>
+                          {month.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <Badge variant="secondary" className="gap-1.5 ml-auto">
+                  {filteredInvoices.length} invoice{filteredInvoices.length !== 1 ? 's' : ''}
+                </Badge>
               </div>
             </CardContent>
           </Card>
