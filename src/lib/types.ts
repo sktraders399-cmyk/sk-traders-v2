@@ -70,7 +70,6 @@ export interface Payment {
   supplierId: string
   paymentDate: string
   amount: number
-  mode: 'NEFT' | 'Cash' | 'Cheque' | 'UPI'
   isAdvance: boolean
   fy: string
 }
@@ -155,7 +154,6 @@ export interface CustomerPayment {
   customerId: string
   paymentDate: string
   amount: number
-  mode: 'NEFT' | 'Cash' | 'Cheque' | 'UPI'
   notes?: string
   fy: string
 }

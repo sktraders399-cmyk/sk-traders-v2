@@ -685,7 +685,6 @@ export default function PurchaseInvoiceDetailsPage({
                           <TableHeader>
                             <TableRow>
                               <TableHead>Payment Date</TableHead>
-                              <TableHead>Payment Mode</TableHead>
                               <TableHead className="text-right">Allocated Amount</TableHead>
                               <TableHead className="text-right">Days</TableHead>
                             </TableRow>
@@ -701,9 +700,6 @@ export default function PurchaseInvoiceDetailsPage({
                               return (
                                 <TableRow key={idx}>
                                   <TableCell>{format(new Date(ap.payment.paymentDate), 'dd MMM yyyy')}</TableCell>
-                                  <TableCell>
-                                    <Badge variant="outline">{ap.payment.mode}</Badge>
-                                  </TableCell>
                                   <TableCell className="text-right font-semibold">
                                     {formatCurrency(ap.allocatedAmount)}
                                   </TableCell>

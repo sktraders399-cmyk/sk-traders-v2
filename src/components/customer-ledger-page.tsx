@@ -44,7 +44,7 @@ export default function CustomerLedgerPage({ customers, salesInvoices, customerP
     customerPaymentsFiltered.forEach(payment => {
       entries.push({
         date: payment.paymentDate,
-        description: `Payment Received - ${payment.mode}`,
+        description: 'Payment Received',
         debit: 0,
         credit: payment.amount,
         balance: 0,

@@ -44,7 +44,7 @@ export default function SupplierLedgerPage({ suppliers, invoices, payments, curr
     supplierPayments.forEach(payment => {
       entries.push({
         date: payment.paymentDate,
-        description: `Payment - ${payment.mode}`,
+        description: 'Payment',
         debit: payment.amount,
         credit: 0,
         balance: 0,

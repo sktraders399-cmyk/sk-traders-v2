@@ -68,7 +68,6 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
         supplierId: formData.get('supplierId') as string,
         paymentDate: formData.get('paymentDate') as string,
         amount: parseFloat(formData.get('amount') as string),
-        mode: formData.get('mode') as Payment['mode'],
       }
       setPayments((prev) => prev.map(p => p.id === editingPayment.id ? updatedPayment : p))
     } else {
@@ -77,7 +76,6 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
         supplierId: formData.get('supplierId') as string,
         paymentDate: formData.get('paymentDate') as string,
         amount: parseFloat(formData.get('amount') as string),
-        mode: formData.get('mode') as Payment['mode'],
         isAdvance: false,
         fy: currentFY
       }
@@ -167,21 +165,6 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
                   defaultValue={editingPayment?.amount}
                   required 
                 />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="mode">Payment Mode</Label>
-                <Select name="mode" required defaultValue={editingPayment?.mode}>
-                  <SelectTrigger id="mode">
-                    <SelectValue placeholder="Select mode" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="NEFT">NEFT</SelectItem>
-                    <SelectItem value="Cash">Cash</SelectItem>
-                    <SelectItem value="Cheque">Cheque</SelectItem>
-                    <SelectItem value="UPI">UPI</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
 
               <Button type="submit" className="w-full">
@@ -289,7 +272,6 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
                     <TableRow>
                       <TableHead>Supplier</TableHead>
                       <TableHead>Date</TableHead>
-                      <TableHead>Mode</TableHead>
                       <TableHead className="text-right">Amount</TableHead>
                       <TableHead>Type</TableHead>
                       <TableHead>Allocated To</TableHead>
@@ -310,9 +292,6 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
                           <TableRow key={payment.id}>
                             <TableCell>{supplier?.name || 'Unknown'}</TableCell>
                             <TableCell>{new Date(payment.paymentDate).toLocaleDateString('en-IN')}</TableCell>
-                            <TableCell>
-                              <Badge variant="outline">{payment.mode}</Badge>
-                            </TableCell>
                             <TableCell className="text-right">
                               <div className="space-y-1">
                                 <div className="font-mono">{formatCurrency(payment.amount)}</div>

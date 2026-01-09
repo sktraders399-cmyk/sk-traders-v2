@@ -61,7 +61,6 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
         customerId: formData.get('customerId') as string,
         paymentDate: formData.get('paymentDate') as string,
         amount: parseFloat(formData.get('amount') as string),
-        mode: formData.get('mode') as 'NEFT' | 'Cash' | 'Cheque' | 'UPI',
         notes: formData.get('notes') as string || undefined,
       }
       setCustomerPayments((prev) => prev.map(p => p.id === editingPayment.id ? updatedPayment : p))
@@ -71,7 +70,6 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
         customerId: formData.get('customerId') as string,
         paymentDate: formData.get('paymentDate') as string,
         amount: parseFloat(formData.get('amount') as string),
-        mode: formData.get('mode') as 'NEFT' | 'Cash' | 'Cheque' | 'UPI',
         notes: formData.get('notes') as string || undefined,
         fy: currentFY
       }
@@ -195,21 +193,6 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="mode">Payment Mode *</Label>
-                      <Select name="mode" required defaultValue={editingPayment?.mode}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select payment mode" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="NEFT">NEFT</SelectItem>
-                          <SelectItem value="Cash">Cash</SelectItem>
-                          <SelectItem value="Cheque">Cheque</SelectItem>
-                          <SelectItem value="UPI">UPI</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
                       <Label htmlFor="notes">Notes</Label>
                       <Textarea
                         id="notes"
@@ -285,7 +268,6 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                     <TableHead className="font-semibold">Date</TableHead>
                     <TableHead className="font-semibold">Customer</TableHead>
                     <TableHead className="font-semibold text-right">Amount</TableHead>
-                    <TableHead className="font-semibold">Mode</TableHead>
                     <TableHead className="font-semibold">Notes</TableHead>
                     <TableHead className="font-semibold text-right">Actions</TableHead>
                   </TableRow>
@@ -293,7 +275,7 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                 <TableBody>
                   {fyPayments.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
                         No customer payments recorded for FY {currentFY}.
                       </TableCell>
                     </TableRow>
@@ -306,11 +288,6 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                           <TableCell className="font-medium">{getCustomerName(payment.customerId)}</TableCell>
                           <TableCell className="text-right font-mono font-medium text-success">
                             {formatCurrency(payment.amount)}
-                          </TableCell>
-                          <TableCell>
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
-                              {payment.mode}
-                            </span>
                           </TableCell>
                           <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
                             {payment.notes || '-'}

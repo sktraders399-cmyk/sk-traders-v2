@@ -131,7 +131,6 @@ export default function PaymentDetailsPage({
   const filteredPaymentDetails = useMemo(() => {
     return paymentDetails.filter(detail => {
       if (selectedSupplier !== 'all' && detail.payment.supplierId !== selectedSupplier) return false
-      if (selectedMode !== 'all' && detail.payment.mode !== selectedMode) return false
       if (selectedType === 'advance' && !detail.isAdvance) return false
       if (selectedType === 'allocated' && detail.isAdvance) return false
       if (selectedMonth !== 'all') {
@@ -140,7 +139,7 @@ export default function PaymentDetailsPage({
       }
       return true
     })
-  }, [paymentDetails, selectedSupplier, selectedMode, selectedType, selectedMonth])
+  }, [paymentDetails, selectedSupplier, selectedType, selectedMonth])
 
   const summaryStats = useMemo(() => {
     const totalPayments = filteredPaymentDetails.length
@@ -172,7 +171,7 @@ export default function PaymentDetailsPage({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
             <div>
               <Label>Supplier</Label>
               <Select value={selectedSupplier} onValueChange={setSelectedSupplier}>
@@ -186,22 +185,6 @@ export default function PaymentDetailsPage({
                       {supplier.name}
                     </SelectItem>
                   ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label>Payment Mode</Label>
-              <Select value={selectedMode} onValueChange={setSelectedMode}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Modes</SelectItem>
-                  <SelectItem value="NEFT">NEFT</SelectItem>
-                  <SelectItem value="Cash">Cash</SelectItem>
-                  <SelectItem value="Cheque">Cheque</SelectItem>
-                  <SelectItem value="UPI">UPI</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -315,7 +298,6 @@ export default function PaymentDetailsPage({
                           <Calendar size={18} />
                           {format(new Date(detail.payment.paymentDate), 'dd MMM yyyy')}
                         </CardTitle>
-                        <Badge variant="outline">{detail.payment.mode}</Badge>
                         {detail.isAdvance ? (
                           <Badge className="bg-warning text-warning-foreground">Advance/Partial</Badge>
                         ) : (
