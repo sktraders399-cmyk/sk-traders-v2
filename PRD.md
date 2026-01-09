@@ -116,6 +116,82 @@ Professional, readable typefaces appropriate for financial data:
 
 The application should feel **immediate and responsive**, not animated.
 
+## Responsive Spacing System
+
+**Viewport-Scaled Spacing** - All spacing automatically adjusts based on viewport size to ensure optimal density and readability across screen sizes:
+
+### Core Spacing Utilities
+
+The application uses `clamp()` CSS functions to create fluid spacing that scales between minimum and maximum values based on viewport width:
+
+- **spacing-responsive-xs**: `clamp(0.25rem, 0.5vw, 0.375rem)` - Extra small spacing (4-6px)
+- **spacing-responsive-sm**: `clamp(0.375rem, 0.75vw, 0.5rem)` - Small spacing (6-8px)
+- **spacing-responsive-base**: `clamp(0.5rem, 1vw, 0.75rem)` - Base spacing (8-12px)
+- **spacing-responsive-md**: `clamp(0.75rem, 1.5vw, 1rem)` - Medium spacing (12-16px)
+- **spacing-responsive-lg**: `clamp(1rem, 2vw, 1.5rem)` - Large spacing (16-24px)
+- **spacing-responsive-xl**: `clamp(1.25rem, 2.5vw, 2rem)` - Extra large spacing (20-32px)
+- **spacing-responsive-2xl**: `clamp(1.5rem, 3vw, 2.5rem)` - 2X large spacing (24-40px)
+
+### Directional Spacing
+
+**Gap Utilities** (for flexbox/grid spacing):
+- `gap-responsive-xs` through `gap-responsive-xl` - Fluid gap spacing
+
+**Padding Utilities**:
+- `px-responsive-sm`, `px-responsive-md`, `px-responsive-lg`, `px-responsive-xl` - Horizontal padding
+- `py-responsive-sm`, `py-responsive-md`, `py-responsive-lg`, `py-responsive-xl` - Vertical padding
+
+**Margin Utilities**:
+- `mt-responsive-sm`, `mt-responsive-md`, `mt-responsive-lg` - Top margin
+- `mb-responsive-sm`, `mb-responsive-md`, `mb-responsive-lg` - Bottom margin
+- `margin-responsive-xs` through `margin-responsive-xl` - All-sides margin
+
+**Space Between Utilities**:
+- `space-y-responsive-sm`, `space-y-responsive-md`, `space-y-responsive-lg` - Vertical spacing between children
+- `space-x-responsive-sm`, `space-x-responsive-md`, `space-x-responsive-lg` - Horizontal spacing between children
+
+### Context-Specific Spacing
+
+**Semantic spacing utilities for common UI patterns**:
+
+- **card-spacing-responsive**: `clamp(1rem, 2vw, 1.5rem)` padding with `clamp(0.75rem, 1.5vw, 1rem)` gap
+- **header-spacing-responsive**: `clamp(1rem, 2vw, 1.5rem)` vertical, `clamp(1.25rem, 2.5vw, 2rem)` horizontal
+- **sidebar-spacing-responsive**: `clamp(0.75rem, 1.5vw, 1rem)` all sides
+- **modal-spacing-responsive**: `clamp(1.25rem, 2.5vw, 2rem)` padding with `clamp(1rem, 2vw, 1.5rem)` gap
+- **table-cell-spacing-responsive**: `clamp(0.5rem, 1vw, 0.75rem)` vertical, `clamp(0.625rem, 1.25vw, 1rem)` horizontal
+- **button-spacing-responsive**: `clamp(0.375rem, 0.75vw, 0.5rem)` vertical, `clamp(0.75rem, 1.5vw, 1rem)` horizontal
+- **form-spacing-responsive**: `clamp(0.75rem, 1.5vw, 1rem)` gap between form elements
+
+### Responsive Breakpoints
+
+**Tablet (≤1024px)**: Spacing values lock to their minimum values for tighter layouts
+**Mobile (≤768px)**: Spacing is further compressed for smaller screens:
+- Cards: 0.75rem padding, 0.5rem gap
+- Headers: 0.75rem vertical, 1rem horizontal
+- Sidebars: 0.5rem padding
+- Modals: 1rem padding, 0.75rem gap
+- Table cells: 0.375rem vertical, 0.5rem horizontal
+- Buttons: 0.375rem vertical, 0.75rem horizontal
+
+### Application in Components
+
+**All UI components use responsive spacing**:
+- Card: `gap-responsive-md`, `py-responsive-lg`, `px-responsive-lg`
+- Dialog: `modal-spacing-responsive`, `gap-responsive-md`
+- Table: `table-cell-spacing-responsive`
+- Button: `button-spacing-responsive`, `gap-responsive-sm`
+- Form: `form-spacing-responsive`, `gap-responsive-sm`
+- Sidebar navigation: `sidebar-spacing-responsive`, `space-y-responsive-lg`
+- Dashboard grids: `gap-responsive-md`, `gap-responsive-lg`
+
+### Benefits
+
+1. **Automatic Density Adjustment**: Spacing increases on larger screens for better visual breathing room, and decreases on smaller screens for efficiency
+2. **Consistent Proportions**: All spacing scales proportionally, maintaining visual harmony
+3. **Reduced Maintenance**: Change viewport behavior once, affects all components
+4. **Better Readability**: Optimal spacing for each screen size improves scannability
+5. **Professional Feel**: Sophisticated spacing that adapts to user's context
+
 ## Component Selection
 
 ### Components from Shadcn Used:

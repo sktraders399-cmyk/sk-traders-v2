@@ -78,7 +78,7 @@ function FormItem({ className, ...props }: ComponentProps<"div">) {
     <FormItemContext.Provider value={{ id }}>
       <div
         data-slot="form-item"
-        className={cn("grid gap-2", className)}
+        className={cn("grid gap-responsive-sm form-spacing-responsive", className)}
         {...props}
       />
     </FormItemContext.Provider>

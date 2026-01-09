@@ -310,8 +310,8 @@ export default function MasterDashboardPage({
   }, [purchaseInvoices, salesInvoices, payments, customerPayments, suppliers, customers])
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="space-y-responsive-lg">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-responsive-md">
         <AnimatedCard className="border-l-4 border-l-[oklch(0.65_0.20_160)] bg-gradient-to-br from-[oklch(0.65_0.20_160)]/5 to-transparent rounded-lg border border-border bg-card text-card-foreground shadow-sm">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
@@ -423,7 +423,7 @@ export default function MasterDashboardPage({
         </AnimatedCard>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-responsive-md">
         <AnimatedCard className="border-l-4 border-l-[oklch(0.70_0.12_320)] bg-gradient-to-br from-[oklch(0.70_0.12_320)]/5 to-transparent rounded-lg border border-border bg-card text-card-foreground shadow-sm">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
@@ -525,7 +525,7 @@ export default function MasterDashboardPage({
         onNavigateToReport={() => onNavigateToReport('cd-risk')}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-responsive-lg">
         <Card>
           <CardHeader>
             <CardTitle className="text-responsive-base">Sales vs Purchase</CardTitle>

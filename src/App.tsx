@@ -548,8 +548,8 @@ function App() {
       <Toaster position="top-right" richColors />
       <div className="flex h-screen bg-background overflow-hidden">
         <aside className="w-64 bg-sidebar border-r border-sidebar-border flex flex-col">
-        <div className="p-6 border-b border-sidebar-border">
-          <div className="flex items-center gap-3 mb-1 group cursor-pointer" onClick={handleBusinessNameEdit}>
+        <div className="px-responsive-lg py-responsive-md border-b border-sidebar-border">
+          <div className="flex items-center gap-responsive-sm mb-1 group cursor-pointer" onClick={handleBusinessNameEdit}>
             <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-md">
               <Buildings className="h-6 w-6 text-primary-foreground" weight="duotone" />
             </div>
@@ -562,13 +562,13 @@ function App() {
           </div>
         </div>
 
-        <ScrollArea className="flex-1 px-3 py-4">
-          <nav className="space-y-6">
+        <ScrollArea className="flex-1 sidebar-spacing-responsive">
+          <nav className="space-y-responsive-lg">
             <div>
               <button
                 onClick={() => setActiveView('dashboard')}
                 className={cn(
-                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-responsive-sm font-medium transition-colors",
+                  "w-full flex items-center gap-responsive-sm px-responsive-sm py-responsive-sm rounded-lg text-responsive-sm font-medium transition-colors",
                   activeView === 'dashboard'
                     ? "bg-sidebar-primary text-sidebar-primary-foreground"
                     : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
@@ -586,7 +586,7 @@ function App() {
                 onOpenChange={(open) => handleGroupToggle(group.title, open)}
               >
                 <CollapsibleTrigger className="w-full group">
-                  <div className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-sidebar-accent/50 transition-colors">
+                  <div className="flex items-center justify-between px-responsive-sm py-responsive-sm rounded-lg hover:bg-sidebar-accent/50 transition-colors">
                     <h3 className="text-responsive-xs font-semibold text-sidebar-foreground/60 uppercase tracking-wider">
                       {group.title}
                     </h3>
@@ -619,9 +619,9 @@ function App() {
                             opacity: { duration: 0.15, ease: "easeIn" }
                           }
                         }}
-                        className="overflow-hidden mt-1"
+                        className="overflow-hidden mt-responsive-sm"
                       >
-                        <div className="space-y-1">
+                        <div className="space-y-responsive-xs">
                           {group.items.map((item, index) => {
                             const Icon = item.icon
                             return (
@@ -644,7 +644,7 @@ function App() {
                                 }}
                                 onClick={() => handleNavigate(item.id, group.title)}
                                 className={cn(
-                                  "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-responsive-sm font-medium transition-colors",
+                                  "w-full flex items-center gap-responsive-sm px-responsive-sm py-responsive-sm rounded-lg text-responsive-sm font-medium transition-colors",
                                   activeView === item.id
                                     ? "bg-sidebar-primary text-sidebar-primary-foreground"
                                     : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
@@ -665,8 +665,8 @@ function App() {
           </nav>
         </ScrollArea>
 
-        <div className="p-3 border-t border-sidebar-border space-y-2">
-          <div className="flex gap-2">
+        <div className="sidebar-spacing-responsive border-t border-sidebar-border space-y-responsive-sm">
+          <div className="flex gap-responsive-sm">
             <Button 
               variant="outline" 
               size="sm"
@@ -825,7 +825,7 @@ function App() {
       </aside>
 
       <main className="flex-1 flex flex-col overflow-hidden">
-        <header className="h-16 border-b border-border bg-card px-6 flex items-center justify-between">
+        <header className="h-16 border-b border-border bg-card header-spacing-responsive flex items-center justify-between">
           <div>
             <h2 className="text-responsive-xl font-semibold text-foreground">
               {activeView === 'dashboard' ? 'Dashboard' : 
@@ -833,7 +833,7 @@ function App() {
             </h2>
             <p className="text-responsive-xs text-muted-foreground">Source-Driven Financial Management</p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-responsive-md">
             <Badge variant="outline" className="text-responsive-xs px-3 py-1.5 font-mono font-normal">
               FY {currentFY}
             </Badge>
@@ -880,7 +880,7 @@ function App() {
         </Dialog>
 
         <div className="flex-1 overflow-auto">
-          <div className="p-6">
+          <div className="px-responsive-xl py-responsive-lg">
             {renderContent()}
           </div>
         </div>
