@@ -195,11 +195,11 @@ export default function MasterDashboardPage({
   }, [expenseEntries, expenseTypes])
 
   const COLORS = [
-    'oklch(0.65 0.20 160)',
-    'oklch(0.75 0.15 280)',
-    'oklch(0.58 0.16 145)',
-    'oklch(0.70 0.12 320)',
-    'oklch(0.60 0.15 40)'
+    'oklch(0.45 0.12 240)',
+    'oklch(0.55 0.15 200)',
+    'oklch(0.60 0.10 180)',
+    'oklch(0.50 0.08 220)',
+    'oklch(0.65 0.12 260)'
   ]
 
   const totalDiscountsPending = useMemo(() => {
@@ -638,8 +638,8 @@ export default function MasterDashboardPage({
                   }}
                 />
                 <Legend />
-                <Bar dataKey="Sales" fill="oklch(0.58 0.16 145)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Purchase" fill="oklch(0.65 0.20 160)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Sales" fill="oklch(0.50 0.15 220)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Purchase" fill="oklch(0.45 0.12 240)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
