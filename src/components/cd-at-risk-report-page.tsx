@@ -1,12 +1,18 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { PurchaseInvoice, Payment, Supplier } from '@/lib/types'
 import { calculateCDAtRisk } from '@/lib/report-calculations'
 import { calculatePaymentAllocations, formatCurrency, formatMT } from '@/lib/calculations'
-import { Warning, Clock, TrendDown } from '@phosphor-icons/react'
+import { Warning, Clock, TrendDown, CaretDown } from '@phosphor-icons/react'
 import { format } from 'date-fns'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
+import { motion, AnimatePresence } from 'framer-motion'
 
 interface CDAtRiskReportPageProps {
   purchaseInvoices: PurchaseInvoice[]
@@ -21,6 +27,8 @@ export default function CDAtRiskReportPage({
   suppliers,
   currentFY
 }: CDAtRiskReportPageProps) {
+  const [ineligibleOpen, setIneligibleOpen] = useState(false)
+
   const paymentAllocations = useMemo(() => {
     return calculatePaymentAllocations(payments, purchaseInvoices)
   }, [payments, purchaseInvoices])
@@ -29,18 +37,25 @@ export default function CDAtRiskReportPage({
     return calculateCDAtRisk(purchaseInvoices, payments, paymentAllocations, suppliers)
   }, [purchaseInvoices, payments, paymentAllocations, suppliers])
 
+  const { eligibleInvoices, ineligibleInvoices } = useMemo(() => {
+    const eligible = cdAtRiskData.filter(d => d.totalCDAtRisk > 0)
+    const ineligible = cdAtRiskData.filter(d => d.totalCDAtRisk === 0)
+    return { eligibleInvoices: eligible, ineligibleInvoices: ineligible }
+  }, [cdAtRiskData])
+
   const summary = useMemo(() => {
-    const totalAtRisk = cdAtRiskData.reduce((sum, d) => sum + d.totalCDAtRisk, 0)
+    const totalAtRisk = eligibleInvoices.reduce((sum, d) => sum + d.totalCDAtRisk, 0)
     const totalPending = cdAtRiskData.reduce((sum, d) => sum + d.pendingAmount, 0)
-    const criticalCount = cdAtRiskData.filter(d => d.totalCDAtRisk > 10000).length
+    const criticalCount = eligibleInvoices.filter(d => d.totalCDAtRisk > 10000).length
 
     return {
       totalAtRisk,
       totalPending,
       criticalCount,
-      totalInvoices: cdAtRiskData.length
+      totalEligible: eligibleInvoices.length,
+      totalIneligible: ineligibleInvoices.length
     }
-  }, [cdAtRiskData])
+  }, [cdAtRiskData, eligibleInvoices, ineligibleInvoices])
 
   return (
     <div className="space-y-6">
@@ -104,13 +119,13 @@ export default function CDAtRiskReportPage({
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Invoices</CardTitle>
+            <CardTitle className="text-sm font-medium">Eligible Invoices</CardTitle>
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-mono font-semibold">{summary.totalInvoices}</div>
+            <div className="text-2xl font-mono font-semibold">{summary.totalEligible}</div>
             <p className="text-xs text-muted-foreground mt-1">
-              With pending payments
+              With CD still available
             </p>
           </CardContent>
         </Card>
@@ -118,8 +133,8 @@ export default function CDAtRiskReportPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>Invoice-wise CD at Risk</CardTitle>
-          <CardDescription>Potential discount loss if payment delayed further</CardDescription>
+          <CardTitle>Eligible Invoices - CD Available</CardTitle>
+          <CardDescription>Invoices still within CD slab period - immediate action required</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -137,14 +152,14 @@ export default function CDAtRiskReportPage({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {cdAtRiskData.length === 0 ? (
+              {eligibleInvoices.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={9} className="text-center text-muted-foreground py-8">
-                    No CD at risk - all invoices paid or no pending payments
+                    No eligible invoices - all invoices paid or no CD available
                   </TableCell>
                 </TableRow>
               ) : (
-                cdAtRiskData.map((data) => (
+                eligibleInvoices.map((data) => (
                   <TableRow key={data.invoiceId}>
                     <TableCell className="font-medium font-mono">{data.invoiceNo}</TableCell>
                     <TableCell>{data.supplierName}</TableCell>
@@ -198,6 +213,103 @@ export default function CDAtRiskReportPage({
           </Table>
         </CardContent>
       </Card>
+
+      <Collapsible open={ineligibleOpen} onOpenChange={setIneligibleOpen}>
+        <Card>
+          <CollapsibleTrigger className="w-full">
+            <CardHeader className="cursor-pointer hover:bg-accent/50 transition-colors">
+              <div className="flex items-center justify-between">
+                <div className="text-left">
+                  <CardTitle className="flex items-center gap-2">
+                    Ineligible Invoices - CD Expired
+                    <Badge variant="secondary" className="ml-2">
+                      {summary.totalIneligible}
+                    </Badge>
+                  </CardTitle>
+                  <CardDescription>Invoices that exceeded all CD slab periods - no discount available</CardDescription>
+                </div>
+                <motion.div
+                  animate={{ rotate: ineligibleOpen ? 180 : 0 }}
+                  transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+                >
+                  <CaretDown className="h-5 w-5 text-muted-foreground" />
+                </motion.div>
+              </div>
+            </CardHeader>
+          </CollapsibleTrigger>
+          <AnimatePresence initial={false}>
+            {ineligibleOpen && (
+              <CollapsibleContent forceMount asChild>
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ 
+                    height: "auto", 
+                    opacity: 1,
+                    transition: {
+                      height: { duration: 0.3, ease: [0.4, 0, 0.2, 1] },
+                      opacity: { duration: 0.25, ease: "easeOut", delay: 0.05 }
+                    }
+                  }}
+                  exit={{ 
+                    height: 0, 
+                    opacity: 0,
+                    transition: {
+                      height: { duration: 0.25, ease: [0.4, 0, 0.2, 1] },
+                      opacity: { duration: 0.15, ease: "easeIn" }
+                    }
+                  }}
+                  className="overflow-hidden"
+                >
+                  <CardContent>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Invoice No</TableHead>
+                          <TableHead>Supplier</TableHead>
+                          <TableHead>Invoice Date</TableHead>
+                          <TableHead className="text-right">Days</TableHead>
+                          <TableHead className="text-right">Pending Amt</TableHead>
+                          <TableHead className="text-right">Status</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {ineligibleInvoices.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
+                              No ineligible invoices
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          ineligibleInvoices.map((data) => (
+                            <TableRow key={data.invoiceId}>
+                              <TableCell className="font-medium font-mono">{data.invoiceNo}</TableCell>
+                              <TableCell>{data.supplierName}</TableCell>
+                              <TableCell>{format(new Date(data.invoiceDate), 'dd MMM yyyy')}</TableCell>
+                              <TableCell className="text-right font-mono">
+                                <Badge variant="outline">
+                                  {data.daysSinceInvoice}d
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-right font-mono">
+                                {formatCurrency(data.pendingAmount)}
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <Badge variant="secondary" className="text-xs">
+                                  CD Expired
+                                </Badge>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </motion.div>
+              </CollapsibleContent>
+            )}
+          </AnimatePresence>
+        </Card>
+      </Collapsible>
     </div>
   )
 }
