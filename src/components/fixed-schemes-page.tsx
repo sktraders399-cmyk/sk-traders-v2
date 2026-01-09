@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { FixedScheme, Supplier } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Plus, Trash, Tag } from '@phosphor-icons/react'
+import { Badge } from '@/components/ui/badge'
+import { Plus, Trash, Tag, FunnelSimple } from '@phosphor-icons/react'
 import { formatCurrency } from '@/lib/calculations'
 import { toast } from 'sonner'
 
@@ -17,9 +18,14 @@ interface FixedSchemesPageProps {
   suppliers: Supplier[]
 }
 
+type SchemeStatus = 'all' | 'active' | 'expired' | 'upcoming'
+
 export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppliers }: FixedSchemesPageProps) {
   const [open, setOpen] = useState(false)
   const [editingScheme, setEditingScheme] = useState<FixedScheme | null>(null)
+  const [statusFilter, setStatusFilter] = useState<SchemeStatus>('all')
+  const [supplierFilter, setSupplierFilter] = useState<string>('all')
+  const [monthFilter, setMonthFilter] = useState<string>('all')
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -72,6 +78,71 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
   const getSupplierName = (supplierId: string) => {
     return suppliers.find(s => s.id === supplierId)?.name || 'Unknown Supplier'
   }
+
+  const getSchemeStatus = (scheme: FixedScheme): 'active' | 'expired' | 'upcoming' => {
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const fromDate = new Date(scheme.fromDate)
+    const toDate = new Date(scheme.toDate)
+    
+    if (today < fromDate) return 'upcoming'
+    if (today > toDate) return 'expired'
+    return 'active'
+  }
+
+  const getStatusBadge = (status: 'active' | 'expired' | 'upcoming') => {
+    const variants = {
+      active: { variant: 'default' as const, label: 'Active', className: 'bg-success text-success-foreground' },
+      expired: { variant: 'secondary' as const, label: 'Expired', className: 'bg-muted text-muted-foreground' },
+      upcoming: { variant: 'secondary' as const, label: 'Upcoming', className: 'bg-warning text-warning-foreground' }
+    }
+    const config = variants[status]
+    return <Badge variant={config.variant} className={config.className}>{config.label}</Badge>
+  }
+
+  const filteredSchemes = useMemo(() => {
+    let filtered = fixedSchemes
+
+    if (statusFilter !== 'all') {
+      filtered = filtered.filter(scheme => getSchemeStatus(scheme) === statusFilter)
+    }
+
+    if (supplierFilter !== 'all') {
+      filtered = filtered.filter(scheme => scheme.supplierId === supplierFilter)
+    }
+
+    if (monthFilter !== 'all') {
+      const [year, month] = monthFilter.split('-')
+      filtered = filtered.filter(scheme => {
+        const fromDate = new Date(scheme.fromDate)
+        const toDate = new Date(scheme.toDate)
+        const filterDate = new Date(parseInt(year), parseInt(month) - 1)
+        
+        return (fromDate <= filterDate && toDate >= filterDate) ||
+               (fromDate.getFullYear() === parseInt(year) && fromDate.getMonth() === parseInt(month) - 1) ||
+               (toDate.getFullYear() === parseInt(year) && toDate.getMonth() === parseInt(month) - 1)
+      })
+    }
+
+    return filtered.sort((a, b) => {
+      const statusOrder = { active: 0, upcoming: 1, expired: 2 }
+      const statusA = getSchemeStatus(a)
+      const statusB = getSchemeStatus(b)
+      if (statusOrder[statusA] !== statusOrder[statusB]) {
+        return statusOrder[statusA] - statusOrder[statusB]
+      }
+      return new Date(b.fromDate).getTime() - new Date(a.fromDate).getTime()
+    })
+  }, [fixedSchemes, statusFilter, supplierFilter, monthFilter])
+
+  const statusCounts = useMemo(() => {
+    const counts = { all: fixedSchemes.length, active: 0, expired: 0, upcoming: 0 }
+    fixedSchemes.forEach(scheme => {
+      const status = getSchemeStatus(scheme)
+      counts[status]++
+    })
+    return counts
+  }, [fixedSchemes])
 
   return (
     <div className="space-y-6">
@@ -177,15 +248,64 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">All Fixed Schemes</CardTitle>
+        <CardHeader className="pb-4">
+          <div className="flex items-center gap-2 mb-4">
+            <FunnelSimple className="h-5 w-5 text-muted-foreground" />
+            <CardTitle className="text-lg">Filters</CardTitle>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="status-filter">Status</Label>
+              <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as SchemeStatus)}>
+                <SelectTrigger id="status-filter">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All ({statusCounts.all})</SelectItem>
+                  <SelectItem value="active">Active ({statusCounts.active})</SelectItem>
+                  <SelectItem value="upcoming">Upcoming ({statusCounts.upcoming})</SelectItem>
+                  <SelectItem value="expired">Expired ({statusCounts.expired})</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="supplier-filter">Supplier</Label>
+              <Select value={supplierFilter} onValueChange={setSupplierFilter}>
+                <SelectTrigger id="supplier-filter">
+                  <SelectValue placeholder="All Suppliers" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Suppliers</SelectItem>
+                  {suppliers.map(supplier => (
+                    <SelectItem key={supplier.id} value={supplier.id}>
+                      {supplier.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="month-filter">Month</Label>
+              <Input 
+                id="month-filter"
+                type="month"
+                value={monthFilter === 'all' ? '' : monthFilter}
+                onChange={(e) => setMonthFilter(e.target.value || 'all')}
+                placeholder="All Months"
+              />
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
-          {fixedSchemes.length === 0 ? (
+          {filteredSchemes.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12">
               <Tag size={48} className="text-muted-foreground mb-4" />
               <p className="text-muted-foreground text-center">
-                No fixed schemes yet. Add your first scheme to get started.
+                {fixedSchemes.length === 0 
+                  ? 'No fixed schemes yet. Add your first scheme to get started.'
+                  : 'No schemes match the selected filters.'}
               </p>
             </div>
           ) : (
@@ -193,6 +313,7 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead>Status</TableHead>
                     <TableHead>Supplier</TableHead>
                     <TableHead>Scheme Name</TableHead>
                     <TableHead>From Date</TableHead>
@@ -202,8 +323,11 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {fixedSchemes.map(scheme => (
+                  {filteredSchemes.map(scheme => (
                     <TableRow key={scheme.id}>
+                      <TableCell>
+                        {getStatusBadge(getSchemeStatus(scheme))}
+                      </TableCell>
                       <TableCell className="font-medium">
                         {getSupplierName(scheme.supplierId)}
                       </TableCell>
