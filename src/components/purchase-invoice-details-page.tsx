@@ -7,6 +7,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import { 
   PurchaseInvoice, 
   Payment, 
@@ -19,8 +24,9 @@ import {
   ExpenseType
 } from '@/lib/types'
 import { formatCurrency, formatMT, calculatePaymentAllocations, calculateExpectedDiscounts } from '@/lib/calculations'
-import { FileText, Calendar, Package, CurrencyDollar, CreditCard, TrendDown, Calculator } from '@phosphor-icons/react'
+import { FileText, Calendar, Package, CurrencyDollar, CreditCard, TrendDown, Calculator, CaretDown } from '@phosphor-icons/react'
 import { format } from 'date-fns'
+import { cn } from '@/lib/utils'
 
 interface PurchaseInvoiceDetailsPageProps {
   invoices: PurchaseInvoice[]
@@ -94,6 +100,21 @@ export default function PurchaseInvoiceDetailsPage({
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
   const [includeAnnualDiscount, setIncludeAnnualDiscount] = useState(false)
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, Record<string, boolean>>>({})
+
+  const toggleSection = (invoiceId: string, section: string) => {
+    setCollapsedSections(prev => ({
+      ...prev,
+      [invoiceId]: {
+        ...(prev[invoiceId] || {}),
+        [section]: !(prev[invoiceId]?.[section] ?? false)
+      }
+    }))
+  }
+
+  const isSectionOpen = (invoiceId: string, section: string) => {
+    return collapsedSections[invoiceId]?.[section] ?? true
+  }
 
   const supplierMap = useMemo(() => new Map(suppliers.map(s => [s.id, s])), [suppliers])
   const itemMap = useMemo(() => new Map(items.map(i => [i.id, i])), [items])
@@ -546,149 +567,194 @@ export default function PurchaseInvoiceDetailsPage({
                     </div>
                   </div>
 
-                  {detail.linkedExpenses.length > 0 && (
-                    <div>
-                      <h4 className="font-semibold mb-2 flex items-center gap-2">
-                        <TrendDown size={16} className="text-warning" />
-                        Linked Expenses
-                      </h4>
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Expense Type</TableHead>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Notes</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {detail.linkedExpenses.map((le, idx) => (
-                            <TableRow key={idx}>
-                              <TableCell className="font-medium">{le.expenseType.name}</TableCell>
-                              <TableCell>{format(new Date(le.expense.expenseDate), 'dd MMM yyyy')}</TableCell>
-                              <TableCell className="text-sm text-muted-foreground">{le.expense.notes || '-'}</TableCell>
-                              <TableCell className="text-right font-semibold">{formatCurrency(le.expense.amount)}</TableCell>
-                            </TableRow>
-                          ))}
-                          <TableRow className="bg-muted/50">
-                            <TableCell colSpan={3} className="font-semibold">Total Linked Expense</TableCell>
-                            <TableCell className="text-right font-bold">{formatCurrency(detail.totalLinkedExpense)}</TableCell>
-                          </TableRow>
-                          <TableRow className="bg-primary/5">
-                            <TableCell colSpan={3} className="font-semibold">Net Invoice Amount</TableCell>
-                            <TableCell className="text-right font-bold text-primary">{formatCurrency(detail.netInvoiceAmount)}</TableCell>
-                          </TableRow>
-                        </TableBody>
-                      </Table>
-                    </div>
-                  )}
-
                   {detail.itemCostBreakdowns.length > 0 && (
-                    <div>
-                      <h4 className="font-semibold mb-3 flex items-center gap-2">
-                        <Calculator size={16} className="text-primary" />
-                        Item-wise Cost Breakdown
-                      </h4>
-                      <div className="overflow-x-auto">
-                        <Table>
-                          <TableHeader>
-                            <TableRow className="bg-muted/50">
-                              <TableHead>Item</TableHead>
-                              <TableHead className="text-right">Qty (MT)</TableHead>
-                              <TableHead className="text-right">Price/MT</TableHead>
-                              <TableHead className="text-right">Fixed Disc/MT</TableHead>
-                              <TableHead className="text-right">Payment CD/MT</TableHead>
-                              <TableHead className="text-right">Close CD/MT</TableHead>
-                              <TableHead className="text-right">Total CD/MT</TableHead>
-                              {includeAnnualDiscount && (
-                                <TableHead className="text-right">Annual Disc/MT</TableHead>
-                              )}
-                              <TableHead className="text-right">Expense/MT</TableHead>
-                              <TableHead className="text-right font-semibold">Cost/MT</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {detail.itemCostBreakdowns.map((breakdown, idx) => (
-                              <TableRow key={idx}>
-                                <TableCell className="font-medium">
-                                  {breakdown.itemName}
-                                </TableCell>
-                                <TableCell className="text-right">{formatMT(breakdown.quantityMT)}</TableCell>
-                                <TableCell className="text-right">{formatCurrency(breakdown.pricePerMT)}</TableCell>
-                                <TableCell className="text-right text-success">
-                                  {breakdown.fixedDiscPerMT > 0 ? `-${formatCurrency(breakdown.fixedDiscPerMT)}` : '-'}
-                                </TableCell>
-                                <TableCell className="text-right text-success">
-                                  {breakdown.paymentCDPerMT > 0 ? `-${formatCurrency(breakdown.paymentCDPerMT)}` : '-'}
-                                </TableCell>
-                                <TableCell className="text-right text-success">
-                                  {breakdown.invoiceCloseCDPerMT > 0 ? `-${formatCurrency(breakdown.invoiceCloseCDPerMT)}` : '-'}
-                                </TableCell>
-                                <TableCell className="text-right font-semibold text-accent">
-                                  {breakdown.totalCDPerMT > 0 ? `-${formatCurrency(breakdown.totalCDPerMT)}` : '-'}
-                                </TableCell>
+                    <Collapsible
+                      open={isSectionOpen(detail.invoice.id, 'itemCost')}
+                      onOpenChange={() => toggleSection(detail.invoice.id, 'itemCost')}
+                    >
+                      <CollapsibleTrigger className="w-full">
+                        <div className="flex items-center justify-between p-3 rounded-lg hover:bg-accent/50 transition-colors border border-border">
+                          <h4 className="font-semibold flex items-center gap-2">
+                            <Calculator size={16} className="text-primary" />
+                            Item-wise Cost Breakdown
+                          </h4>
+                          <CaretDown 
+                            className={cn(
+                              "h-5 w-5 text-muted-foreground transition-transform duration-200",
+                              isSectionOpen(detail.invoice.id, 'itemCost') && "rotate-180"
+                            )}
+                          />
+                        </div>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent className="mt-3">
+                        <div className="overflow-x-auto">
+                          <Table>
+                            <TableHeader>
+                              <TableRow className="bg-muted/50">
+                                <TableHead>Item</TableHead>
+                                <TableHead className="text-right">Qty (MT)</TableHead>
+                                <TableHead className="text-right">Price/MT</TableHead>
+                                <TableHead className="text-right">Fixed Disc/MT</TableHead>
+                                <TableHead className="text-right">Payment CD/MT</TableHead>
+                                <TableHead className="text-right">Close CD/MT</TableHead>
+                                <TableHead className="text-right">Total CD/MT</TableHead>
                                 {includeAnnualDiscount && (
-                                  <TableCell className="text-right text-success">
-                                    {detail.annualDiscountPerMT > 0 ? `-${formatCurrency(detail.annualDiscountPerMT)}` : '-'}
-                                  </TableCell>
+                                  <TableHead className="text-right">Annual Disc/MT</TableHead>
                                 )}
-                                <TableCell className="text-right text-warning">
-                                  {breakdown.expensePerMT > 0 ? `+${formatCurrency(breakdown.expensePerMT)}` : '-'}
-                                </TableCell>
-                                <TableCell className="text-right font-bold text-primary">
-                                  {formatCurrency(breakdown.costPerMT)}
-                                </TableCell>
+                                <TableHead className="text-right">Expense/MT</TableHead>
+                                <TableHead className="text-right font-semibold">Cost/MT</TableHead>
                               </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
-                      </div>
-                    </div>
+                            </TableHeader>
+                            <TableBody>
+                              {detail.itemCostBreakdowns.map((breakdown, idx) => (
+                                <TableRow key={idx}>
+                                  <TableCell className="font-medium">
+                                    {breakdown.itemName}
+                                  </TableCell>
+                                  <TableCell className="text-right">{formatMT(breakdown.quantityMT)}</TableCell>
+                                  <TableCell className="text-right">{formatCurrency(breakdown.pricePerMT)}</TableCell>
+                                  <TableCell className="text-right text-success">
+                                    {breakdown.fixedDiscPerMT > 0 ? `-${formatCurrency(breakdown.fixedDiscPerMT)}` : '-'}
+                                  </TableCell>
+                                  <TableCell className="text-right text-success">
+                                    {breakdown.paymentCDPerMT > 0 ? `-${formatCurrency(breakdown.paymentCDPerMT)}` : '-'}
+                                  </TableCell>
+                                  <TableCell className="text-right text-success">
+                                    {breakdown.invoiceCloseCDPerMT > 0 ? `-${formatCurrency(breakdown.invoiceCloseCDPerMT)}` : '-'}
+                                  </TableCell>
+                                  <TableCell className="text-right font-semibold text-accent">
+                                    {breakdown.totalCDPerMT > 0 ? `-${formatCurrency(breakdown.totalCDPerMT)}` : '-'}
+                                  </TableCell>
+                                  {includeAnnualDiscount && (
+                                    <TableCell className="text-right text-success">
+                                      {detail.annualDiscountPerMT > 0 ? `-${formatCurrency(detail.annualDiscountPerMT)}` : '-'}
+                                    </TableCell>
+                                  )}
+                                  <TableCell className="text-right text-warning">
+                                    {breakdown.expensePerMT > 0 ? `+${formatCurrency(breakdown.expensePerMT)}` : '-'}
+                                  </TableCell>
+                                  <TableCell className="text-right font-bold text-primary">
+                                    {formatCurrency(breakdown.costPerMT)}
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      </CollapsibleContent>
+                    </Collapsible>
                   )}
 
                   {detail.allocatedPayments.length > 0 && (
-                    <div>
-                      <h4 className="font-semibold mb-2 flex items-center gap-2">
-                        <CreditCard size={16} className="text-success" />
-                        Payment Allocations ({detail.allocatedPayments.length})
-                      </h4>
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Payment Date</TableHead>
-                            <TableHead>Payment Mode</TableHead>
-                            <TableHead className="text-right">Allocated Amount</TableHead>
-                            <TableHead className="text-right">Days</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {detail.allocatedPayments.map((ap, idx) => {
-                            const days = Math.floor(
-                              (new Date(ap.payment.paymentDate).getTime() - 
-                               new Date(detail.invoice.invoiceDate).getTime()) / 
-                              (1000 * 60 * 60 * 24)
-                            )
-                            const displayDays = Math.max(0, days)
-                            return (
+                    <Collapsible
+                      open={isSectionOpen(detail.invoice.id, 'payments')}
+                      onOpenChange={() => toggleSection(detail.invoice.id, 'payments')}
+                    >
+                      <CollapsibleTrigger className="w-full">
+                        <div className="flex items-center justify-between p-3 rounded-lg hover:bg-accent/50 transition-colors border border-border">
+                          <h4 className="font-semibold flex items-center gap-2">
+                            <CreditCard size={16} className="text-success" />
+                            Payment Allocations ({detail.allocatedPayments.length})
+                          </h4>
+                          <CaretDown 
+                            className={cn(
+                              "h-5 w-5 text-muted-foreground transition-transform duration-200",
+                              isSectionOpen(detail.invoice.id, 'payments') && "rotate-180"
+                            )}
+                          />
+                        </div>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent className="mt-3">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Payment Date</TableHead>
+                              <TableHead>Payment Mode</TableHead>
+                              <TableHead className="text-right">Allocated Amount</TableHead>
+                              <TableHead className="text-right">Days</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {detail.allocatedPayments.map((ap, idx) => {
+                              const days = Math.floor(
+                                (new Date(ap.payment.paymentDate).getTime() - 
+                                 new Date(detail.invoice.invoiceDate).getTime()) / 
+                                (1000 * 60 * 60 * 24)
+                              )
+                              const displayDays = Math.max(0, days)
+                              return (
+                                <TableRow key={idx}>
+                                  <TableCell>{format(new Date(ap.payment.paymentDate), 'dd MMM yyyy')}</TableCell>
+                                  <TableCell>
+                                    <Badge variant="outline">{ap.payment.mode}</Badge>
+                                  </TableCell>
+                                  <TableCell className="text-right font-semibold">
+                                    {formatCurrency(ap.allocatedAmount)}
+                                  </TableCell>
+                                  <TableCell className="text-right">
+                                    <Badge variant={displayDays === 0 ? 'default' : 'secondary'}>
+                                      {displayDays} days
+                                    </Badge>
+                                  </TableCell>
+                                </TableRow>
+                              )
+                            })}
+                          </TableBody>
+                        </Table>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  )}
+
+                  {detail.linkedExpenses.length > 0 && (
+                    <Collapsible
+                      open={isSectionOpen(detail.invoice.id, 'expenses')}
+                      onOpenChange={() => toggleSection(detail.invoice.id, 'expenses')}
+                    >
+                      <CollapsibleTrigger className="w-full">
+                        <div className="flex items-center justify-between p-3 rounded-lg hover:bg-accent/50 transition-colors border border-border">
+                          <h4 className="font-semibold flex items-center gap-2">
+                            <TrendDown size={16} className="text-warning" />
+                            Linked Expenses ({detail.linkedExpenses.length})
+                          </h4>
+                          <CaretDown 
+                            className={cn(
+                              "h-5 w-5 text-muted-foreground transition-transform duration-200",
+                              isSectionOpen(detail.invoice.id, 'expenses') && "rotate-180"
+                            )}
+                          />
+                        </div>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent className="mt-3">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Expense Type</TableHead>
+                              <TableHead>Date</TableHead>
+                              <TableHead>Notes</TableHead>
+                              <TableHead className="text-right">Amount</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {detail.linkedExpenses.map((le, idx) => (
                               <TableRow key={idx}>
-                                <TableCell>{format(new Date(ap.payment.paymentDate), 'dd MMM yyyy')}</TableCell>
-                                <TableCell>
-                                  <Badge variant="outline">{ap.payment.mode}</Badge>
-                                </TableCell>
-                                <TableCell className="text-right font-semibold">
-                                  {formatCurrency(ap.allocatedAmount)}
-                                </TableCell>
-                                <TableCell className="text-right">
-                                  <Badge variant={displayDays === 0 ? 'default' : 'secondary'}>
-                                    {displayDays} days
-                                  </Badge>
-                                </TableCell>
+                                <TableCell className="font-medium">{le.expenseType.name}</TableCell>
+                                <TableCell>{format(new Date(le.expense.expenseDate), 'dd MMM yyyy')}</TableCell>
+                                <TableCell className="text-sm text-muted-foreground">{le.expense.notes || '-'}</TableCell>
+                                <TableCell className="text-right font-semibold">{formatCurrency(le.expense.amount)}</TableCell>
                               </TableRow>
-                            )
-                          })}
-                        </TableBody>
-                      </Table>
-                    </div>
+                            ))}
+                            <TableRow className="bg-muted/50">
+                              <TableCell colSpan={3} className="font-semibold">Total Linked Expense</TableCell>
+                              <TableCell className="text-right font-bold">{formatCurrency(detail.totalLinkedExpense)}</TableCell>
+                            </TableRow>
+                            <TableRow className="bg-primary/5">
+                              <TableCell colSpan={3} className="font-semibold">Net Invoice Amount</TableCell>
+                              <TableCell className="text-right font-bold text-primary">{formatCurrency(detail.netInvoiceAmount)}</TableCell>
+                            </TableRow>
+                          </TableBody>
+                        </Table>
+                      </CollapsibleContent>
+                    </Collapsible>
                   )}
                 </CardContent>
               </Card>
