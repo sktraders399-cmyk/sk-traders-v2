@@ -113,7 +113,7 @@ export default function PurchaseInvoiceDetailsPage({
   }
 
   const isSectionOpen = (invoiceId: string, section: string) => {
-    return collapsedSections[invoiceId]?.[section] ?? true
+    return collapsedSections[invoiceId]?.[section] ?? false
   }
 
   const supplierMap = useMemo(() => new Map(suppliers.map(s => [s.id, s])), [suppliers])
@@ -435,33 +435,50 @@ export default function PurchaseInvoiceDetailsPage({
           <div className="space-y-4">
             {filteredInvoiceDetails.map(detail => (
               <Card key={detail.invoice.id} className="border-l-4 border-l-primary">
-                <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <div className="flex items-center gap-3 mb-2">
-                        <CardTitle className="text-xl">{detail.invoice.invoiceNo}</CardTitle>
-                        {getStatusBadge(detail.status)}
+                <Collapsible
+                  open={isSectionOpen(detail.invoice.id, 'invoice')}
+                  onOpenChange={() => toggleSection(detail.invoice.id, 'invoice')}
+                >
+                  <CollapsibleTrigger className="w-full">
+                    <CardHeader className="pb-3 hover:bg-accent/50 transition-colors">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-4 flex-1">
+                          <CaretDown 
+                            className={cn(
+                              "h-5 w-5 text-muted-foreground transition-transform duration-200 flex-shrink-0",
+                              isSectionOpen(detail.invoice.id, 'invoice') && "rotate-180"
+                            )}
+                          />
+                          <div className="text-left">
+                            <div className="flex items-center gap-3">
+                              <span className="font-bold text-lg">{detail.invoice.invoiceNo}</span>
+                              {getStatusBadge(detail.status)}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-6 text-sm">
+                          <div>
+                            <span className="text-muted-foreground">Supplier: </span>
+                            <span className="font-medium">{detail.supplier.name}</span>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground">Date: </span>
+                            <span className="font-medium">{format(new Date(detail.invoice.invoiceDate), 'dd MMM yyyy')}</span>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground">Qty: </span>
+                            <span className="font-semibold">{formatMT(detail.invoice.quantityMT)}</span>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground">Amount: </span>
+                            <span className="font-bold text-primary">{formatCurrency(detail.invoice.invoiceAmount)}</span>
+                          </div>
+                        </div>
                       </div>
-                      <div className="text-sm text-muted-foreground">
-                        <span className="font-medium">{detail.supplier.name}</span>
-                        {' • '}
-                        <span className="flex items-center gap-1 inline-flex">
-                          <Calendar size={14} />
-                          {format(new Date(detail.invoice.invoiceDate), 'dd MMM yyyy')}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-2xl font-bold text-primary">
-                        {formatCurrency(detail.invoice.invoiceAmount)}
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        {formatMT(detail.invoice.quantityMT)}
-                      </div>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
+                    </CardHeader>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <CardContent className="space-y-4 pt-4">
                   {includeAnnualDiscount && detail.annualDiscountPerMT > 0 && (
                     <div className="bg-accent/10 border-l-4 border-l-accent rounded-lg p-4">
                       <div className="flex items-center gap-2 mb-2">
@@ -756,7 +773,9 @@ export default function PurchaseInvoiceDetailsPage({
                       </CollapsibleContent>
                     </Collapsible>
                   )}
-                </CardContent>
+                    </CardContent>
+                  </CollapsibleContent>
+                </Collapsible>
               </Card>
             ))}
 
