@@ -191,7 +191,13 @@ export default function MasterDashboardPage({
       .slice(0, 5)
   }, [expenseEntries, expenseTypes])
 
-  const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8']
+  const COLORS = [
+    'hsl(var(--primary))',
+    'hsl(var(--accent))',
+    'hsl(var(--success))',
+    'hsl(var(--chart-2))',
+    'hsl(var(--chart-4))'
+  ]
 
   const recentTransactions = useMemo(() => {
     const allTransactions: Array<{
