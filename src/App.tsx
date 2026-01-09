@@ -48,7 +48,7 @@ import {
   DownloadSimple,
   UploadSimple
 } from '@phosphor-icons/react'
-import { toast } from 'sonner'
+import { toast, Toaster } from 'sonner'
 import { getCurrentFY } from '@/lib/calculations'
 import { cn } from '@/lib/utils'
 import { createBackup, downloadBackup, validateBackup, BackupData } from '@/lib/backup-utils'
@@ -519,8 +519,10 @@ function App() {
   }
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden">
-      <aside className="w-64 bg-card border-r border-border flex flex-col">
+    <>
+      <Toaster position="top-right" richColors />
+      <div className="flex h-screen bg-background overflow-hidden">
+        <aside className="w-64 bg-card border-r border-border flex flex-col">
         <div className="p-6 border-b border-border">
           <div className="flex items-center gap-3 mb-1">
             <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
@@ -816,6 +818,7 @@ function App() {
         </div>
       </main>
     </div>
+    </>
   )
 }
 
