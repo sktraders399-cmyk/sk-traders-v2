@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge'
 import { Plus, CurrencyInr, Trash, Info, PencilSimple, FunnelSimple } from '@phosphor-icons/react'
 import { formatCurrency, getFYMonths } from '@/lib/calculations'
 import { startOfMonth, endOfMonth, isWithinInterval, parseISO, format } from 'date-fns'
+import { toast } from 'sonner'
 
 interface CustomerPaymentsPageProps {
   customerPayments: CustomerPayment[]
@@ -56,7 +57,9 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
     e.preventDefault()
     
     if (isLocked) {
-      alert('Data is locked. Please unlock to make changes.')
+      toast.error('Cannot save in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
       return
     }
     
@@ -88,18 +91,37 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
   }
 
   const handleEdit = (payment: CustomerPayment) => {
+    if (isLocked) {
+      toast.error('Cannot edit in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
     setEditingPayment(payment)
     setOpen(true)
   }
 
   const deletePayment = (id: string) => {
     if (isLocked) {
-      alert('Data is locked. Please unlock to make changes.')
+      toast.error('Cannot delete in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
       return
     }
     if (confirm('Are you sure you want to delete this payment?')) {
       setCustomerPayments((prev) => prev.filter((p) => p.id !== id))
     }
+  }
+
+  const handleAdd = () => {
+    if (isLocked) {
+      toast.error('Cannot add in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    setEditingPayment(null)
+    setOpen(true)
   }
 
   const handleOpenChange = (newOpen: boolean) => {
@@ -150,7 +172,7 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
             </h3>
             <Dialog open={open} onOpenChange={handleOpenChange}>
               <DialogTrigger asChild>
-                <Button disabled={customers.length === 0}>
+                <Button onClick={handleAdd} disabled={customers.length === 0}>
                   <Plus size={18} weight="bold" />
                   Add Payment
                 </Button>

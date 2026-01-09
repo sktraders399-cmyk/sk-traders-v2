@@ -12,6 +12,7 @@ import { Plus, CurrencyDollar, Trash, Info, PencilSimple, FunnelSimple } from '@
 import { formatCurrency, calculatePaymentAllocations, isPaymentAdvance, getFYMonths } from '@/lib/calculations'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { startOfMonth, endOfMonth, isWithinInterval, parseISO, format } from 'date-fns'
+import { toast } from 'sonner'
 
 interface PaymentsPageProps {
   payments: Payment[]
@@ -63,7 +64,9 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
     e.preventDefault()
     
     if (isLocked) {
-      alert('Data is locked. Please unlock to make changes.')
+      toast.error('Cannot save in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
       return
     }
     
@@ -94,18 +97,37 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
   }
 
   const handleEdit = (payment: Payment) => {
+    if (isLocked) {
+      toast.error('Cannot edit in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
     setEditingPayment(payment)
     setOpen(true)
   }
 
   const handleDelete = (id: string) => {
     if (isLocked) {
-      alert('Data is locked. Please unlock to make changes.')
+      toast.error('Cannot delete in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
       return
     }
     if (confirm('Are you sure you want to delete this payment? This will affect all FIFO allocations.')) {
       setPayments((prev) => prev.filter(p => p.id !== id))
     }
+  }
+
+  const handleAdd = () => {
+    if (isLocked) {
+      toast.error('Cannot add in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    setEditingPayment(null)
+    setOpen(true)
   }
 
   const handleOpenChange = (newOpen: boolean) => {
@@ -129,7 +151,7 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
         </div>
         <Dialog open={open} onOpenChange={handleOpenChange}>
           <DialogTrigger asChild>
-            <Button disabled={suppliers.length === 0}>
+            <Button onClick={handleAdd} disabled={suppliers.length === 0}>
               <Plus className="mr-2" size={18} />
               Add Payment
             </Button>

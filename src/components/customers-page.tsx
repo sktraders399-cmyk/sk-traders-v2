@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Plus, UserCircle, Trash } from '@phosphor-icons/react'
 import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'sonner'
 
 interface CustomersPageProps {
   customers: Customer[]
@@ -35,9 +36,25 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
   }
 
   const deleteCustomer = (id: string) => {
+    if (isLocked) {
+      toast.error('Cannot delete in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
     if (confirm('Are you sure you want to delete this customer?')) {
       setCustomers((prev) => prev.filter((c) => c.id !== id))
     }
+  }
+
+  const handleAdd = () => {
+    if (isLocked) {
+      toast.error('Cannot add in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    setOpen(true)
   }
 
   return (
@@ -50,7 +67,7 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
           </CardTitle>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-              <Button>
+              <Button onClick={handleAdd}>
                 <Plus size={18} weight="bold" />
                 Add Customer
               </Button>

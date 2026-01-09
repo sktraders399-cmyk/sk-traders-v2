@@ -65,6 +65,12 @@ export default function ExpenseEntriesPage({
   }
 
   const handleEdit = (expense: ExpenseEntry) => {
+    if (isLocked) {
+      toast.error('Cannot edit in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
     setEditingExpense(expense)
     setSupplierId(expense.supplierId || '')
     setExpenseTypeId(expense.expenseTypeId)
@@ -77,7 +83,9 @@ export default function ExpenseEntriesPage({
 
   const handleAddExpense = () => {
     if (isLocked) {
-      toast.error('Data is locked. Please unlock to make changes.')
+      toast.error('Cannot save in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
       return
     }
     
@@ -134,7 +142,9 @@ export default function ExpenseEntriesPage({
 
   const handleDeleteExpense = (id: string) => {
     if (isLocked) {
-      toast.error('Data is locked. Please unlock to make changes.')
+      toast.error('Cannot delete in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
       return
     }
     setExpenseEntries((prev) => prev.filter(e => e.id !== id))
@@ -296,7 +306,15 @@ export default function ExpenseEntriesPage({
           if (!open) resetForm()
         }}>
           <DialogTrigger asChild>
-            <Button disabled={expenseTypes.length === 0}>
+            <Button onClick={() => {
+              if (isLocked) {
+                toast.error('Cannot add in locked mode', {
+                  description: 'Unlock the data in Settings to make changes'
+                })
+                return
+              }
+              setIsAddDialogOpen(true)
+            }} disabled={expenseTypes.length === 0}>
               <Plus className="mr-2" size={18} weight="bold" />
               Add Expense
             </Button>

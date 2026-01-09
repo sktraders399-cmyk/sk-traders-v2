@@ -11,6 +11,7 @@ import { Plus, Receipt, Trash, X, Info, PencilSimple, FunnelSimple } from '@phos
 import { formatCurrency, formatMT, getFYMonths } from '@/lib/calculations'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
+import { toast } from 'sonner'
 
 interface InvoicesPageProps {
   invoices: PurchaseInvoice[]
@@ -94,7 +95,9 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
     e.preventDefault()
     
     if (isLocked) {
-      alert('Data is locked. Please unlock to make changes.')
+      toast.error('Cannot save in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
       return
     }
     
@@ -174,6 +177,12 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
   }
 
   const handleEdit = (invoice: PurchaseInvoice) => {
+    if (isLocked) {
+      toast.error('Cannot edit in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
     setEditingInvoice(invoice)
     setInvoiceItems(invoice.items || [])
     setOpen(true)
@@ -181,12 +190,25 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
 
   const handleDelete = (id: string) => {
     if (isLocked) {
-      alert('Data is locked. Please unlock to make changes.')
+      toast.error('Cannot delete in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
       return
     }
     if (confirm('Are you sure you want to delete this invoice? This will affect all related calculations.')) {
       setInvoices((prev) => prev.filter(inv => inv.id !== id))
     }
+  }
+
+  const handleAdd = () => {
+    if (isLocked) {
+      toast.error('Cannot add in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    setEditingInvoice(null)
+    setOpen(true)
   }
 
   const supplierMap = new Map(suppliers.map(s => [s.id, s]))
@@ -206,7 +228,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         </div>
         <Dialog open={open} onOpenChange={handleOpenChange}>
           <DialogTrigger asChild>
-            <Button disabled={suppliers.length === 0 || items.length === 0} size="sm">
+            <Button onClick={handleAdd} disabled={suppliers.length === 0 || items.length === 0} size="sm">
               <Plus className="mr-1.5" size={16} />
               Add Invoice
             </Button>

@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
 import { Plus, Target, Trash, FilePdf, FileText } from '@phosphor-icons/react'
+import { toast } from 'sonner'
 import { 
   formatCurrency,
   formatMT,
@@ -93,7 +94,9 @@ export default function AnnualDiscountPage({
     e.preventDefault()
     
     if (isLocked) {
-      alert('Data is locked. Please unlock to make changes.')
+      toast.error('Cannot save in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
       return
     }
     
@@ -130,7 +133,9 @@ export default function AnnualDiscountPage({
 
   const handleDelete = (id: string) => {
     if (isLocked) {
-      alert('Data is locked. Please unlock to make changes.')
+      toast.error('Cannot delete in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
       return
     }
     if (confirm('Are you sure you want to delete this received annual discount? This will recalculate all pending amounts.')) {
@@ -149,6 +154,16 @@ export default function AnnualDiscountPage({
         })
       })
     }
+  }
+
+  const handleAdd = () => {
+    if (isLocked) {
+      toast.error('Cannot add in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    setOpen(true)
   }
 
   const supplierMap = new Map(suppliers.map(s => [s.id, s]))
@@ -216,7 +231,7 @@ export default function AnnualDiscountPage({
           </Button>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-              <Button disabled={suppliersWithTargets.length === 0}>
+              <Button onClick={handleAdd} disabled={suppliersWithTargets.length === 0}>
                 <Plus className="mr-2" size={18} />
                 Receive Annual Discount
               </Button>

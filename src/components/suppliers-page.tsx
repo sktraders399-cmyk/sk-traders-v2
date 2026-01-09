@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Plus, Trash, Building } from '@phosphor-icons/react'
 import { formatCurrency } from '@/lib/calculations'
+import { toast } from 'sonner'
 
 interface SuppliersPageProps {
   suppliers: Supplier[]
@@ -67,9 +68,37 @@ export default function SuppliersPage({ suppliers, setSuppliers, isLocked = fals
   }
 
   const handleDelete = (id: string) => {
+    if (isLocked) {
+      toast.error('Cannot delete in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
     if (confirm('Are you sure you want to delete this supplier?')) {
       setSuppliers((prev) => prev.filter(s => s.id !== id))
     }
+  }
+
+  const handleEdit = (supplier: Supplier) => {
+    if (isLocked) {
+      toast.error('Cannot edit in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    setEditingSupplier(supplier)
+    setOpen(true)
+  }
+
+  const handleAdd = () => {
+    if (isLocked) {
+      toast.error('Cannot add in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    setEditingSupplier(null)
+    setOpen(true)
   }
 
   return (
@@ -83,7 +112,7 @@ export default function SuppliersPage({ suppliers, setSuppliers, isLocked = fals
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button onClick={() => setEditingSupplier(null)} size="sm" disabled={isLocked}>
+            <Button onClick={handleAdd} size="sm">
               <Plus className="mr-1.5" size={16} />
               Add Supplier
             </Button>
@@ -125,11 +154,7 @@ export default function SuppliersPage({ suppliers, setSuppliers, isLocked = fals
                       variant="outline" 
                       size="sm"
                       className="h-7 px-2 text-xs"
-                      onClick={() => {
-                        setEditingSupplier(supplier)
-                        setOpen(true)
-                      }}
-                      disabled={isLocked}
+                      onClick={() => handleEdit(supplier)}
                     >
                       Edit
                     </Button>
@@ -138,7 +163,6 @@ export default function SuppliersPage({ suppliers, setSuppliers, isLocked = fals
                       size="sm"
                       className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
                       onClick={() => handleDelete(supplier.id)}
-                      disabled={isLocked}
                     >
                       <Trash size={14} />
                     </Button>

@@ -29,6 +29,13 @@ export default function ExpenseTypesPage({ expenseTypes, setExpenseTypes, expens
   const [linkType, setLinkType] = useState<'invoice' | 'netprofit'>('netprofit')
 
   const handleAddExpenseType = () => {
+    if (isLocked) {
+      toast.error('Cannot save in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    
     if (!name.trim()) {
       toast.error('Please enter expense type name')
       return
@@ -55,6 +62,13 @@ export default function ExpenseTypesPage({ expenseTypes, setExpenseTypes, expens
   }
 
   const handleDeleteClick = (expenseType: ExpenseType) => {
+    if (isLocked) {
+      toast.error('Cannot delete in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    
     const entriesCount = getExpenseEntriesCount(expenseType.id)
     
     if (entriesCount > 0) {
@@ -86,7 +100,15 @@ export default function ExpenseTypesPage({ expenseTypes, setExpenseTypes, expens
         </div>
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
           <DialogTrigger asChild>
-            <Button>
+            <Button onClick={() => {
+              if (isLocked) {
+                toast.error('Cannot add in locked mode', {
+                  description: 'Unlock the data in Settings to make changes'
+                })
+                return
+              }
+              setIsAddDialogOpen(true)
+            }}>
               <Plus className="mr-2" size={18} weight="bold" />
               Add Expense Type
             </Button>

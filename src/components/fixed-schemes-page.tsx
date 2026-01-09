@@ -30,6 +30,14 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    
+    if (isLocked) {
+      toast.error('Cannot save in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    
     const formData = new FormData(e.currentTarget)
     
     const supplierId = formData.get('supplierId') as string
@@ -70,10 +78,38 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
   }
 
   const handleDelete = (id: string) => {
+    if (isLocked) {
+      toast.error('Cannot delete in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
     if (confirm('Are you sure you want to delete this fixed scheme? This will affect all discount calculations.')) {
       setFixedSchemes((prev) => prev.filter(s => s.id !== id))
       toast.success('Fixed scheme deleted successfully')
     }
+  }
+
+  const handleEdit = (scheme: FixedScheme) => {
+    if (isLocked) {
+      toast.error('Cannot edit in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    setEditingScheme(scheme)
+    setOpen(true)
+  }
+
+  const handleAdd = () => {
+    if (isLocked) {
+      toast.error('Cannot add in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    setEditingScheme(null)
+    setOpen(true)
   }
 
   const getSupplierName = (supplierId: string) => {
@@ -156,7 +192,7 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button onClick={() => setEditingScheme(null)}>
+            <Button onClick={handleAdd}>
               <Plus className="mr-2" size={18} />
               Add Fixed Scheme
             </Button>
@@ -343,10 +379,7 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
                           <Button 
                             variant="ghost" 
                             size="sm"
-                            onClick={() => {
-                              setEditingScheme(scheme)
-                              setOpen(true)
-                            }}
+                            onClick={() => handleEdit(scheme)}
                           >
                             Edit
                           </Button>

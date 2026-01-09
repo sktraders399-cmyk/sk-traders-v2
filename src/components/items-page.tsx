@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Plus, Package, Trash } from '@phosphor-icons/react'
 import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'sonner'
 
 interface ItemsPageProps {
   items: Item[]
@@ -35,9 +36,25 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
   }
 
   const handleDelete = (id: string) => {
+    if (isLocked) {
+      toast.error('Cannot delete in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
     if (confirm('Are you sure you want to delete this item?')) {
       setItems((prev) => prev.filter(item => item.id !== id))
     }
+  }
+
+  const handleAdd = () => {
+    if (isLocked) {
+      toast.error('Cannot add in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    setOpen(true)
   }
 
   return (
@@ -51,7 +68,7 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button>
+            <Button onClick={handleAdd}>
               <Plus className="mr-2" size={18} />
               Add Item
             </Button>

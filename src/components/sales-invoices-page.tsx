@@ -12,6 +12,7 @@ import { formatCurrency, formatMT, getFYMonths } from '@/lib/calculations'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
 import { startOfMonth, endOfMonth, isWithinInterval, parseISO, format } from 'date-fns'
+import { toast } from 'sonner'
 
 interface SalesInvoicesPageProps {
   salesInvoices: SalesInvoice[]
@@ -94,7 +95,9 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
     e.preventDefault()
     
     if (isLocked) {
-      alert('Data is locked. Please unlock to make changes.')
+      toast.error('Cannot save in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
       return
     }
     
@@ -174,6 +177,12 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
   }
 
   const handleEdit = (invoice: SalesInvoice) => {
+    if (isLocked) {
+      toast.error('Cannot edit in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
     setEditingInvoice(invoice)
     setInvoiceItems(invoice.items || [])
     setOpen(true)
@@ -181,12 +190,25 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
 
   const deleteInvoice = (id: string) => {
     if (isLocked) {
-      alert('Data is locked. Please unlock to make changes.')
+      toast.error('Cannot delete in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
       return
     }
     if (confirm('Are you sure you want to delete this sales invoice?')) {
       setSalesInvoices((prev) => prev.filter((inv) => inv.id !== id))
     }
+  }
+
+  const handleAdd = () => {
+    if (isLocked) {
+      toast.error('Cannot add in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    setEditingInvoice(null)
+    setOpen(true)
   }
 
   const getCustomerName = (customerId: string) => {
@@ -246,7 +268,7 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
             </h3>
             <Dialog open={open} onOpenChange={handleOpenChange}>
               <DialogTrigger asChild>
-                <Button disabled={customers.length === 0 || items.length === 0}>
+                <Button onClick={handleAdd} disabled={customers.length === 0 || items.length === 0}>
                   <Plus size={18} weight="bold" />
                   Add Sales Invoice
                 </Button>
