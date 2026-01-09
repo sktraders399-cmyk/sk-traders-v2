@@ -93,18 +93,29 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
 
-    const totalQty = invoiceItems.reduce((sum, item) => sum + item.quantityMT, 0)
-    const totalAmt = invoiceItems.reduce((sum, item) => sum + item.amount, 0)
-
     if (invoiceItems.length === 0) {
       alert('Please add at least one item to the invoice')
       return
     }
 
-    if (totalQty <= 0 || totalAmt <= 0) {
-      alert('Please enter valid quantities and rates')
-      return
+    for (let i = 0; i < invoiceItems.length; i++) {
+      const item = invoiceItems[i]
+      if (!item.itemId) {
+        alert(`Row ${i + 1}: Please select an item`)
+        return
+      }
+      if (!item.quantityMT || item.quantityMT <= 0) {
+        alert(`Row ${i + 1}: Please enter a valid quantity (greater than 0)`)
+        return
+      }
+      if (!item.rate || item.rate <= 0) {
+        alert(`Row ${i + 1}: Please enter a valid rate (greater than 0)`)
+        return
+      }
     }
+
+    const totalQty = invoiceItems.reduce((sum, item) => sum + item.quantityMT, 0)
+    const totalAmt = invoiceItems.reduce((sum, item) => sum + item.amount, 0)
 
     if (editingInvoice) {
       const updated: PurchaseInvoice = {
@@ -267,9 +278,15 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                       <Table>
                         <TableHeader className="sticky top-0 bg-muted/50 z-10">
                           <TableRow className="hover:bg-muted/50">
-                            <TableHead className="font-semibold text-foreground min-w-[200px] w-[33%] px-4">Item</TableHead>
-                            <TableHead className="font-semibold text-foreground min-w-[130px] w-[19%] px-3">Quantity (MT)</TableHead>
-                            <TableHead className="font-semibold text-foreground min-w-[120px] w-[19%] px-3">Rate (₹)</TableHead>
+                            <TableHead className="font-semibold text-foreground min-w-[200px] w-[33%] px-4">
+                              Item <span className="text-destructive">*</span>
+                            </TableHead>
+                            <TableHead className="font-semibold text-foreground min-w-[130px] w-[19%] px-3">
+                              Quantity (MT) <span className="text-destructive">*</span>
+                            </TableHead>
+                            <TableHead className="font-semibold text-foreground min-w-[120px] w-[19%] px-3">
+                              Rate (₹) <span className="text-destructive">*</span>
+                            </TableHead>
                             <TableHead className="font-semibold text-foreground min-w-[140px] w-[21%] px-3">Amount (₹)</TableHead>
                             <TableHead className="min-w-[50px] w-[8%] px-2"></TableHead>
                           </TableRow>
