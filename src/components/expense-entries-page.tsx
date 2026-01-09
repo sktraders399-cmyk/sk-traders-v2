@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,8 +10,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ExpenseEntry, ExpenseType, Supplier, PurchaseInvoice } from '@/lib/types'
-import { Plus, Trash, CurrencyInr, LinkSimple, TrendDown } from '@phosphor-icons/react'
+import { Plus, Trash, CurrencyInr, LinkSimple, TrendDown, PencilSimple } from '@phosphor-icons/react'
 import { toast } from 'sonner'
+import { startOfMonth, endOfMonth, isWithinInterval, parseISO, format } from 'date-fns'
 
 interface ExpenseEntriesPageProps {
   expenseEntries: ExpenseEntry[]
@@ -31,12 +32,14 @@ export default function ExpenseEntriesPage({
   currentFY
 }: ExpenseEntriesPageProps) {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
+  const [editingExpense, setEditingExpense] = useState<ExpenseEntry | null>(null)
   const [supplierId, setSupplierId] = useState('')
   const [expenseTypeId, setExpenseTypeId] = useState('')
   const [expenseDate, setExpenseDate] = useState('')
   const [amount, setAmount] = useState('')
   const [linkedInvoiceId, setLinkedInvoiceId] = useState<string>('')
   const [notes, setNotes] = useState('')
+  const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'))
 
   const selectedExpenseType = expenseTypes.find(et => et.id === expenseTypeId)
   const linkType = selectedExpenseType?.linkType || 'netprofit'
@@ -48,6 +51,18 @@ export default function ExpenseEntriesPage({
     setAmount('')
     setLinkedInvoiceId('')
     setNotes('')
+    setEditingExpense(null)
+  }
+
+  const handleEdit = (expense: ExpenseEntry) => {
+    setEditingExpense(expense)
+    setSupplierId(expense.supplierId)
+    setExpenseTypeId(expense.expenseTypeId)
+    setExpenseDate(expense.expenseDate)
+    setAmount(expense.amount.toString())
+    setLinkedInvoiceId(expense.linkedInvoiceId || '')
+    setNotes(expense.notes || '')
+    setIsAddDialogOpen(true)
   }
 
   const handleAddExpense = () => {
@@ -72,22 +87,35 @@ export default function ExpenseEntriesPage({
       return
     }
 
-    const newExpense: ExpenseEntry = {
-      id: `exp-${Date.now()}`,
-      supplierId,
-      expenseTypeId,
-      expenseDate,
-      amount: parseFloat(amount),
-      linkedInvoiceId: linkType === 'invoice' && linkedInvoiceId ? linkedInvoiceId : undefined,
-      notes: notes.trim() || undefined,
-      fy: currentFY
+    if (editingExpense) {
+      const updatedExpense: ExpenseEntry = {
+        ...editingExpense,
+        supplierId,
+        expenseTypeId,
+        expenseDate,
+        amount: parseFloat(amount),
+        linkedInvoiceId: linkType === 'invoice' && linkedInvoiceId ? linkedInvoiceId : undefined,
+        notes: notes.trim() || undefined,
+      }
+      setExpenseEntries((prev) => prev.map(e => e.id === editingExpense.id ? updatedExpense : e))
+      toast.success('Expense entry updated successfully')
+    } else {
+      const newExpense: ExpenseEntry = {
+        id: `exp-${Date.now()}`,
+        supplierId,
+        expenseTypeId,
+        expenseDate,
+        amount: parseFloat(amount),
+        linkedInvoiceId: linkType === 'invoice' && linkedInvoiceId ? linkedInvoiceId : undefined,
+        notes: notes.trim() || undefined,
+        fy: currentFY
+      }
+      setExpenseEntries((prev) => [...prev, newExpense])
+      toast.success('Expense entry added successfully')
     }
-
-    setExpenseEntries((prev) => [...prev, newExpense])
     
     resetForm()
     setIsAddDialogOpen(false)
-    toast.success('Expense entry added successfully')
   }
 
   const handleDeleteExpense = (id: string) => {
@@ -99,8 +127,22 @@ export default function ExpenseEntriesPage({
     ? invoices.filter(inv => inv.supplierId === supplierId && inv.fy === currentFY)
     : []
 
-  const invoiceLinkedExpenses = expenseEntries.filter(e => e.linkedInvoiceId && e.fy === currentFY)
-  const netProfitExpenses = expenseEntries.filter(e => !e.linkedInvoiceId && e.fy === currentFY)
+  const fyExpenses = expenseEntries.filter(e => e.fy === currentFY)
+  
+  const filteredExpenses = useMemo(() => {
+    if (!selectedMonth) return fyExpenses
+    
+    const monthStart = startOfMonth(parseISO(selectedMonth + '-01'))
+    const monthEnd = endOfMonth(parseISO(selectedMonth + '-01'))
+    
+    return fyExpenses.filter(e => {
+      const eDate = parseISO(e.expenseDate)
+      return isWithinInterval(eDate, { start: monthStart, end: monthEnd })
+    })
+  }, [fyExpenses, selectedMonth])
+
+  const invoiceLinkedExpenses = filteredExpenses.filter(e => e.linkedInvoiceId)
+  const netProfitExpenses = filteredExpenses.filter(e => !e.linkedInvoiceId)
 
   const totalInvoiceLinked = invoiceLinkedExpenses.reduce((sum, e) => sum + e.amount, 0)
   const totalNetProfit = netProfitExpenses.reduce((sum, e) => sum + e.amount, 0)
@@ -180,13 +222,24 @@ export default function ExpenseEntriesPage({
                     {expense.notes || '-'}
                   </TableCell>
                   <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDeleteExpense(expense.id)}
-                    >
-                      <Trash size={16} className="text-destructive" />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleEdit(expense)}
+                        className="text-primary hover:text-primary hover:bg-primary/10"
+                      >
+                        <PencilSimple size={16} />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDeleteExpense(expense.id)}
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash size={16} />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               )
@@ -209,18 +262,34 @@ export default function ExpenseEntriesPage({
             <p className="text-sm text-muted-foreground">Track expenses linked to invoices or net profit</p>
           </div>
         </div>
-        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-          <DialogTrigger asChild>
-            <Button disabled={expenseTypes.length === 0}>
-              <Plus className="mr-2" size={18} weight="bold" />
-              Add Expense
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>Add Expense Entry</DialogTitle>
-              <DialogDescription>Record a new expense for cost tracking</DialogDescription>
-            </DialogHeader>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Label htmlFor="month-filter" className="text-sm text-muted-foreground whitespace-nowrap">
+              Filter by Month:
+            </Label>
+            <Input
+              id="month-filter"
+              type="month"
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="w-[180px]"
+            />
+          </div>
+          <Dialog open={isAddDialogOpen} onOpenChange={(open) => {
+            setIsAddDialogOpen(open)
+            if (!open) resetForm()
+          }}>
+            <DialogTrigger asChild>
+              <Button disabled={expenseTypes.length === 0}>
+                <Plus className="mr-2" size={18} weight="bold" />
+                Add Expense
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>{editingExpense ? 'Edit Expense Entry' : 'Add Expense Entry'}</DialogTitle>
+                <DialogDescription>Record a new expense for cost tracking</DialogDescription>
+              </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -346,11 +415,12 @@ export default function ExpenseEntriesPage({
                 Cancel
               </Button>
               <Button onClick={handleAddExpense}>
-                Add Expense
+                {editingExpense ? 'Update Expense' : 'Add Expense'}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       {expenseTypes.length === 0 && (
@@ -407,7 +477,7 @@ export default function ExpenseEntriesPage({
               <CardDescription>Complete list of all expenses for FY {currentFY}</CardDescription>
             </CardHeader>
             <CardContent>
-              {renderExpenseTable(expenseEntries.filter(e => e.fy === currentFY))}
+              {renderExpenseTable(filteredExpenses)}
             </CardContent>
           </Card>
         </TabsContent>

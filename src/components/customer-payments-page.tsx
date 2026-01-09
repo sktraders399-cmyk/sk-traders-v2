@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { CustomerPayment, Customer } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -8,8 +8,9 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
-import { Plus, CurrencyInr, Trash, Info } from '@phosphor-icons/react'
+import { Plus, CurrencyInr, Trash, Info, PencilSimple } from '@phosphor-icons/react'
 import { formatCurrency } from '@/lib/calculations'
+import { startOfMonth, endOfMonth, isWithinInterval, parseISO, format } from 'date-fns'
 
 interface CustomerPaymentsPageProps {
   customerPayments: CustomerPayment[]
@@ -20,31 +21,71 @@ interface CustomerPaymentsPageProps {
 
 export default function CustomerPaymentsPage({ customerPayments, setCustomerPayments, customers, currentFY }: CustomerPaymentsPageProps) {
   const [open, setOpen] = useState(false)
+  const [editingPayment, setEditingPayment] = useState<CustomerPayment | null>(null)
+  const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'))
 
   const fyPayments = customerPayments.filter(p => p.fy === currentFY)
-  const totalReceived = fyPayments.reduce((sum, p) => sum + p.amount, 0)
+  
+  const filteredPayments = useMemo(() => {
+    if (!selectedMonth) return fyPayments
+    
+    const monthStart = startOfMonth(parseISO(selectedMonth + '-01'))
+    const monthEnd = endOfMonth(parseISO(selectedMonth + '-01'))
+    
+    return fyPayments.filter(p => {
+      const pDate = parseISO(p.paymentDate)
+      return isWithinInterval(pDate, { start: monthStart, end: monthEnd })
+    })
+  }, [fyPayments, selectedMonth])
+  
+  const totalReceived = filteredPayments.reduce((sum, p) => sum + p.amount, 0)
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
 
-    const payment: CustomerPayment = {
-      id: `customer-payment-${Date.now()}`,
-      customerId: formData.get('customerId') as string,
-      paymentDate: formData.get('paymentDate') as string,
-      amount: parseFloat(formData.get('amount') as string),
-      mode: formData.get('mode') as 'NEFT' | 'Cash' | 'Cheque' | 'UPI',
-      notes: formData.get('notes') as string || undefined,
-      fy: currentFY
+    if (editingPayment) {
+      const updatedPayment: CustomerPayment = {
+        ...editingPayment,
+        customerId: formData.get('customerId') as string,
+        paymentDate: formData.get('paymentDate') as string,
+        amount: parseFloat(formData.get('amount') as string),
+        mode: formData.get('mode') as 'NEFT' | 'Cash' | 'Cheque' | 'UPI',
+        notes: formData.get('notes') as string || undefined,
+      }
+      setCustomerPayments((prev) => prev.map(p => p.id === editingPayment.id ? updatedPayment : p))
+    } else {
+      const payment: CustomerPayment = {
+        id: `customer-payment-${Date.now()}`,
+        customerId: formData.get('customerId') as string,
+        paymentDate: formData.get('paymentDate') as string,
+        amount: parseFloat(formData.get('amount') as string),
+        mode: formData.get('mode') as 'NEFT' | 'Cash' | 'Cheque' | 'UPI',
+        notes: formData.get('notes') as string || undefined,
+        fy: currentFY
+      }
+      setCustomerPayments((prev) => [...prev, payment])
     }
 
-    setCustomerPayments((prev) => [...prev, payment])
     setOpen(false)
+    setEditingPayment(null)
+  }
+
+  const handleEdit = (payment: CustomerPayment) => {
+    setEditingPayment(payment)
+    setOpen(true)
   }
 
   const deletePayment = (id: string) => {
     if (confirm('Are you sure you want to delete this payment?')) {
       setCustomerPayments((prev) => prev.filter((p) => p.id !== id))
+    }
+  }
+
+  const handleOpenChange = (newOpen: boolean) => {
+    setOpen(newOpen)
+    if (!newOpen) {
+      setEditingPayment(null)
     }
   }
 
@@ -87,93 +128,110 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
               <CurrencyInr size={22} weight="duotone" className="text-primary" />
               Customer Payments Received
             </h3>
-            <Dialog open={open} onOpenChange={setOpen}>
-              <DialogTrigger asChild>
-                <Button disabled={customers.length === 0}>
-                  <Plus size={18} weight="bold" />
-                  Add Payment
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Record Customer Payment</DialogTitle>
-                </DialogHeader>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="customerId">Customer *</Label>
-                    <Select name="customerId" required>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select customer" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {customers.map((customer) => (
-                          <SelectItem key={customer.id} value={customer.id}>
-                            {customer.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                <Label htmlFor="month-filter" className="text-sm text-muted-foreground whitespace-nowrap">
+                  Filter by Month:
+                </Label>
+                <Input
+                  id="month-filter"
+                  type="month"
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  className="w-[180px]"
+                />
+              </div>
+              <Dialog open={open} onOpenChange={handleOpenChange}>
+                <DialogTrigger asChild>
+                  <Button disabled={customers.length === 0}>
+                    <Plus size={18} weight="bold" />
+                    Add Payment
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>{editingPayment ? 'Edit Customer Payment' : 'Record Customer Payment'}</DialogTitle>
+                  </DialogHeader>
+                  <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="paymentDate">Payment Date *</Label>
-                      <Input
-                        id="paymentDate"
-                        name="paymentDate"
-                        type="date"
-                        required
-                      />
+                      <Label htmlFor="customerId">Customer *</Label>
+                      <Select name="customerId" required defaultValue={editingPayment?.customerId}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select customer" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {customers.map((customer) => (
+                            <SelectItem key={customer.id} value={customer.id}>
+                              {customer.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="paymentDate">Payment Date *</Label>
+                        <Input
+                          id="paymentDate"
+                          name="paymentDate"
+                          type="date"
+                          defaultValue={editingPayment?.paymentDate}
+                          required
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="amount">Amount (₹) *</Label>
+                        <Input
+                          id="amount"
+                          name="amount"
+                          type="number"
+                          step="0.01"
+                          min="0.01"
+                          placeholder="0.00"
+                          defaultValue={editingPayment?.amount}
+                          required
+                        />
+                      </div>
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="amount">Amount (₹) *</Label>
-                      <Input
-                        id="amount"
-                        name="amount"
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        placeholder="0.00"
-                        required
+                      <Label htmlFor="mode">Payment Mode *</Label>
+                      <Select name="mode" required defaultValue={editingPayment?.mode}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select payment mode" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="NEFT">NEFT</SelectItem>
+                          <SelectItem value="Cash">Cash</SelectItem>
+                          <SelectItem value="Cheque">Cheque</SelectItem>
+                          <SelectItem value="UPI">UPI</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="notes">Notes</Label>
+                      <Textarea
+                        id="notes"
+                        name="notes"
+                        placeholder="Add any payment notes or reference"
+                        rows={3}
+                        defaultValue={editingPayment?.notes}
                       />
                     </div>
-                  </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="mode">Payment Mode *</Label>
-                    <Select name="mode" required>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select payment mode" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="NEFT">NEFT</SelectItem>
-                        <SelectItem value="Cash">Cash</SelectItem>
-                        <SelectItem value="Cheque">Cheque</SelectItem>
-                        <SelectItem value="UPI">UPI</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="notes">Notes</Label>
-                    <Textarea
-                      id="notes"
-                      name="notes"
-                      placeholder="Add any payment notes or reference"
-                      rows={3}
-                    />
-                  </div>
-
-                  <div className="flex gap-3 justify-end pt-4">
-                    <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                      Cancel
-                    </Button>
-                    <Button type="submit">Record Payment</Button>
-                  </div>
-                </form>
-              </DialogContent>
-            </Dialog>
+                    <div className="flex gap-3 justify-end pt-4">
+                      <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
+                        Cancel
+                      </Button>
+                      <Button type="submit">{editingPayment ? 'Update Payment' : 'Record Payment'}</Button>
+                    </div>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            </div>
           </div>
 
           {customers.length === 0 ? (
@@ -202,7 +260,7 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                       </TableCell>
                     </TableRow>
                   ) : (
-                    fyPayments
+                    filteredPayments
                       .sort((a, b) => new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime())
                       .map((payment) => (
                         <TableRow key={payment.id}>
@@ -220,14 +278,24 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                             {payment.notes || '-'}
                           </TableCell>
                           <TableCell className="text-right">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => deletePayment(payment.id)}
-                              className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                            >
-                              <Trash size={16} weight="bold" />
-                            </Button>
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleEdit(payment)}
+                                className="text-primary hover:text-primary hover:bg-primary/10"
+                              >
+                                <PencilSimple size={16} weight="bold" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => deletePayment(payment.id)}
+                                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                              >
+                                <Trash size={16} weight="bold" />
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))

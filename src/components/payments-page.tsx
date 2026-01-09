@@ -8,9 +8,10 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { Plus, CurrencyDollar, Trash, Info } from '@phosphor-icons/react'
+import { Plus, CurrencyDollar, Trash, Info, PencilSimple } from '@phosphor-icons/react'
 import { formatCurrency, calculatePaymentAllocations, isPaymentAdvance } from '@/lib/calculations'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
+import { startOfMonth, endOfMonth, isWithinInterval, parseISO, format } from 'date-fns'
 
 interface PaymentsPageProps {
   payments: Payment[]
@@ -22,6 +23,8 @@ interface PaymentsPageProps {
 
 export default function PaymentsPage({ payments, setPayments, invoices, suppliers, currentFY }: PaymentsPageProps) {
   const [open, setOpen] = useState(false)
+  const [editingPayment, setEditingPayment] = useState<Payment | null>(null)
+  const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'))
   
   const fyPayments = payments.filter(p => p.fy === currentFY)
   const fyInvoices = invoices.filter(inv => inv.fy === currentFY)
@@ -31,29 +34,65 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
     [fyPayments, fyInvoices]
   )
   
-  const totalAmount = fyPayments.reduce((sum, p) => sum + p.amount, 0)
+  const filteredPayments = useMemo(() => {
+    if (!selectedMonth) return fyPayments
+    
+    const monthStart = startOfMonth(parseISO(selectedMonth + '-01'))
+    const monthEnd = endOfMonth(parseISO(selectedMonth + '-01'))
+    
+    return fyPayments.filter(p => {
+      const pDate = parseISO(p.paymentDate)
+      return isWithinInterval(pDate, { start: monthStart, end: monthEnd })
+    })
+  }, [fyPayments, selectedMonth])
+  
+  const totalAmount = filteredPayments.reduce((sum, p) => sum + p.amount, 0)
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
 
-    const payment: Payment = {
-      id: `payment-${Date.now()}`,
-      supplierId: formData.get('supplierId') as string,
-      paymentDate: formData.get('paymentDate') as string,
-      amount: parseFloat(formData.get('amount') as string),
-      mode: formData.get('mode') as Payment['mode'],
-      isAdvance: false,
-      fy: currentFY
+    if (editingPayment) {
+      const updatedPayment: Payment = {
+        ...editingPayment,
+        supplierId: formData.get('supplierId') as string,
+        paymentDate: formData.get('paymentDate') as string,
+        amount: parseFloat(formData.get('amount') as string),
+        mode: formData.get('mode') as Payment['mode'],
+      }
+      setPayments((prev) => prev.map(p => p.id === editingPayment.id ? updatedPayment : p))
+    } else {
+      const payment: Payment = {
+        id: `payment-${Date.now()}`,
+        supplierId: formData.get('supplierId') as string,
+        paymentDate: formData.get('paymentDate') as string,
+        amount: parseFloat(formData.get('amount') as string),
+        mode: formData.get('mode') as Payment['mode'],
+        isAdvance: false,
+        fy: currentFY
+      }
+      setPayments((prev) => [...prev, payment])
     }
 
-    setPayments((prev) => [...prev, payment])
     setOpen(false)
+    setEditingPayment(null)
+  }
+
+  const handleEdit = (payment: Payment) => {
+    setEditingPayment(payment)
+    setOpen(true)
   }
 
   const handleDelete = (id: string) => {
     if (confirm('Are you sure you want to delete this payment? This will affect all FIFO allocations.')) {
       setPayments((prev) => prev.filter(p => p.id !== id))
+    }
+  }
+
+  const handleOpenChange = (newOpen: boolean) => {
+    setOpen(newOpen)
+    if (!newOpen) {
+      setEditingPayment(null)
     }
   }
 
@@ -69,76 +108,92 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
             Chronological FIFO allocation - advances auto-allocate to future invoices
           </p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button disabled={suppliers.length === 0}>
-              <Plus className="mr-2" size={18} />
-              Add Payment
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Add New Payment</DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="supplierId">Supplier</Label>
-                <Select name="supplierId" required>
-                  <SelectTrigger id="supplierId">
-                    <SelectValue placeholder="Select supplier" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {suppliers.map(supplier => (
-                      <SelectItem key={supplier.id} value={supplier.id}>
-                        {supplier.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="paymentDate">Payment Date</Label>
-                <Input 
-                  id="paymentDate" 
-                  name="paymentDate" 
-                  type="date"
-                  required 
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="amount">Amount (₹)</Label>
-                <Input 
-                  id="amount" 
-                  name="amount" 
-                  type="number"
-                  step="0.01"
-                  required 
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="mode">Payment Mode</Label>
-                <Select name="mode" required>
-                  <SelectTrigger id="mode">
-                    <SelectValue placeholder="Select mode" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="NEFT">NEFT</SelectItem>
-                    <SelectItem value="Cash">Cash</SelectItem>
-                    <SelectItem value="Cheque">Cheque</SelectItem>
-                    <SelectItem value="UPI">UPI</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <Button type="submit" className="w-full">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Label htmlFor="month-filter" className="text-sm text-muted-foreground whitespace-nowrap">
+              Filter by Month:
+            </Label>
+            <Input
+              id="month-filter"
+              type="month"
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="w-[180px]"
+            />
+          </div>
+          <Dialog open={open} onOpenChange={handleOpenChange}>
+            <DialogTrigger asChild>
+              <Button disabled={suppliers.length === 0}>
+                <Plus className="mr-2" size={18} />
                 Add Payment
               </Button>
-            </form>
-          </DialogContent>
-        </Dialog>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>{editingPayment ? 'Edit Payment' : 'Add New Payment'}</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="supplierId">Supplier</Label>
+                  <Select name="supplierId" required defaultValue={editingPayment?.supplierId}>
+                    <SelectTrigger id="supplierId">
+                      <SelectValue placeholder="Select supplier" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {suppliers.map(supplier => (
+                        <SelectItem key={supplier.id} value={supplier.id}>
+                          {supplier.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="paymentDate">Payment Date</Label>
+                  <Input 
+                    id="paymentDate" 
+                    name="paymentDate" 
+                    type="date"
+                    defaultValue={editingPayment?.paymentDate}
+                    required 
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="amount">Amount (₹)</Label>
+                  <Input 
+                    id="amount" 
+                    name="amount" 
+                    type="number"
+                    step="0.01"
+                    defaultValue={editingPayment?.amount}
+                    required 
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="mode">Payment Mode</Label>
+                  <Select name="mode" required defaultValue={editingPayment?.mode}>
+                    <SelectTrigger id="mode">
+                      <SelectValue placeholder="Select mode" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="NEFT">NEFT</SelectItem>
+                      <SelectItem value="Cash">Cash</SelectItem>
+                      <SelectItem value="Cheque">Cheque</SelectItem>
+                      <SelectItem value="UPI">UPI</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <Button type="submit" className="w-full">
+                  {editingPayment ? 'Update Payment' : 'Add Payment'}
+                </Button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       {suppliers.length === 0 ? (
@@ -201,7 +256,7 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {fyPayments
+                    {filteredPayments
                       .sort((a, b) => new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime())
                       .map(payment => {
                         const supplier = supplierMap.get(payment.supplierId)
@@ -286,13 +341,24 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
                               </div>
                             </TableCell>
                             <TableCell>
-                              <Button 
-                                variant="ghost" 
-                                size="sm"
-                                onClick={() => handleDelete(payment.id)}
-                              >
-                                <Trash size={16} className="text-destructive" />
-                              </Button>
+                              <div className="flex items-center justify-end gap-1">
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm"
+                                  onClick={() => handleEdit(payment)}
+                                  className="text-primary hover:text-primary hover:bg-primary/10"
+                                >
+                                  <PencilSimple size={16} />
+                                </Button>
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm"
+                                  onClick={() => handleDelete(payment.id)}
+                                  className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                                >
+                                  <Trash size={16} />
+                                </Button>
+                              </div>
                             </TableCell>
                           </TableRow>
                         )
