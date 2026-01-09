@@ -76,6 +76,11 @@ export default function ExpenseEntriesPage({
   }
 
   const handleAddExpense = () => {
+    if (isLocked) {
+      toast.error('Data is locked. Please unlock to make changes.')
+      return
+    }
+    
     if (!expenseTypeId) {
       toast.error('Please select an expense type')
       return
@@ -128,6 +133,10 @@ export default function ExpenseEntriesPage({
   }
 
   const handleDeleteExpense = (id: string) => {
+    if (isLocked) {
+      toast.error('Data is locked. Please unlock to make changes.')
+      return
+    }
     setExpenseEntries((prev) => prev.filter(e => e.id !== id))
     toast.success('Expense entry deleted')
   }

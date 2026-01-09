@@ -104,6 +104,12 @@ export default function DiscountWalletPage({
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    
+    if (isLocked) {
+      alert('Data is locked. Please unlock to make changes.')
+      return
+    }
+    
     const formData = new FormData(e.currentTarget)
 
     const newReceived: ReceivedDiscount = {
@@ -136,6 +142,10 @@ export default function DiscountWalletPage({
   }
 
   const handleDelete = (id: string) => {
+    if (isLocked) {
+      alert('Data is locked. Please unlock to make changes.')
+      return
+    }
     if (confirm('Are you sure you want to delete this received discount? This will recalculate all pending amounts.')) {
       setReceivedDiscounts((prev) => {
         const filtered = prev.filter(rd => rd.id !== id)

@@ -92,6 +92,12 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    
+    if (isLocked) {
+      alert('Data is locked. Please unlock to make changes.')
+      return
+    }
+    
     const formData = new FormData(e.currentTarget)
 
     if (invoiceItems.length === 0) {
@@ -174,6 +180,10 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
   }
 
   const handleDelete = (id: string) => {
+    if (isLocked) {
+      alert('Data is locked. Please unlock to make changes.')
+      return
+    }
     if (confirm('Are you sure you want to delete this invoice? This will affect all related calculations.')) {
       setInvoices((prev) => prev.filter(inv => inv.id !== id))
     }

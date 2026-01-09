@@ -54,6 +54,12 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    
+    if (isLocked) {
+      alert('Data is locked. Please unlock to make changes.')
+      return
+    }
+    
     const formData = new FormData(e.currentTarget)
 
     if (editingPayment) {
@@ -87,6 +93,10 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
   }
 
   const deletePayment = (id: string) => {
+    if (isLocked) {
+      alert('Data is locked. Please unlock to make changes.')
+      return
+    }
     if (confirm('Are you sure you want to delete this payment?')) {
       setCustomerPayments((prev) => prev.filter((p) => p.id !== id))
     }

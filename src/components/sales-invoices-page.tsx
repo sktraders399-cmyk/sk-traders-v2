@@ -92,6 +92,12 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    
+    if (isLocked) {
+      alert('Data is locked. Please unlock to make changes.')
+      return
+    }
+    
     const formData = new FormData(e.currentTarget)
 
     if (invoiceItems.length === 0) {
@@ -174,6 +180,10 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
   }
 
   const deleteInvoice = (id: string) => {
+    if (isLocked) {
+      alert('Data is locked. Please unlock to make changes.')
+      return
+    }
     if (confirm('Are you sure you want to delete this sales invoice?')) {
       setSalesInvoices((prev) => prev.filter((inv) => inv.id !== id))
     }
