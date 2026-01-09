@@ -554,7 +554,7 @@ function App() {
               <Buildings className="h-6 w-6 text-primary-foreground" weight="duotone" />
             </div>
             <div className="flex-1 min-w-0">
-              <h1 className="text-lg font-semibold text-sidebar-foreground truncate leading-tight">{businessName || 'Steel Trading ERP'}</h1>
+              <h1 className="text-responsive-lg font-semibold text-sidebar-foreground truncate leading-tight">{businessName || 'Steel Trading ERP'}</h1>
             </div>
             <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 hover:bg-sidebar-accent text-sidebar-foreground">
               <Pencil className="h-3.5 w-3.5" />
@@ -568,7 +568,7 @@ function App() {
               <button
                 onClick={() => setActiveView('dashboard')}
                 className={cn(
-                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-responsive-sm font-medium transition-colors",
                   activeView === 'dashboard'
                     ? "bg-sidebar-primary text-sidebar-primary-foreground"
                     : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
@@ -587,7 +587,7 @@ function App() {
               >
                 <CollapsibleTrigger className="w-full group">
                   <div className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-sidebar-accent/50 transition-colors">
-                    <h3 className="text-xs font-semibold text-sidebar-foreground/60 uppercase tracking-wider">
+                    <h3 className="text-responsive-xs font-semibold text-sidebar-foreground/60 uppercase tracking-wider">
                       {group.title}
                     </h3>
                     <motion.div
@@ -644,7 +644,7 @@ function App() {
                                 }}
                                 onClick={() => handleNavigate(item.id, group.title)}
                                 className={cn(
-                                  "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                                  "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-responsive-sm font-medium transition-colors",
                                   activeView === item.id
                                     ? "bg-sidebar-primary text-sidebar-primary-foreground"
                                     : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
@@ -675,7 +675,7 @@ function App() {
               disabled={totalDataCount === 0}
             >
               <DownloadSimple className="h-4 w-4" />
-              <span className="text-xs">Backup</span>
+              <span className="text-responsive-xs">Backup</span>
             </Button>
             
             <Dialog open={restoreDialogOpen} onOpenChange={setRestoreDialogOpen}>
@@ -686,7 +686,7 @@ function App() {
                   className="flex-1 gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                 >
                   <UploadSimple className="h-4 w-4" />
-                  <span className="text-xs">Restore</span>
+                  <span className="text-responsive-xs">Restore</span>
                 </Button>
               </DialogTrigger>
               <DialogContent>
@@ -741,9 +741,9 @@ function App() {
                 disabled={totalDataCount === 0}
               >
                 <Database className="h-4 w-4" />
-                <span className="text-xs">Clear All Data</span>
+                <span className="text-responsive-xs">Clear All Data</span>
                 {totalDataCount > 0 && (
-                  <Badge variant="secondary" className="ml-auto text-xs px-1.5 py-0 h-5">
+                  <Badge variant="secondary" className="ml-auto text-responsive-xs px-1.5 py-0 h-5">
                     {totalDataCount}
                   </Badge>
                 )}
@@ -827,14 +827,14 @@ function App() {
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="h-16 border-b border-border bg-card px-6 flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-semibold text-foreground">
+            <h2 className="text-responsive-xl font-semibold text-foreground">
               {activeView === 'dashboard' ? 'Dashboard' : 
                navGroups.flatMap(g => g.items).find(i => i.id === activeView)?.label || 'Dashboard'}
             </h2>
-            <p className="text-xs text-muted-foreground">Source-Driven Financial Management</p>
+            <p className="text-responsive-xs text-muted-foreground">Source-Driven Financial Management</p>
           </div>
           <div className="flex items-center gap-4">
-            <Badge variant="outline" className="text-xs px-3 py-1.5 font-mono font-normal">
+            <Badge variant="outline" className="text-responsive-xs px-3 py-1.5 font-mono font-normal">
               FY {currentFY}
             </Badge>
           </div>

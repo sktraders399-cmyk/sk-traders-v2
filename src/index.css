@@ -29,6 +29,34 @@
     hyphens: auto;
   }
   
+  .text-responsive-xs {
+    font-size: clamp(0.65rem, 1.5vw, 0.75rem);
+  }
+  
+  .text-responsive-sm {
+    font-size: clamp(0.75rem, 1.8vw, 0.875rem);
+  }
+  
+  .text-responsive-base {
+    font-size: clamp(0.875rem, 2vw, 1rem);
+  }
+  
+  .text-responsive-lg {
+    font-size: clamp(1rem, 2.2vw, 1.125rem);
+  }
+  
+  .text-responsive-xl {
+    font-size: clamp(1.125rem, 2.5vw, 1.25rem);
+  }
+  
+  .text-responsive-2xl {
+    font-size: clamp(1.25rem, 3vw, 1.5rem);
+  }
+  
+  .text-responsive-3xl {
+    font-size: clamp(1.5rem, 3.5vw, 1.875rem);
+  }
+  
   .container-safe {
     max-width: 100%;
     overflow: hidden;
@@ -36,6 +64,7 @@
   
   input, select, textarea, button {
     max-width: 100%;
+    font-size: clamp(0.75rem, 1.8vw, 0.875rem);
   }
   
   table {
@@ -46,6 +75,35 @@
   td, th {
     overflow: hidden;
     text-overflow: ellipsis;
+    font-size: clamp(0.75rem, 1.8vw, 0.875rem);
+  }
+  
+  .modal-content {
+    max-width: 95vw;
+  }
+  
+  .modal-content * {
+    max-width: 100%;
+  }
+  
+  .modal-input {
+    font-size: clamp(0.75rem, 1.5vw, 0.875rem) !important;
+  }
+  
+  .modal-label {
+    font-size: clamp(0.75rem, 1.6vw, 0.875rem);
+  }
+  
+  @container (max-width: 600px) {
+    .container-text {
+      font-size: 0.75rem;
+    }
+  }
+  
+  @container (max-width: 400px) {
+    .container-text {
+      font-size: 0.65rem;
+    }
   }
 }
 
