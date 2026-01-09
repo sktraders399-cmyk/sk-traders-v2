@@ -90,7 +90,6 @@ import SalesInvoicesPage from '@/components/sales-invoices-page'
 import CustomerPaymentsPage from '@/components/customer-payments-page'
 import SupplierLedgerPage from '@/components/supplier-ledger-page'
 import CustomerLedgerPage from '@/components/customer-ledger-page'
-import ItemReportsPage from '@/components/item-reports-page'
 import ExpenseTypesPage from '@/components/expense-types-page'
 import ExpenseEntriesPage from '@/components/expense-entries-page'
 import FixedSchemesPage from '@/components/fixed-schemes-page'
@@ -130,7 +129,6 @@ const navGroups: NavGroup[] = [
       { id: 'wallet', label: 'Discount Wallet', icon: Wallet },
       { id: 'annual', label: 'Annual Discount', icon: ChartPie },
       { id: 'ledgers', label: 'Ledgers', icon: FileText },
-      { id: 'item-reports', label: 'Item Reports', icon: Package },
       { id: 'invoice-details', label: 'Invoice Details', icon: Receipt },
       { id: 'payment-details', label: 'Payment Details', icon: CreditCard },
     ]
@@ -524,20 +522,6 @@ function App() {
               currentFY={safeCurrentFY}
             />
           </div>
-        )
-      case 'item-reports':
-        return (
-          <ItemReportsPage
-            items={safeItems}
-            purchaseInvoices={safeInvoices}
-            salesInvoices={safeSalesInvoices}
-            suppliers={safeSuppliers}
-            customers={safeCustomers}
-            expenseEntries={safeExpenseEntries}
-            expenseTypes={safeExpenseTypes}
-            currentFY={safeCurrentFY}
-            businessName={safeBusinessName}
-          />
         )
       case 'expense-types':
         return (
