@@ -546,13 +546,13 @@ function App() {
     <>
       <Toaster position="top-right" richColors />
       <div className="flex h-screen bg-background overflow-hidden">
-        <aside className="w-64 bg-card border-r border-border flex flex-col">
-        <div className="p-6 border-b border-border">
+        <aside className="w-64 bg-sidebar border-r border-sidebar-border flex flex-col">
+        <div className="p-6 border-b border-sidebar-border">
           <div className="flex items-center gap-2 mb-1 group cursor-pointer" onClick={handleBusinessNameEdit}>
             <div className="flex-1 min-w-0">
-              <h1 className="text-lg font-semibold text-foreground truncate">{businessName || 'Steel Trading ERP'}</h1>
+              <h1 className="text-lg font-semibold text-sidebar-foreground truncate">{businessName || 'Steel Trading ERP'}</h1>
             </div>
-            <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+            <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 hover:bg-sidebar-accent text-sidebar-foreground">
               <Pencil className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -566,8 +566,8 @@ function App() {
                 className={cn(
                   "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
                   activeView === 'dashboard'
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                    ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                 )}
               >
                 <SquaresFour className="h-5 w-5" weight="duotone" />
@@ -582,15 +582,15 @@ function App() {
                 onOpenChange={(open) => handleGroupToggle(group.title, open)}
               >
                 <CollapsibleTrigger className="w-full group">
-                  <div className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-accent/50 transition-colors">
-                    <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <div className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-sidebar-accent/50 transition-colors">
+                    <h3 className="text-xs font-semibold text-sidebar-foreground/60 uppercase tracking-wider">
                       {group.title}
                     </h3>
                     <motion.div
                       animate={{ rotate: openGroups[group.title] ? 180 : 0 }}
                       transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
                     >
-                      <CaretDown className="h-4 w-4 text-muted-foreground" />
+                      <CaretDown className="h-4 w-4 text-sidebar-foreground/60" />
                     </motion.div>
                   </div>
                 </CollapsibleTrigger>
@@ -642,8 +642,8 @@ function App() {
                                 className={cn(
                                   "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
                                   activeView === item.id
-                                    ? "bg-primary text-primary-foreground"
-                                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                                    ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                                 )}
                               >
                                 <Icon className="h-4 w-4" weight="duotone" />
@@ -661,12 +661,12 @@ function App() {
           </nav>
         </ScrollArea>
 
-        <div className="p-3 border-t border-border space-y-2">
+        <div className="p-3 border-t border-sidebar-border space-y-2">
           <div className="flex gap-2">
             <Button 
               variant="outline" 
               size="sm"
-              className="flex-1 gap-2 justify-start"
+              className="flex-1 gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               onClick={handleBackup}
               disabled={totalDataCount === 0}
             >
@@ -679,7 +679,7 @@ function App() {
                 <Button 
                   variant="outline" 
                   size="sm"
-                  className="flex-1 gap-2 justify-start"
+                  className="flex-1 gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                 >
                   <UploadSimple className="h-4 w-4" />
                   <span className="text-xs">Restore</span>
@@ -733,7 +733,7 @@ function App() {
               <Button 
                 variant="outline" 
                 size="sm"
-                className="w-full gap-2 justify-start"
+                className="w-full gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                 disabled={totalDataCount === 0}
               >
                 <Database className="h-4 w-4" />
