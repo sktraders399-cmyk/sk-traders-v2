@@ -50,7 +50,7 @@ import {
   DownloadSimple,
   UploadSimple,
   Pencil,
-  Factory
+  Buildings
 } from '@phosphor-icons/react'
 import { toast, Toaster } from 'sonner'
 import { getCurrentFY } from '@/lib/calculations'
@@ -551,7 +551,7 @@ function App() {
         <div className="p-6 border-b border-sidebar-border">
           <div className="flex items-center gap-3 mb-1 group cursor-pointer" onClick={handleBusinessNameEdit}>
             <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-md">
-              <Factory className="h-6 w-6 text-primary-foreground" weight="duotone" />
+              <Buildings className="h-6 w-6 text-primary-foreground" weight="duotone" />
             </div>
             <div className="flex-1 min-w-0">
               <h1 className="text-lg font-semibold text-sidebar-foreground truncate leading-tight">{businessName || 'Steel Trading ERP'}</h1>
