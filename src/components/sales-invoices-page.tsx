@@ -171,17 +171,18 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
                   Add Sales Invoice
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-5xl max-h-[90vh]">
+              <DialogContent className="max-w-5xl max-h-[95vh]">
                 <DialogHeader>
-                  <DialogTitle>Add Sales Invoice</DialogTitle>
+                  <DialogTitle className="text-xl font-semibold">Add Sales Invoice</DialogTitle>
+                  <p className="text-sm text-muted-foreground">Enter invoice header and add items</p>
                 </DialogHeader>
-                <ScrollArea className="max-h-[calc(90vh-8rem)] pr-4">
-                  <form onSubmit={handleSubmit} className="space-y-6">
-                    <div className="grid grid-cols-3 gap-4">
+                <ScrollArea className="max-h-[calc(95vh-140px)]">
+                  <form onSubmit={handleSubmit} className="space-y-6 pr-4">
+                    <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label htmlFor="customerId">Customer *</Label>
+                        <Label htmlFor="customerId" className="text-sm font-medium">Customer <span className="text-destructive">*</span></Label>
                         <Select name="customerId" required>
-                          <SelectTrigger>
+                          <SelectTrigger id="customerId" className="h-11">
                             <SelectValue placeholder="Select customer" />
                           </SelectTrigger>
                           <SelectContent>
@@ -195,130 +196,158 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="invoiceNo">Invoice No *</Label>
+                        <Label htmlFor="invoiceNo" className="text-sm font-medium">Invoice Number <span className="text-destructive">*</span></Label>
                         <Input
                           id="invoiceNo"
                           name="invoiceNo"
-                          placeholder="e.g., SI-001"
-                          required
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="invoiceDate">Invoice Date *</Label>
-                        <Input
-                          id="invoiceDate"
-                          name="invoiceDate"
-                          type="date"
+                          placeholder="SI-001"
+                          className="h-11"
                           required
                         />
                       </div>
                     </div>
 
-                    <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="invoiceDate" className="text-sm font-medium">Invoice Date <span className="text-destructive">*</span></Label>
+                      <Input
+                        id="invoiceDate"
+                        name="invoiceDate"
+                        type="date"
+                        className="h-11"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <Label className="text-base font-semibold">Invoice Items</Label>
-                        <Button type="button" variant="outline" size="sm" onClick={addInvoiceItem}>
+                        <Label className="text-sm font-medium">Invoice Items <span className="text-destructive">*</span></Label>
+                        <Button 
+                          type="button" 
+                          size="sm" 
+                          variant="ghost"
+                          className="h-8 gap-1.5"
+                          onClick={addInvoiceItem}
+                          disabled={items.length === 0}
+                        >
                           <Plus size={16} weight="bold" />
                           Add Item
                         </Button>
                       </div>
 
-                      {invoiceItems.length === 0 ? (
-                        <div className="border border-dashed border-border rounded-lg p-8 text-center text-muted-foreground">
-                          <Info size={32} weight="duotone" className="mx-auto mb-2 opacity-50" />
-                          <p>No items added yet. Click "Add Item" to start.</p>
-                        </div>
-                      ) : (
-                        <div className="border border-border rounded-lg overflow-hidden">
-                          <Table>
-                            <TableHeader>
-                              <TableRow className="bg-muted/50">
-                                <TableHead className="font-semibold">Item</TableHead>
-                                <TableHead className="font-semibold">Quantity (MT)</TableHead>
-                                <TableHead className="font-semibold">Rate (₹/MT)</TableHead>
-                                <TableHead className="font-semibold">Amount (₹)</TableHead>
-                                <TableHead className="text-center font-semibold w-20">Action</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {invoiceItems.map((item, index) => (
-                                <TableRow key={index}>
-                                  <TableCell>
-                                    <Select 
-                                      value={item.itemId}
-                                      onValueChange={(value) => updateInvoiceItem(index, 'itemId', value)}
-                                    >
-                                      <SelectTrigger>
-                                        <SelectValue />
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                        {items.map((itm) => (
-                                          <SelectItem key={itm.id} value={itm.id}>
-                                            {itm.name}
-                                          </SelectItem>
-                                        ))}
-                                      </SelectContent>
-                                    </Select>
-                                  </TableCell>
-                                  <TableCell>
-                                    <Input
-                                      type="number"
-                                      step="0.01"
-                                      min="0"
-                                      value={item.quantityMT || ''}
-                                      onChange={(e) => updateInvoiceItem(index, 'quantityMT', e.target.value)}
-                                      placeholder="0.00"
-                                    />
-                                  </TableCell>
-                                  <TableCell>
-                                    <Input
-                                      type="number"
-                                      step="0.01"
-                                      min="0"
-                                      value={item.rate || ''}
-                                      onChange={(e) => updateInvoiceItem(index, 'rate', e.target.value)}
-                                      placeholder="0.00"
-                                    />
-                                  </TableCell>
-                                  <TableCell className="font-mono font-medium">
-                                    {formatCurrency(item.amount)}
-                                  </TableCell>
-                                  <TableCell className="text-center">
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => removeInvoiceItem(index)}
-                                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                                    >
-                                      <X size={16} weight="bold" />
-                                    </Button>
-                                  </TableCell>
-                                </TableRow>
-                              ))}
-                              <TableRow className="bg-muted/30 font-semibold">
-                                <TableCell>Total</TableCell>
-                                <TableCell className="font-mono">
-                                  {formatMT(invoiceItems.reduce((sum, item) => sum + item.quantityMT, 0))}
+                      <div className="border border-border rounded-lg bg-card overflow-hidden">
+                        <Table>
+                          <TableHeader>
+                            <TableRow className="bg-muted/30 hover:bg-muted/30">
+                              <TableHead className="font-semibold">Item</TableHead>
+                              <TableHead className="font-semibold w-[160px]">Quantity (MT)</TableHead>
+                              <TableHead className="font-semibold w-[160px]">Rate (₹)</TableHead>
+                              <TableHead className="font-semibold w-[160px]">Amount (₹)</TableHead>
+                              <TableHead className="w-12"></TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {invoiceItems.map((item, index) => (
+                              <TableRow key={index}>
+                                <TableCell className="p-2">
+                                  <Select 
+                                    value={item.itemId}
+                                    onValueChange={(value) => updateInvoiceItem(index, 'itemId', value)}
+                                  >
+                                    <SelectTrigger className="h-9 w-full">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {items.map((itm) => (
+                                        <SelectItem key={itm.id} value={itm.id}>
+                                          {itm.name} ({itm.unit})
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
                                 </TableCell>
-                                <TableCell></TableCell>
-                                <TableCell className="font-mono">
-                                  {formatCurrency(invoiceItems.reduce((sum, item) => sum + item.amount, 0))}
+
+                                <TableCell className="p-2">
+                                  <Input
+                                    type="number"
+                                    step="0.001"
+                                    min="0"
+                                    value={item.quantityMT || ''}
+                                    onChange={(e) => updateInvoiceItem(index, 'quantityMT', e.target.value)}
+                                    placeholder="0.000"
+                                    className="h-9 font-mono text-right"
+                                  />
                                 </TableCell>
-                                <TableCell></TableCell>
+
+                                <TableCell className="p-2">
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={item.rate || ''}
+                                    onChange={(e) => updateInvoiceItem(index, 'rate', e.target.value)}
+                                    placeholder="0.00"
+                                    className="h-9 font-mono text-right"
+                                  />
+                                </TableCell>
+
+                                <TableCell className="p-2">
+                                  <Input 
+                                    type="text"
+                                    value={formatCurrency(item.amount)}
+                                    disabled
+                                    className="h-9 font-mono text-right bg-muted"
+                                  />
+                                </TableCell>
+
+                                <TableCell className="p-2 text-center">
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                                    onClick={() => removeInvoiceItem(index)}
+                                  >
+                                    <X size={18} />
+                                  </Button>
+                                </TableCell>
                               </TableRow>
-                            </TableBody>
-                          </Table>
+                            ))}
+                            
+                            {invoiceItems.length === 0 && (
+                              <TableRow>
+                                <TableCell colSpan={5} className="py-12 text-center text-muted-foreground">
+                                  <Receipt size={32} className="mx-auto mb-2 opacity-50" />
+                                  <p className="text-sm">No items added yet. Click "Add Item" above.</p>
+                                </TableCell>
+                              </TableRow>
+                            )}
+                          </TableBody>
+                        </Table>
+                      </div>
+
+                      {invoiceItems.length > 0 && (
+                        <div className="mt-3 pt-3 border-t border-border">
+                          <div className="flex items-center justify-between text-sm px-2">
+                            <div>
+                              <span className="text-muted-foreground">Total Quantity (MT):</span>
+                              <span className="ml-3 font-mono font-semibold">{formatMT(invoiceItems.reduce((sum, item) => sum + item.quantityMT, 0))}</span>
+                            </div>
+                            <div>
+                              <span className="text-muted-foreground font-semibold">Total Invoice Amount:</span>
+                              <span className="ml-3 font-mono font-bold text-lg">{formatCurrency(invoiceItems.reduce((sum, item) => sum + item.amount, 0))}</span>
+                            </div>
+                          </div>
                         </div>
                       )}
                     </div>
 
-                    <div className="flex gap-3 justify-end pt-4 border-t">
-                      <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
+                    <div className="flex gap-3 pt-4">
+                      <Button type="button" variant="outline" className="flex-1" onClick={() => handleOpenChange(false)}>
                         Cancel
                       </Button>
-                      <Button type="submit">Save Sales Invoice</Button>
+                      <Button type="submit" className="flex-1 bg-foreground text-background hover:bg-foreground/90" disabled={invoiceItems.length === 0}>
+                        Create Invoice
+                      </Button>
                     </div>
                   </form>
                 </ScrollArea>

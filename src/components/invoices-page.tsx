@@ -131,17 +131,18 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
               Add Invoice
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-4xl max-h-[90vh]">
+          <DialogContent className="max-w-5xl max-h-[95vh]">
             <DialogHeader>
-              <DialogTitle className="text-lg">Add New Purchase Invoice</DialogTitle>
+              <DialogTitle className="text-xl font-semibold">Add New Invoice</DialogTitle>
+              <p className="text-sm text-muted-foreground">Enter invoice header and add items</p>
             </DialogHeader>
-            <ScrollArea className="max-h-[calc(90vh-120px)]">
-              <form onSubmit={handleSubmit} className="space-y-5 pr-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="supplierId" className="text-xs font-medium">Supplier <span className="text-destructive">*</span></Label>
+            <ScrollArea className="max-h-[calc(95vh-140px)]">
+              <form onSubmit={handleSubmit} className="space-y-6 pr-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="supplierId" className="text-sm font-medium">Supplier <span className="text-destructive">*</span></Label>
                     <Select name="supplierId" required>
-                      <SelectTrigger id="supplierId" className="h-9 text-sm">
+                      <SelectTrigger id="supplierId" className="h-11">
                         <SelectValue placeholder="Select supplier" />
                       </SelectTrigger>
                       <SelectContent>
@@ -154,152 +155,160 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                     </Select>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="invoiceNo" className="text-xs font-medium">Invoice Number <span className="text-destructive">*</span></Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="invoiceNo" className="text-sm font-medium">Invoice Number <span className="text-destructive">*</span></Label>
                     <Input 
                       id="invoiceNo" 
                       name="invoiceNo"
-                      className="h-9 text-sm"
+                      placeholder="INV-001"
+                      className="h-11"
                       required 
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="invoiceDate" className="text-xs font-medium">Invoice Date <span className="text-destructive">*</span></Label>
+                <div className="space-y-2">
+                  <Label htmlFor="invoiceDate" className="text-sm font-medium">Invoice Date <span className="text-destructive">*</span></Label>
                   <Input 
                     id="invoiceDate" 
                     name="invoiceDate" 
                     type="date"
-                    className="h-9 text-sm"
+                    className="h-11"
                     required 
                   />
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <Label className="text-xs font-medium">Invoice Items <span className="text-destructive">*</span></Label>
+                    <Label className="text-sm font-medium">Invoice Items <span className="text-destructive">*</span></Label>
                     <Button 
                       type="button" 
                       size="sm" 
-                      variant="outline"
-                      className="h-7 px-2 text-xs"
+                      variant="ghost"
+                      className="h-8 gap-1.5"
                       onClick={addInvoiceItem}
                       disabled={items.length === 0}
                     >
-                      <Plus size={14} className="mr-1" />
+                      <Plus size={16} weight="bold" />
                       Add Item
                     </Button>
                   </div>
 
-                  {invoiceItems.length === 0 ? (
-                    <Card className="border-border">
-                      <CardContent className="flex flex-col items-center justify-center py-8">
-                        <Receipt size={28} className="text-muted-foreground mb-2" />
-                        <p className="text-xs text-muted-foreground">
-                          No items added. Click "Add Item" to begin.
-                        </p>
-                      </CardContent>
-                    </Card>
-                  ) : (
-                    <div className="space-y-2">
-                      {invoiceItems.map((invoiceItem, index) => (
-                        <Card key={index} className="border-border bg-muted/20">
-                          <CardContent className="pt-3 pb-3">
-                            <div className="grid grid-cols-[1fr,1fr,1fr,auto] gap-2 items-end">
-                              <div className="space-y-1">
-                                <Label className="text-[11px] font-medium">Item</Label>
-                                <Select 
-                                  value={invoiceItem.itemId}
-                                  onValueChange={(value) => updateInvoiceItem(index, 'itemId', value)}
-                                >
-                                  <SelectTrigger className="h-8 text-xs">
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {items.map(item => (
-                                      <SelectItem key={item.id} value={item.id}>
-                                        {item.name} ({item.unit})
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              </div>
+                  <div className="border border-border rounded-lg bg-card overflow-hidden">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/30 hover:bg-muted/30">
+                          <TableHead className="font-semibold">Item</TableHead>
+                          <TableHead className="font-semibold w-[160px]">Quantity (MT)</TableHead>
+                          <TableHead className="font-semibold w-[160px]">Rate (₹)</TableHead>
+                          <TableHead className="font-semibold w-[160px]">Amount (₹)</TableHead>
+                          <TableHead className="w-12"></TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {invoiceItems.map((invoiceItem, index) => (
+                          <TableRow key={index}>
+                            <TableCell className="p-2">
+                              <Select 
+                                value={invoiceItem.itemId}
+                                onValueChange={(value) => updateInvoiceItem(index, 'itemId', value)}
+                              >
+                                <SelectTrigger className="h-9 w-full">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {items.map(item => (
+                                    <SelectItem key={item.id} value={item.id}>
+                                      {item.name} ({item.unit})
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </TableCell>
 
-                              <div className="space-y-1">
-                                <Label className="text-[11px] font-medium">Quantity (MT)</Label>
-                                <Input 
-                                  type="number"
-                                  step="0.01"
-                                  min="0"
-                                  value={invoiceItem.quantityMT || ''}
-                                  onChange={(e) => updateInvoiceItem(index, 'quantityMT', e.target.value)}
-                                  placeholder="0.00"
-                                  className="h-8 text-xs font-mono"
-                                />
-                              </div>
+                            <TableCell className="p-2">
+                              <Input 
+                                type="number"
+                                step="0.001"
+                                min="0"
+                                value={invoiceItem.quantityMT || ''}
+                                onChange={(e) => updateInvoiceItem(index, 'quantityMT', e.target.value)}
+                                placeholder="0.000"
+                                className="h-9 font-mono text-right"
+                              />
+                            </TableCell>
 
-                              <div className="space-y-1">
-                                <Label className="text-[11px] font-medium">Rate (₹/MT)</Label>
-                                <Input 
-                                  type="number"
-                                  step="0.01"
-                                  min="0"
-                                  value={invoiceItem.rate || ''}
-                                  onChange={(e) => updateInvoiceItem(index, 'rate', e.target.value)}
-                                  placeholder="0.00"
-                                  className="h-8 text-xs font-mono"
-                                />
-                              </div>
+                            <TableCell className="p-2">
+                              <Input 
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={invoiceItem.rate || ''}
+                                onChange={(e) => updateInvoiceItem(index, 'rate', e.target.value)}
+                                placeholder="0.00"
+                                className="h-9 font-mono text-right"
+                              />
+                            </TableCell>
 
-                              <div className="space-y-1">
-                                <Label className="text-[11px] font-medium">Amount</Label>
-                                <div className="flex items-center gap-1">
-                                  <Input 
-                                    type="text"
-                                    value={formatCurrency(invoiceItem.amount)}
-                                    disabled
-                                    className="h-8 text-xs font-mono"
-                                  />
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
-                                    onClick={() => removeInvoiceItem(index)}
-                                  >
-                                    <X size={14} />
-                                  </Button>
-                                </div>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
+                            <TableCell className="p-2">
+                              <Input 
+                                type="text"
+                                value={formatCurrency(invoiceItem.amount)}
+                                disabled
+                                className="h-9 font-mono text-right bg-muted"
+                              />
+                            </TableCell>
+
+                            <TableCell className="p-2 text-center">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                                onClick={() => removeInvoiceItem(index)}
+                              >
+                                <X size={18} />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                        
+                        {invoiceItems.length === 0 && (
+                          <TableRow>
+                            <TableCell colSpan={5} className="py-12 text-center text-muted-foreground">
+                              <Receipt size={32} className="mx-auto mb-2 opacity-50" />
+                              <p className="text-sm">No items added yet. Click "Add Item" above.</p>
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+
+                  {invoiceItems.length > 0 && (
+                    <div className="mt-3 pt-3 border-t border-border">
+                      <div className="flex items-center justify-between text-sm px-2">
+                        <div>
+                          <span className="text-muted-foreground">Total Quantity (MT):</span>
+                          <span className="ml-3 font-mono font-semibold">{formatMT(totalInvoiceQty)}</span>
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground font-semibold">Total Invoice Amount:</span>
+                          <span className="ml-3 font-mono font-bold text-lg">{formatCurrency(totalInvoiceAmount)}</span>
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
 
-                {invoiceItems.length > 0 && (
-                  <Card className="bg-accent/5 border-accent/20">
-                    <CardContent className="pt-3 pb-3">
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <div className="text-[11px] text-muted-foreground mb-0.5">Total Quantity</div>
-                          <div className="text-lg font-mono font-semibold">{formatMT(totalInvoiceQty)}</div>
-                        </div>
-                        <div>
-                          <div className="text-[11px] text-muted-foreground mb-0.5">Total Amount</div>
-                          <div className="text-lg font-mono font-semibold">{formatCurrency(totalInvoiceAmount)}</div>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-
-                <Button type="submit" size="sm" className="w-full" disabled={invoiceItems.length === 0}>
-                  Add Invoice
-                </Button>
+                <div className="flex gap-3 pt-4">
+                  <Button type="button" variant="outline" className="flex-1" onClick={() => handleOpenChange(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" className="flex-1 bg-foreground text-background hover:bg-foreground/90" disabled={invoiceItems.length === 0}>
+                    Create Invoice
+                  </Button>
+                </div>
               </form>
             </ScrollArea>
           </DialogContent>
