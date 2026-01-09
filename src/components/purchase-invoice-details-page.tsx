@@ -452,65 +452,6 @@ export default function PurchaseInvoiceDetailsPage({
                     </div>
                   )}
 
-                  {detail.itemCostBreakdowns.length > 0 && (
-                    <div>
-                      <h4 className="font-semibold mb-3 flex items-center gap-2">
-                        <Calculator size={16} className="text-primary" />
-                        Item-wise Cost Breakdown
-                      </h4>
-                      <div className="overflow-x-auto">
-                        <Table>
-                          <TableHeader>
-                            <TableRow className="bg-muted/50">
-                              <TableHead>Item</TableHead>
-                              <TableHead className="text-right">Qty (MT)</TableHead>
-                              <TableHead className="text-right">Price/MT</TableHead>
-                              <TableHead className="text-right">Fixed Disc/MT</TableHead>
-                              <TableHead className="text-right">Payment CD/MT</TableHead>
-                              <TableHead className="text-right">Close CD/MT</TableHead>
-                              <TableHead className="text-right">Total CD/MT</TableHead>
-                              {includeAnnualDiscount && (
-                                <TableHead className="text-right">Annual Disc/MT</TableHead>
-                              )}
-                              <TableHead className="text-right font-semibold">Cost/MT</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {detail.itemCostBreakdowns.map((breakdown, idx) => (
-                              <TableRow key={idx}>
-                                <TableCell className="font-medium">
-                                  {breakdown.itemName}
-                                </TableCell>
-                                <TableCell className="text-right">{formatMT(breakdown.quantityMT)}</TableCell>
-                                <TableCell className="text-right">{formatCurrency(breakdown.pricePerMT)}</TableCell>
-                                <TableCell className="text-right text-success">
-                                  {breakdown.fixedDiscPerMT > 0 ? `-${formatCurrency(breakdown.fixedDiscPerMT)}` : '-'}
-                                </TableCell>
-                                <TableCell className="text-right text-success">
-                                  {breakdown.paymentCDPerMT > 0 ? `-${formatCurrency(breakdown.paymentCDPerMT)}` : '-'}
-                                </TableCell>
-                                <TableCell className="text-right text-success">
-                                  {breakdown.invoiceCloseCDPerMT > 0 ? `-${formatCurrency(breakdown.invoiceCloseCDPerMT)}` : '-'}
-                                </TableCell>
-                                <TableCell className="text-right font-semibold text-accent">
-                                  {breakdown.totalCDPerMT > 0 ? `-${formatCurrency(breakdown.totalCDPerMT)}` : '-'}
-                                </TableCell>
-                                {includeAnnualDiscount && (
-                                  <TableCell className="text-right text-success">
-                                    {detail.annualDiscountPerMT > 0 ? `-${formatCurrency(detail.annualDiscountPerMT)}` : '-'}
-                                  </TableCell>
-                                )}
-                                <TableCell className="text-right font-bold text-primary">
-                                  {formatCurrency(breakdown.costPerMT)}
-                                </TableCell>
-                              </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
-                      </div>
-                    </div>
-                  )}
-
                   {detail.invoice.items && detail.invoice.items.length > 0 && (
                     <div>
                       <h4 className="font-semibold mb-2 flex items-center gap-2">
@@ -635,6 +576,65 @@ export default function PurchaseInvoiceDetailsPage({
                           </TableRow>
                         </TableBody>
                       </Table>
+                    </div>
+                  )}
+
+                  {detail.itemCostBreakdowns.length > 0 && (
+                    <div>
+                      <h4 className="font-semibold mb-3 flex items-center gap-2">
+                        <Calculator size={16} className="text-primary" />
+                        Item-wise Cost Breakdown
+                      </h4>
+                      <div className="overflow-x-auto">
+                        <Table>
+                          <TableHeader>
+                            <TableRow className="bg-muted/50">
+                              <TableHead>Item</TableHead>
+                              <TableHead className="text-right">Qty (MT)</TableHead>
+                              <TableHead className="text-right">Price/MT</TableHead>
+                              <TableHead className="text-right">Fixed Disc/MT</TableHead>
+                              <TableHead className="text-right">Payment CD/MT</TableHead>
+                              <TableHead className="text-right">Close CD/MT</TableHead>
+                              <TableHead className="text-right">Total CD/MT</TableHead>
+                              {includeAnnualDiscount && (
+                                <TableHead className="text-right">Annual Disc/MT</TableHead>
+                              )}
+                              <TableHead className="text-right font-semibold">Cost/MT</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {detail.itemCostBreakdowns.map((breakdown, idx) => (
+                              <TableRow key={idx}>
+                                <TableCell className="font-medium">
+                                  {breakdown.itemName}
+                                </TableCell>
+                                <TableCell className="text-right">{formatMT(breakdown.quantityMT)}</TableCell>
+                                <TableCell className="text-right">{formatCurrency(breakdown.pricePerMT)}</TableCell>
+                                <TableCell className="text-right text-success">
+                                  {breakdown.fixedDiscPerMT > 0 ? `-${formatCurrency(breakdown.fixedDiscPerMT)}` : '-'}
+                                </TableCell>
+                                <TableCell className="text-right text-success">
+                                  {breakdown.paymentCDPerMT > 0 ? `-${formatCurrency(breakdown.paymentCDPerMT)}` : '-'}
+                                </TableCell>
+                                <TableCell className="text-right text-success">
+                                  {breakdown.invoiceCloseCDPerMT > 0 ? `-${formatCurrency(breakdown.invoiceCloseCDPerMT)}` : '-'}
+                                </TableCell>
+                                <TableCell className="text-right font-semibold text-accent">
+                                  {breakdown.totalCDPerMT > 0 ? `-${formatCurrency(breakdown.totalCDPerMT)}` : '-'}
+                                </TableCell>
+                                {includeAnnualDiscount && (
+                                  <TableCell className="text-right text-success">
+                                    {detail.annualDiscountPerMT > 0 ? `-${formatCurrency(detail.annualDiscountPerMT)}` : '-'}
+                                  </TableCell>
+                                )}
+                                <TableCell className="text-right font-bold text-primary">
+                                  {formatCurrency(breakdown.costPerMT)}
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
                     </div>
                   )}
 
