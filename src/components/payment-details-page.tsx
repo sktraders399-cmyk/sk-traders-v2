@@ -14,7 +14,7 @@ import {
   FixedScheme,
   ReceivedDiscount
 } from '@/lib/types'
-import { formatCurrency, formatMT, calculatePaymentAllocations, calculateExpectedDiscounts, isPaymentAdvance } from '@/lib/calculations'
+import { formatCurrency, formatMT, calculatePaymentAllocations, calculateExpectedDiscounts, isPaymentAdvance, getFYMonths } from '@/lib/calculations'
 import { CreditCard, Calendar, FileText, Coins, CheckCircle, Clock } from '@phosphor-icons/react'
 import { format } from 'date-fns'
 
@@ -55,8 +55,7 @@ export default function PaymentDetailsPage({
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
   const [selectedMode, setSelectedMode] = useState<string>('all')
   const [selectedType, setSelectedType] = useState<string>('all')
-  const [fromDate, setFromDate] = useState('')
-  const [toDate, setToDate] = useState('')
+  const [selectedMonth, setSelectedMonth] = useState<string>('all')
 
   const supplierMap = useMemo(() => new Map(suppliers.map(s => [s.id, s])), [suppliers])
 
@@ -135,11 +134,13 @@ export default function PaymentDetailsPage({
       if (selectedMode !== 'all' && detail.payment.mode !== selectedMode) return false
       if (selectedType === 'advance' && !detail.isAdvance) return false
       if (selectedType === 'allocated' && detail.isAdvance) return false
-      if (fromDate && detail.payment.paymentDate < fromDate) return false
-      if (toDate && detail.payment.paymentDate > toDate) return false
+      if (selectedMonth !== 'all') {
+        const paymentMonth = detail.payment.paymentDate.substring(0, 7)
+        if (paymentMonth !== selectedMonth) return false
+      }
       return true
     })
-  }, [paymentDetails, selectedSupplier, selectedMode, selectedType, fromDate, toDate])
+  }, [paymentDetails, selectedSupplier, selectedMode, selectedType, selectedMonth])
 
   const summaryStats = useMemo(() => {
     const totalPayments = filteredPaymentDetails.length
@@ -220,21 +221,20 @@ export default function PaymentDetailsPage({
             </div>
 
             <div>
-              <Label>From Date</Label>
-              <Input 
-                type="date" 
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-              />
-            </div>
-
-            <div>
-              <Label>To Date</Label>
-              <Input 
-                type="date" 
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-              />
+              <Label>Month</Label>
+              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Months</SelectItem>
+                  {getFYMonths(currentFY).map(month => (
+                    <SelectItem key={month.value} value={month.value}>
+                      {month.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="flex items-end gap-2 md:col-span-2">
@@ -245,8 +245,7 @@ export default function PaymentDetailsPage({
                   setSelectedSupplier('all')
                   setSelectedMode('all')
                   setSelectedType('all')
-                  setFromDate('')
-                  setToDate('')
+                  setSelectedMonth('all')
                 }}
               >
                 Clear Filters

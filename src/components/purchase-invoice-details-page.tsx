@@ -23,7 +23,7 @@ import {
   ExpenseEntry,
   ExpenseType
 } from '@/lib/types'
-import { formatCurrency, formatMT, calculatePaymentAllocations, calculateExpectedDiscounts } from '@/lib/calculations'
+import { formatCurrency, formatMT, calculatePaymentAllocations, calculateExpectedDiscounts, getFYMonths } from '@/lib/calculations'
 import { FileText, Calendar, Package, CurrencyDollar, CreditCard, TrendDown, Calculator, CaretDown } from '@phosphor-icons/react'
 import { format } from 'date-fns'
 import { cn } from '@/lib/utils'
@@ -97,8 +97,7 @@ export default function PurchaseInvoiceDetailsPage({
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
   const [selectedStatus, setSelectedStatus] = useState<string>('all')
   const [searchInvoiceNo, setSearchInvoiceNo] = useState('')
-  const [fromDate, setFromDate] = useState('')
-  const [toDate, setToDate] = useState('')
+  const [selectedMonth, setSelectedMonth] = useState<string>('all')
   const [includeAnnualDiscount, setIncludeAnnualDiscount] = useState(false)
   const [collapsedSections, setCollapsedSections] = useState<Record<string, Record<string, boolean>>>({})
 
@@ -243,11 +242,13 @@ export default function PurchaseInvoiceDetailsPage({
       if (selectedSupplier !== 'all' && detail.invoice.supplierId !== selectedSupplier) return false
       if (selectedStatus !== 'all' && detail.status !== selectedStatus) return false
       if (searchInvoiceNo && !detail.invoice.invoiceNo.toLowerCase().includes(searchInvoiceNo.toLowerCase())) return false
-      if (fromDate && detail.invoice.invoiceDate < fromDate) return false
-      if (toDate && detail.invoice.invoiceDate > toDate) return false
+      if (selectedMonth !== 'all') {
+        const invoiceMonth = detail.invoice.invoiceDate.substring(0, 7)
+        if (invoiceMonth !== selectedMonth) return false
+      }
       return true
     })
-  }, [invoiceDetails, selectedSupplier, selectedStatus, searchInvoiceNo, fromDate, toDate])
+  }, [invoiceDetails, selectedSupplier, selectedStatus, searchInvoiceNo, selectedMonth])
 
   const summaryStats = useMemo(() => {
     const totalInvoices = filteredInvoiceDetails.length
@@ -338,21 +339,20 @@ export default function PurchaseInvoiceDetailsPage({
             </div>
 
             <div>
-              <Label>From Date</Label>
-              <Input 
-                type="date" 
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-              />
-            </div>
-
-            <div>
-              <Label>To Date</Label>
-              <Input 
-                type="date" 
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-              />
+              <Label>Month</Label>
+              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Months</SelectItem>
+                  {getFYMonths(currentFY).map(month => (
+                    <SelectItem key={month.value} value={month.value}>
+                      {month.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="md:col-span-2">
@@ -372,8 +372,7 @@ export default function PurchaseInvoiceDetailsPage({
                   setSelectedSupplier('all')
                   setSelectedStatus('all')
                   setSearchInvoiceNo('')
-                  setFromDate('')
-                  setToDate('')
+                  setSelectedMonth('all')
                 }}
               >
                 Clear Filters
