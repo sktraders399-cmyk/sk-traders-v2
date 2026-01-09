@@ -286,94 +286,96 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
                       </div>
 
                       <div className="border border-border rounded-lg bg-card overflow-hidden">
-                        <Table>
-                          <TableHeader>
-                            <TableRow className="bg-muted/30 hover:bg-muted/30">
-                              <TableHead className="font-semibold">Item</TableHead>
-                              <TableHead className="font-semibold w-[160px]">Quantity (MT)</TableHead>
-                              <TableHead className="font-semibold w-[160px]">Rate (₹)</TableHead>
-                              <TableHead className="font-semibold w-[160px]">Amount (₹)</TableHead>
-                              <TableHead className="w-12"></TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {invoiceItems.map((item, index) => (
-                              <TableRow key={index}>
-                                <TableCell className="p-2">
-                                  <Select 
-                                    value={item.itemId}
-                                    onValueChange={(value) => updateInvoiceItem(index, 'itemId', value)}
-                                  >
-                                    <SelectTrigger className="h-9 w-full">
-                                      <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {items.map((itm) => (
-                                        <SelectItem key={itm.id} value={itm.id}>
-                                          {itm.name} ({itm.unit})
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                </TableCell>
-
-                                <TableCell className="p-2">
-                                  <Input
-                                    type="number"
-                                    step="0.001"
-                                    min="0"
-                                    value={item.quantityMT || ''}
-                                    onChange={(e) => updateInvoiceItem(index, 'quantityMT', e.target.value)}
-                                    placeholder="0.000"
-                                    className="h-9 font-mono text-right"
-                                  />
-                                </TableCell>
-
-                                <TableCell className="p-2">
-                                  <Input
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
-                                    value={item.rate || ''}
-                                    onChange={(e) => updateInvoiceItem(index, 'rate', e.target.value)}
-                                    placeholder="0.00"
-                                    className="h-9 font-mono text-right"
-                                  />
-                                </TableCell>
-
-                                <TableCell className="p-2">
-                                  <Input 
-                                    type="text"
-                                    value={formatCurrency(item.amount)}
-                                    disabled
-                                    className="h-9 font-mono text-right bg-muted"
-                                  />
-                                </TableCell>
-
-                                <TableCell className="p-2 text-center">
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                                    onClick={() => removeInvoiceItem(index)}
-                                  >
-                                    <X size={18} />
-                                  </Button>
-                                </TableCell>
+                        <div className="max-h-[280px] overflow-y-auto">
+                          <Table>
+                            <TableHeader className="sticky top-0 bg-muted/30 z-10">
+                              <TableRow className="hover:bg-muted/30">
+                                <TableHead className="font-semibold">Item</TableHead>
+                                <TableHead className="font-semibold w-[160px]">Quantity (MT)</TableHead>
+                                <TableHead className="font-semibold w-[160px]">Rate (₹)</TableHead>
+                                <TableHead className="font-semibold w-[160px]">Amount (₹)</TableHead>
+                                <TableHead className="w-12"></TableHead>
                               </TableRow>
-                            ))}
-                            
-                            {invoiceItems.length === 0 && (
-                              <TableRow>
-                                <TableCell colSpan={5} className="py-12 text-center text-muted-foreground">
-                                  <Receipt size={32} className="mx-auto mb-2 opacity-50" />
-                                  <p className="text-sm">No items added yet. Click "Add Item" above.</p>
-                                </TableCell>
-                              </TableRow>
-                            )}
-                          </TableBody>
-                        </Table>
+                            </TableHeader>
+                            <TableBody>
+                              {invoiceItems.map((item, index) => (
+                                <TableRow key={index}>
+                                  <TableCell className="p-2">
+                                    <Select 
+                                      value={item.itemId}
+                                      onValueChange={(value) => updateInvoiceItem(index, 'itemId', value)}
+                                    >
+                                      <SelectTrigger className="h-9 w-full">
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {items.map((itm) => (
+                                          <SelectItem key={itm.id} value={itm.id}>
+                                            {itm.name} ({itm.unit})
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </TableCell>
+
+                                  <TableCell className="p-2">
+                                    <Input
+                                      type="number"
+                                      step="0.001"
+                                      min="0"
+                                      value={item.quantityMT || ''}
+                                      onChange={(e) => updateInvoiceItem(index, 'quantityMT', e.target.value)}
+                                      placeholder="0.000"
+                                      className="h-9 font-mono text-right"
+                                    />
+                                  </TableCell>
+
+                                  <TableCell className="p-2">
+                                    <Input
+                                      type="number"
+                                      step="0.01"
+                                      min="0"
+                                      value={item.rate || ''}
+                                      onChange={(e) => updateInvoiceItem(index, 'rate', e.target.value)}
+                                      placeholder="0.00"
+                                      className="h-9 font-mono text-right"
+                                    />
+                                  </TableCell>
+
+                                  <TableCell className="p-2">
+                                    <Input 
+                                      type="text"
+                                      value={formatCurrency(item.amount)}
+                                      disabled
+                                      className="h-9 font-mono text-right bg-muted"
+                                    />
+                                  </TableCell>
+
+                                  <TableCell className="p-2 text-center">
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                                      onClick={() => removeInvoiceItem(index)}
+                                    >
+                                      <X size={18} />
+                                    </Button>
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                              
+                              {invoiceItems.length === 0 && (
+                                <TableRow>
+                                  <TableCell colSpan={5} className="py-12 text-center text-muted-foreground">
+                                    <Receipt size={32} className="mx-auto mb-2 opacity-50" />
+                                    <p className="text-sm">No items added yet. Click "Add Item" above.</p>
+                                  </TableCell>
+                                </TableRow>
+                              )}
+                            </TableBody>
+                          </Table>
+                        </div>
                       </div>
 
                       {invoiceItems.length > 0 && (
