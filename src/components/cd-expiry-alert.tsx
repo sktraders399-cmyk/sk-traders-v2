@@ -141,85 +141,81 @@ export default function CDExpiryAlert({
       }
       
       if (supplier.invoiceCloseCDRules && supplier.invoiceCloseCDRules.length > 0) {
-        const fullyPaid = pendingAmount <= 0
+        const sortedRules = [...supplier.invoiceCloseCDRules].sort((a, b) => a.minDays - b.minDays)
         
-        if (fullyPaid) {
-          const sortedRules = [...supplier.invoiceCloseCDRules].sort((a, b) => a.minDays - b.minDays)
-          
-          let currentSlab: typeof sortedRules[0] | null = null
-          let nextSlab: typeof sortedRules[0] | null = null
-          
-          for (let i = 0; i < sortedRules.length; i++) {
-            const rule = sortedRules[i]
-            if (daysFromInvoice >= rule.minDays && daysFromInvoice <= rule.maxDays) {
-              currentSlab = rule
+        let currentSlab: typeof sortedRules[0] | null = null
+        let nextSlab: typeof sortedRules[0] | null = null
+        
+        for (let i = 0; i < sortedRules.length; i++) {
+          const rule = sortedRules[i]
+          if (daysFromInvoice >= rule.minDays && daysFromInvoice <= rule.maxDays) {
+            currentSlab = rule
+            if (i < sortedRules.length - 1) {
+              nextSlab = sortedRules[i + 1]
+            }
+            break
+          }
+        }
+        
+        if (!currentSlab) {
+          for (let i = sortedRules.length - 1; i >= 0; i--) {
+            if (daysFromInvoice < sortedRules[i].minDays) {
+              currentSlab = sortedRules[i]
               if (i < sortedRules.length - 1) {
                 nextSlab = sortedRules[i + 1]
               }
-              break
             }
           }
+        }
+        
+        if (currentSlab) {
+          const daysUntilExpiry = currentSlab.maxDays - daysFromInvoice
+          const daysUntilNextSlab = nextSlab ? (nextSlab.minDays - daysFromInvoice) : -1
           
-          if (!currentSlab) {
-            for (let i = sortedRules.length - 1; i >= 0; i--) {
-              if (daysFromInvoice < sortedRules[i].minDays) {
-                currentSlab = sortedRules[i]
-                if (i < sortedRules.length - 1) {
-                  nextSlab = sortedRules[i + 1]
-                }
-              }
-            }
-          }
-          
-          if (currentSlab) {
-            const daysUntilExpiry = currentSlab.maxDays - daysFromInvoice
-            const daysUntilNextSlab = nextSlab ? (nextSlab.minDays - daysFromInvoice) : -1
+          if (daysUntilExpiry >= 0 && daysUntilExpiry <= 2) {
+            const currentCD = invoice.quantityMT * currentSlab.ratePerMT
+            const nextCD = nextSlab ? (invoice.quantityMT * nextSlab.ratePerMT) : 0
+            const potentialLoss = currentCD - nextCD
             
-            if (daysUntilExpiry >= 0 && daysUntilExpiry <= 2) {
-              const currentCD = invoice.quantityMT * currentSlab.ratePerMT
-              const nextCD = nextSlab ? (invoice.quantityMT * nextSlab.ratePerMT) : 0
-              const potentialLoss = currentCD - nextCD
-              
-              alerts.push({
-                invoiceId: invoice.id,
-                invoiceNo: invoice.invoiceNo,
-                invoiceDate: invoice.invoiceDate,
-                supplierId: supplier.id,
-                supplierName: supplier.name,
-                pendingAmount: 0,
-                pendingQuantityMT: invoice.quantityMT,
-                currentSlabDays: currentSlab.maxDays,
-                currentSlabRate: currentSlab.ratePerMT,
-                nextSlabDays: nextSlab ? nextSlab.minDays : -1,
-                nextSlabRate: nextSlab ? nextSlab.ratePerMT : 0,
-                daysUntilNextSlab: daysUntilExpiry,
-                potentialLoss,
-                type: 'expiring',
-                cdType: 'invoiceClose'
-              })
-            } else if (nextSlab && daysUntilNextSlab >= 0 && daysUntilNextSlab <= 2) {
-              const currentCD = invoice.quantityMT * currentSlab.ratePerMT
-              const nextCD = invoice.quantityMT * nextSlab.ratePerMT
-              const potentialLoss = currentCD - nextCD
-              
-              alerts.push({
-                invoiceId: invoice.id,
-                invoiceNo: invoice.invoiceNo,
-                invoiceDate: invoice.invoiceDate,
-                supplierId: supplier.id,
-                supplierName: supplier.name,
-                pendingAmount: 0,
-                pendingQuantityMT: invoice.quantityMT,
-                currentSlabDays: currentSlab.maxDays,
-                currentSlabRate: currentSlab.ratePerMT,
-                nextSlabDays: nextSlab.minDays,
-                nextSlabRate: nextSlab.ratePerMT,
-                daysUntilNextSlab,
-                potentialLoss,
-                type: 'moving',
-                cdType: 'invoiceClose'
-              })
-            }
+            alerts.push({
+              invoiceId: invoice.id,
+              invoiceNo: invoice.invoiceNo,
+              invoiceDate: invoice.invoiceDate,
+              supplierId: supplier.id,
+              supplierName: supplier.name,
+              pendingAmount,
+              pendingQuantityMT: invoice.quantityMT,
+              currentSlabDays: currentSlab.maxDays,
+              currentSlabRate: currentSlab.ratePerMT,
+              nextSlabDays: nextSlab ? nextSlab.minDays : -1,
+              nextSlabRate: nextSlab ? nextSlab.ratePerMT : 0,
+              daysUntilNextSlab: daysUntilExpiry,
+              potentialLoss,
+              type: 'expiring',
+              cdType: 'invoiceClose'
+            })
+          } else if (nextSlab && daysUntilNextSlab >= 0 && daysUntilNextSlab <= 2) {
+            const currentCD = invoice.quantityMT * currentSlab.ratePerMT
+            const nextCD = invoice.quantityMT * nextSlab.ratePerMT
+            const potentialLoss = currentCD - nextCD
+            
+            alerts.push({
+              invoiceId: invoice.id,
+              invoiceNo: invoice.invoiceNo,
+              invoiceDate: invoice.invoiceDate,
+              supplierId: supplier.id,
+              supplierName: supplier.name,
+              pendingAmount,
+              pendingQuantityMT: invoice.quantityMT,
+              currentSlabDays: currentSlab.maxDays,
+              currentSlabRate: currentSlab.ratePerMT,
+              nextSlabDays: nextSlab.minDays,
+              nextSlabRate: nextSlab.ratePerMT,
+              daysUntilNextSlab,
+              potentialLoss,
+              type: 'moving',
+              cdType: 'invoiceClose'
+            })
           }
         }
       }
