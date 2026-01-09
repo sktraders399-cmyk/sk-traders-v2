@@ -180,7 +180,7 @@ export interface ExpenseType {
 
 export interface ExpenseEntry {
   id: string
-  supplierId: string
+  supplierId?: string
   expenseTypeId: string
   expenseDate: string
   amount: number

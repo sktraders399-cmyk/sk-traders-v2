@@ -60,7 +60,7 @@ export default function ExpenseEntriesPage({
 
   const handleEdit = (expense: ExpenseEntry) => {
     setEditingExpense(expense)
-    setSupplierId(expense.supplierId)
+    setSupplierId(expense.supplierId || '')
     setExpenseTypeId(expense.expenseTypeId)
     setExpenseDate(expense.expenseDate)
     setAmount(expense.amount.toString())
@@ -70,10 +70,6 @@ export default function ExpenseEntriesPage({
   }
 
   const handleAddExpense = () => {
-    if (!supplierId) {
-      toast.error('Please select a supplier')
-      return
-    }
     if (!expenseTypeId) {
       toast.error('Please select an expense type')
       return
@@ -91,10 +87,13 @@ export default function ExpenseEntriesPage({
       return
     }
 
+    const selectedInvoice = linkedInvoiceId ? invoices.find(inv => inv.id === linkedInvoiceId) : null
+    const finalSupplierId = selectedInvoice ? selectedInvoice.supplierId : (supplierId || undefined)
+
     if (editingExpense) {
       const updatedExpense: ExpenseEntry = {
         ...editingExpense,
-        supplierId,
+        supplierId: finalSupplierId,
         expenseTypeId,
         expenseDate,
         amount: parseFloat(amount),
@@ -106,7 +105,7 @@ export default function ExpenseEntriesPage({
     } else {
       const newExpense: ExpenseEntry = {
         id: `exp-${Date.now()}`,
-        supplierId,
+        supplierId: finalSupplierId,
         expenseTypeId,
         expenseDate,
         amount: parseFloat(amount),
@@ -127,8 +126,8 @@ export default function ExpenseEntriesPage({
     toast.success('Expense entry deleted')
   }
 
-  const supplierInvoices = supplierId 
-    ? invoices.filter(inv => inv.supplierId === supplierId && inv.fy === currentFY)
+  const supplierInvoices = linkedInvoiceId 
+    ? invoices.filter(inv => inv.fy === currentFY)
     : []
   
   const filteredExpenses = useMemo(() => {
@@ -145,10 +144,10 @@ export default function ExpenseEntriesPage({
     }
     
     if (selectedSupplier !== 'all') {
-      result = result.filter(e => e.supplierId === selectedSupplier)
+      result = result.filter(e => e.supplierId === selectedSupplier || (!e.supplierId && selectedSupplier === 'none'))
     }
     
-    return result
+    return result.sort((a, b) => new Date(b.expenseDate).getTime() - new Date(a.expenseDate).getTime())
   }, [fyExpenses, selectedMonth, selectedSupplier])
 
   const invoiceLinkedExpenses = filteredExpenses.filter(e => e.linkedInvoiceId)
@@ -173,17 +172,16 @@ export default function ExpenseEntriesPage({
           <TableHeader>
             <TableRow>
               <TableHead>Date</TableHead>
-              <TableHead>Supplier</TableHead>
               <TableHead>Expense Type</TableHead>
               <TableHead className="text-right">Amount (₹)</TableHead>
-              <TableHead>Invoice No</TableHead>
+              <TableHead>Linked To</TableHead>
               <TableHead>Notes</TableHead>
               <TableHead className="w-[100px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {expenses.map((expense) => {
-              const supplier = suppliers.find(s => s.id === expense.supplierId)
+              const supplier = expense.supplierId ? suppliers.find(s => s.id === expense.supplierId) : null
               const expenseType = expenseTypes.find(et => et.id === expense.expenseTypeId)
               const invoice = expense.linkedInvoiceId 
                 ? invoices.find(inv => inv.id === expense.linkedInvoiceId)
@@ -194,7 +192,6 @@ export default function ExpenseEntriesPage({
                   <TableCell className="text-sm">
                     {new Date(expense.expenseDate).toLocaleDateString('en-IN')}
                   </TableCell>
-                  <TableCell className="font-medium">{supplier?.name || 'Unknown'}</TableCell>
                   <TableCell>
                     <div className="flex flex-col gap-1">
                       <span className="font-medium">{expenseType?.name || 'Unknown'}</span>
@@ -220,12 +217,17 @@ export default function ExpenseEntriesPage({
                   </TableCell>
                   <TableCell>
                     {invoice ? (
-                      <div className="flex items-center gap-2">
-                        <LinkSimple size={16} className="text-accent" />
-                        <span className="text-sm font-mono">{invoice.invoiceNo}</span>
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                          <LinkSimple size={16} className="text-accent" />
+                          <span className="text-sm font-mono">{invoice.invoiceNo}</span>
+                        </div>
+                        {supplier && (
+                          <span className="text-xs text-muted-foreground">{supplier.name}</span>
+                        )}
                       </div>
                     ) : (
-                      <span className="text-sm text-muted-foreground">-</span>
+                      <span className="text-sm text-muted-foreground">Net Profit</span>
                     )}
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
@@ -290,22 +292,6 @@ export default function ExpenseEntriesPage({
             <div className="space-y-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="supplier">Supplier *</Label>
-                  <Select value={supplierId} onValueChange={setSupplierId}>
-                    <SelectTrigger id="supplier">
-                      <SelectValue placeholder="Select supplier" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {suppliers.map(supplier => (
-                        <SelectItem key={supplier.id} value={supplier.id}>
-                          {supplier.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
                   <Label htmlFor="expenseType">Expense Type *</Label>
                   <Select value={expenseTypeId} onValueChange={setExpenseTypeId}>
                     <SelectTrigger id="expenseType">
@@ -320,9 +306,7 @@ export default function ExpenseEntriesPage({
                     </SelectContent>
                   </Select>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="expenseDate">Expense Date *</Label>
                   <Input
@@ -332,19 +316,19 @@ export default function ExpenseEntriesPage({
                     onChange={(e) => setExpenseDate(e.target.value)}
                   />
                 </div>
+              </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="amount">Amount (₹) *</Label>
-                  <Input
-                    id="amount"
-                    type="number"
-                    placeholder="0"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    min="0"
-                    step="0.01"
-                  />
-                </div>
+              <div className="space-y-2">
+                <Label htmlFor="amount">Amount (₹) *</Label>
+                <Input
+                  id="amount"
+                  type="number"
+                  placeholder="0"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  min="0"
+                  step="0.01"
+                />
               </div>
 
               <div className="space-y-3">
@@ -362,17 +346,19 @@ export default function ExpenseEntriesPage({
                           <Select 
                             value={linkedInvoiceId} 
                             onValueChange={setLinkedInvoiceId}
-                            disabled={!supplierId}
                           >
                             <SelectTrigger id="linkedInvoice">
-                              <SelectValue placeholder={supplierId ? "Select invoice" : "Select supplier first"} />
+                              <SelectValue placeholder="Select invoice" />
                             </SelectTrigger>
                             <SelectContent>
-                              {supplierInvoices.map(invoice => (
-                                <SelectItem key={invoice.id} value={invoice.id}>
-                                  {invoice.invoiceNo} - {new Date(invoice.invoiceDate).toLocaleDateString('en-IN')} - ₹{invoice.invoiceAmount.toLocaleString('en-IN')}
-                                </SelectItem>
-                              ))}
+                              {supplierInvoices.map(invoice => {
+                                const supplier = suppliers.find(s => s.id === invoice.supplierId)
+                                return (
+                                  <SelectItem key={invoice.id} value={invoice.id}>
+                                    {invoice.invoiceNo} - {supplier?.name} - {new Date(invoice.invoiceDate).toLocaleDateString('en-IN')} - ₹{invoice.invoiceAmount.toLocaleString('en-IN')}
+                                  </SelectItem>
+                                )
+                              })}
                             </SelectContent>
                           </Select>
                         </div>
