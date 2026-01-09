@@ -16,7 +16,10 @@ import {
   formatMT,
   calculateExpectedAnnualDiscounts,
   calculateAnnualDiscountAllocations,
-  calculatePendingAnnualDiscounts
+  calculatePendingAnnualDiscounts,
+  getFYDateRange,
+  formatDateForInput,
+  isDateInFY
 } from '@/lib/calculations'
 import { exportAnnualDiscountPDF, exportPendingStatementPDF } from '@/lib/pdf-export'
 
@@ -101,6 +104,14 @@ export default function AnnualDiscountPage({
     }
     
     const formData = new FormData(e.currentTarget)
+    const discountReceivedDate = formData.get('discountReceivedDate') as string
+
+    if (!isDateInFY(discountReceivedDate, currentFY)) {
+      toast.error('Invalid discount received date', {
+        description: `Date must be within ${currentFY} (April to March)`
+      })
+      return
+    }
 
     const newReceived: ReceivedDiscount = {
       id: `received-annual-${Date.now()}`,
@@ -168,6 +179,10 @@ export default function AnnualDiscountPage({
 
   const supplierMap = new Map(suppliers.map(s => [s.id, s]))
   const suppliersWithTargets = suppliers.filter(s => s.annualTarget)
+
+  const fyDateRange = getFYDateRange(currentFY)
+  const minDate = fyDateRange ? formatDateForInput(fyDateRange.startDate) : undefined
+  const maxDate = fyDateRange ? formatDateForInput(fyDateRange.endDate) : undefined
 
   const handleExportFullReport = () => {
     exportAnnualDiscountPDF(
@@ -263,8 +278,11 @@ export default function AnnualDiscountPage({
                   id="discountReceivedDate" 
                   name="discountReceivedDate" 
                   type="date"
+                  min={minDate}
+                  max={maxDate}
                   required 
                 />
+                <p className="text-xs text-muted-foreground">Must be within {currentFY}</p>
               </div>
 
               <div className="space-y-2">

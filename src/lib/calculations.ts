@@ -508,3 +508,31 @@ export function getFYMonths(fy: string): { value: string; label: string }[] {
   
   return months
 }
+
+export function getFYDateRange(fy: string): { startDate: Date; endDate: Date } | null {
+  const yearMatch = fy.match(/FY(\d{4})-(\d{2})/)
+  if (!yearMatch) return null
+  
+  const startYear = parseInt(yearMatch[1])
+  const endYear = parseInt('20' + yearMatch[2])
+  
+  const startDate = new Date(startYear, 3, 1)
+  const endDate = new Date(endYear, 2, 31, 23, 59, 59, 999)
+  
+  return { startDate, endDate }
+}
+
+export function isDateInFY(date: string | Date, fy: string): boolean {
+  const range = getFYDateRange(fy)
+  if (!range) return false
+  
+  const checkDate = new Date(date)
+  return checkDate >= range.startDate && checkDate <= range.endDate
+}
+
+export function formatDateForInput(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}

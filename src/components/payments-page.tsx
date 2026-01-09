@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Plus, CurrencyDollar, Trash, Info, PencilSimple, FunnelSimple } from '@phosphor-icons/react'
-import { formatCurrency, calculatePaymentAllocations, isPaymentAdvance, getFYMonths } from '@/lib/calculations'
+import { formatCurrency, calculatePaymentAllocations, isPaymentAdvance, getFYMonths, getFYDateRange, formatDateForInput, isDateInFY } from '@/lib/calculations'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { startOfMonth, endOfMonth, isWithinInterval, parseISO, format } from 'date-fns'
 import { toast } from 'sonner'
@@ -71,6 +71,14 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
     }
     
     const formData = new FormData(e.currentTarget)
+    const paymentDate = formData.get('paymentDate') as string
+
+    if (!isDateInFY(paymentDate, currentFY)) {
+      toast.error('Invalid payment date', {
+        description: `Date must be within ${currentFY} (April to March)`
+      })
+      return
+    }
 
     if (editingPayment) {
       const updatedPayment: Payment = {
@@ -140,6 +148,10 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
   const supplierMap = new Map(suppliers.map(s => [s.id, s]))
   const invoiceMap = new Map(fyInvoices.map(inv => [inv.id, inv]))
 
+  const fyDateRange = getFYDateRange(currentFY)
+  const minDate = fyDateRange ? formatDateForInput(fyDateRange.startDate) : undefined
+  const maxDate = fyDateRange ? formatDateForInput(fyDateRange.endDate) : undefined
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -184,8 +196,11 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
                   name="paymentDate" 
                   type="date"
                   defaultValue={editingPayment?.paymentDate}
+                  min={minDate}
+                  max={maxDate}
                   required 
                 />
+                <p className="text-xs text-muted-foreground">Must be within {currentFY}</p>
               </div>
 
               <div className="space-y-2">

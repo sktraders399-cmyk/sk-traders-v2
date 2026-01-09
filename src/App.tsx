@@ -354,6 +354,11 @@ function App() {
     }
     
     if (tempFY && tempFY !== currentFY) {
+      if (totalDataCount > 0) {
+        toast.error('Cannot change Financial Year after data entries exist')
+        setSettingsDialogOpen(false)
+        return
+      }
       setCurrentFY(tempFY)
       hasChanges = true
     }
@@ -931,7 +936,7 @@ function App() {
               
               <div className="space-y-2">
                 <Label htmlFor="financial-year">Financial Year</Label>
-                <Select value={tempFY} onValueChange={setTempFY}>
+                <Select value={tempFY} onValueChange={setTempFY} disabled={totalDataCount > 0}>
                   <SelectTrigger id="financial-year">
                     <SelectValue placeholder="Select Financial Year" />
                   </SelectTrigger>
@@ -944,7 +949,10 @@ function App() {
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  Financial year runs from April to March
+                  {totalDataCount > 0 
+                    ? '⚠️ Cannot change FY after data entries exist'
+                    : 'Financial year runs from April to March'
+                  }
                 </p>
               </div>
 

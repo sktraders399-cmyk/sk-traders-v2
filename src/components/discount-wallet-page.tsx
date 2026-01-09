@@ -16,7 +16,10 @@ import {
   calculatePaymentAllocations,
   calculateExpectedDiscounts,
   calculateDiscountAllocations,
-  calculatePendingDiscounts
+  calculatePendingDiscounts,
+  getFYDateRange,
+  formatDateForInput,
+  isDateInFY
 } from '@/lib/calculations'
 import { exportDiscountWalletPDF, exportPendingStatementPDF } from '@/lib/pdf-export'
 
@@ -114,6 +117,14 @@ export default function DiscountWalletPage({
     }
     
     const formData = new FormData(e.currentTarget)
+    const discountReceivedDate = formData.get('discountReceivedDate') as string
+
+    if (!isDateInFY(discountReceivedDate, currentFY)) {
+      toast.error('Invalid discount received date', {
+        description: `Date must be within ${currentFY} (April to March)`
+      })
+      return
+    }
 
     const newReceived: ReceivedDiscount = {
       id: `received-${Date.now()}`,
@@ -180,6 +191,10 @@ export default function DiscountWalletPage({
   }
 
   const supplierMap = new Map(suppliers.map(s => [s.id, s]))
+
+  const fyDateRange = getFYDateRange(currentFY)
+  const minDate = fyDateRange ? formatDateForInput(fyDateRange.startDate) : undefined
+  const maxDate = fyDateRange ? formatDateForInput(fyDateRange.endDate) : undefined
 
   const handleExportFullReport = () => {
     exportDiscountWalletPDF(
@@ -277,8 +292,11 @@ export default function DiscountWalletPage({
                   id="discountReceivedDate" 
                   name="discountReceivedDate" 
                   type="date"
+                  min={minDate}
+                  max={maxDate}
                   required 
                 />
+                <p className="text-xs text-muted-foreground">Must be within {currentFY}</p>
               </div>
 
               <div className="space-y-2">

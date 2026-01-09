@@ -14,7 +14,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { ExpenseEntry, ExpenseType, Supplier, PurchaseInvoice } from '@/lib/types'
 import { Plus, Trash, CurrencyInr, LinkSimple, TrendDown, PencilSimple, FunnelSimple, CaretUpDown, Check } from '@phosphor-icons/react'
 import { toast } from 'sonner'
-import { getFYMonths } from '@/lib/calculations'
+import { getFYMonths, getFYDateRange, formatDateForInput, isDateInFY } from '@/lib/calculations'
 import { startOfMonth, endOfMonth, isWithinInterval, parseISO, format } from 'date-fns'
 import { cn } from '@/lib/utils'
 
@@ -97,6 +97,12 @@ export default function ExpenseEntriesPage({
       toast.error('Please select expense date')
       return
     }
+    if (!isDateInFY(expenseDate, currentFY)) {
+      toast.error('Invalid expense date', {
+        description: `Date must be within ${currentFY} (April to March)`
+      })
+      return
+    }
     if (!amount || parseFloat(amount) <= 0) {
       toast.error('Please enter a valid amount')
       return
@@ -176,6 +182,10 @@ export default function ExpenseEntriesPage({
     
     return result.sort((a, b) => new Date(b.expenseDate).getTime() - new Date(a.expenseDate).getTime())
   }, [fyExpenses, selectedMonth, selectedSupplier])
+
+  const fyDateRange = getFYDateRange(currentFY)
+  const minDate = fyDateRange ? formatDateForInput(fyDateRange.startDate) : undefined
+  const maxDate = fyDateRange ? formatDateForInput(fyDateRange.endDate) : undefined
 
   const invoiceLinkedExpenses = filteredExpenses.filter(e => e.linkedInvoiceId)
   const netProfitExpenses = filteredExpenses.filter(e => !e.linkedInvoiceId)
@@ -349,7 +359,10 @@ export default function ExpenseEntriesPage({
                     type="date"
                     value={expenseDate}
                     onChange={(e) => setExpenseDate(e.target.value)}
+                    min={minDate}
+                    max={maxDate}
                   />
+                  <p className="text-xs text-muted-foreground">Must be within {currentFY}</p>
                 </div>
               </div>
 

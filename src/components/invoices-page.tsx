@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Plus, Receipt, Trash, X, Info, PencilSimple, FunnelSimple } from '@phosphor-icons/react'
-import { formatCurrency, formatMT, getFYMonths } from '@/lib/calculations'
+import { formatCurrency, formatMT, getFYMonths, getFYDateRange, formatDateForInput, isDateInFY } from '@/lib/calculations'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
@@ -102,6 +102,14 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
     }
     
     const formData = new FormData(e.currentTarget)
+    const invoiceDate = formData.get('invoiceDate') as string
+
+    if (!isDateInFY(invoiceDate, currentFY)) {
+      toast.error('Invalid invoice date', {
+        description: `Date must be within ${currentFY} (April to March)`
+      })
+      return
+    }
 
     if (invoiceItems.length === 0) {
       alert('Please add at least one item to the invoice')
@@ -217,6 +225,10 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
   const totalInvoiceAmount = invoiceItems.reduce((sum, item) => sum + item.amount, 0)
   const totalInvoiceQty = invoiceItems.reduce((sum, item) => sum + item.quantityMT, 0)
 
+  const fyDateRange = getFYDateRange(currentFY)
+  const minDate = fyDateRange ? formatDateForInput(fyDateRange.startDate) : undefined
+  const maxDate = fyDateRange ? formatDateForInput(fyDateRange.endDate) : undefined
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -281,9 +293,12 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                         name="invoiceDate" 
                         type="date"
                         defaultValue={editingInvoice?.invoiceDate}
+                        min={minDate}
+                        max={maxDate}
                         className="h-9 bg-background text-sm"
                         required 
                       />
+                      <p className="text-[10px] text-muted-foreground">Must be within {currentFY}</p>
                     </div>
                   </div>
                 </div>

@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import { Plus, CurrencyInr, Trash, Info, PencilSimple, FunnelSimple } from '@phosphor-icons/react'
-import { formatCurrency, getFYMonths } from '@/lib/calculations'
+import { formatCurrency, getFYMonths, getFYDateRange, formatDateForInput, isDateInFY } from '@/lib/calculations'
 import { startOfMonth, endOfMonth, isWithinInterval, parseISO, format } from 'date-fns'
 import { toast } from 'sonner'
 
@@ -64,6 +64,14 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
     }
     
     const formData = new FormData(e.currentTarget)
+    const paymentDate = formData.get('paymentDate') as string
+
+    if (!isDateInFY(paymentDate, currentFY)) {
+      toast.error('Invalid payment date', {
+        description: `Date must be within ${currentFY} (April to March)`
+      })
+      return
+    }
 
     if (editingPayment) {
       const updatedPayment: CustomerPayment = {
@@ -134,6 +142,10 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
   const getCustomerName = (customerId: string) => {
     return customers.find(c => c.id === customerId)?.name || 'Unknown'
   }
+
+  const fyDateRange = getFYDateRange(currentFY)
+  const minDate = fyDateRange ? formatDateForInput(fyDateRange.startDate) : undefined
+  const maxDate = fyDateRange ? formatDateForInput(fyDateRange.endDate) : undefined
 
   return (
     <div className="space-y-6">
@@ -206,8 +218,11 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                           name="paymentDate"
                           type="date"
                           defaultValue={editingPayment?.paymentDate}
+                          min={minDate}
+                          max={maxDate}
                           required
                         />
+                        <p className="text-xs text-muted-foreground">Must be within {currentFY}</p>
                       </div>
 
                       <div className="space-y-2">
