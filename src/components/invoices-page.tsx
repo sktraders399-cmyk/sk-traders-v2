@@ -200,23 +200,23 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
               Add Invoice
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-5xl max-h-[92vh] bg-white">
-            <DialogHeader className="pb-4 border-b border-border/50">
-              <DialogTitle className="text-xl font-semibold text-foreground">
+          <DialogContent className="max-w-4xl max-h-[92vh] bg-white p-0">
+            <DialogHeader className="pb-3 pt-5 px-5 border-b border-border/50">
+              <DialogTitle className="text-lg font-semibold text-foreground">
                 {editingInvoice ? 'Edit Invoice' : 'Add New Invoice'}
               </DialogTitle>
-              <p className="text-sm text-muted-foreground mt-1">Enter invoice header and add items</p>
+              <p className="text-xs text-muted-foreground mt-1">Enter invoice header and add items</p>
             </DialogHeader>
             
             <form onSubmit={handleSubmit} className="flex flex-col h-[calc(92vh-140px)]">
-              <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
-                <div className="bg-muted/20 p-4 rounded-lg space-y-4">
-                  <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide">Invoice Header</h3>
-                  <div className="grid grid-cols-3 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="supplierId" className="text-sm font-medium">Supplier <span className="text-destructive">*</span></Label>
+              <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+                <div className="bg-muted/20 p-3 rounded-lg space-y-3">
+                  <h3 className="text-xs font-semibold text-foreground uppercase tracking-wide">Invoice Header</h3>
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="supplierId" className="text-xs font-medium">Supplier <span className="text-destructive">*</span></Label>
                       <Select name="supplierId" required defaultValue={editingInvoice?.supplierId}>
-                        <SelectTrigger id="supplierId" className="h-10 bg-background">
+                        <SelectTrigger id="supplierId" className="h-9 bg-background text-sm">
                           <SelectValue placeholder="Select supplier" />
                         </SelectTrigger>
                         <SelectContent>
@@ -229,77 +229,77 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                       </Select>
                     </div>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="invoiceNo" className="text-sm font-medium">Invoice Number <span className="text-destructive">*</span></Label>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="invoiceNo" className="text-xs font-medium">Invoice Number <span className="text-destructive">*</span></Label>
                       <Input 
                         id="invoiceNo" 
                         name="invoiceNo"
                         defaultValue={editingInvoice?.invoiceNo}
                         placeholder="INV-001"
-                        className="h-10 bg-background"
+                        className="h-9 bg-background text-sm"
                         required 
                       />
                     </div>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="invoiceDate" className="text-sm font-medium">Invoice Date <span className="text-destructive">*</span></Label>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="invoiceDate" className="text-xs font-medium">Invoice Date <span className="text-destructive">*</span></Label>
                       <Input 
                         id="invoiceDate" 
                         name="invoiceDate" 
                         type="date"
                         defaultValue={editingInvoice?.invoiceDate}
-                        className="h-10 bg-background"
+                        className="h-9 bg-background text-sm"
                         required 
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   <div className="flex items-center justify-between px-1">
-                    <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide">
+                    <h3 className="text-xs font-semibold text-foreground uppercase tracking-wide">
                       Invoice Items <span className="text-destructive">*</span>
                     </h3>
                     <Button 
                       type="button" 
                       size="sm" 
                       variant="outline"
-                      className="h-9 gap-1.5 border-primary/30 text-primary hover:bg-primary/10 hover:text-primary"
+                      className="h-8 gap-1.5 border-primary/30 text-primary hover:bg-primary/10 hover:text-primary text-xs px-3"
                       onClick={addInvoiceItem}
                       disabled={items.length === 0}
                     >
-                      <Plus size={16} weight="bold" />
+                      <Plus size={14} weight="bold" />
                       Add Item
                     </Button>
                   </div>
 
-                  <div className="border border-border rounded-lg bg-background shadow-sm overflow-x-auto">
-                    <div className="max-h-[320px] overflow-y-auto min-w-[640px]">
+                  <div className="border border-border rounded-lg bg-background shadow-sm">
+                    <div className="max-h-[320px] overflow-y-auto overflow-x-hidden">
                       <Table>
                         <TableHeader className="sticky top-0 bg-muted/50 z-10">
                           <TableRow className="hover:bg-muted/50">
-                            <TableHead className="font-semibold text-foreground min-w-[200px] w-[33%] px-4">
+                            <TableHead className="font-semibold text-foreground text-xs w-[34%] px-2">
                               Item <span className="text-destructive">*</span>
                             </TableHead>
-                            <TableHead className="font-semibold text-foreground min-w-[130px] w-[19%] px-3">
-                              Quantity (MT) <span className="text-destructive">*</span>
+                            <TableHead className="font-semibold text-foreground text-xs w-[18%] px-2">
+                              Qty (MT) <span className="text-destructive">*</span>
                             </TableHead>
-                            <TableHead className="font-semibold text-foreground min-w-[120px] w-[19%] px-3">
-                              Rate (₹) <span className="text-destructive">*</span>
+                            <TableHead className="font-semibold text-foreground text-xs w-[18%] px-2">
+                              Rate <span className="text-destructive">*</span>
                             </TableHead>
-                            <TableHead className="font-semibold text-foreground min-w-[140px] w-[21%] px-3">Amount (₹)</TableHead>
-                            <TableHead className="min-w-[50px] w-[8%] px-2"></TableHead>
+                            <TableHead className="font-semibold text-foreground text-xs w-[22%] px-2">Amount</TableHead>
+                            <TableHead className="w-[8%] px-1"></TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
                           {invoiceItems.map((invoiceItem, index) => (
                             <TableRow key={index} className="hover:bg-muted/30">
-                              <TableCell className="px-4 py-2.5">
+                              <TableCell className="px-2 py-2">
                                 <Select 
                                   value={invoiceItem.itemId}
                                   onValueChange={(value) => updateInvoiceItem(index, 'itemId', value)}
                                 >
-                                  <SelectTrigger className="h-9 w-full border-border/60">
+                                  <SelectTrigger className="h-8 w-full border-border/60 text-xs">
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent>
@@ -312,49 +312,49 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                                 </Select>
                               </TableCell>
 
-                              <TableCell className="px-3 py-2.5">
+                              <TableCell className="px-2 py-2">
                                 <Input 
                                   type="number"
                                   step="0.001"
                                   min="0"
                                   value={invoiceItem.quantityMT || ''}
                                   onChange={(e) => updateInvoiceItem(index, 'quantityMT', e.target.value)}
-                                  placeholder="0.000"
-                                  className="h-9 font-mono text-right border-border/60"
+                                  placeholder="0"
+                                  className="h-8 font-mono text-right border-border/60 text-xs px-2"
                                 />
                               </TableCell>
 
-                              <TableCell className="px-3 py-2.5">
+                              <TableCell className="px-2 py-2">
                                 <Input 
                                   type="number"
                                   step="0.01"
                                   min="0"
                                   value={invoiceItem.rate || ''}
                                   onChange={(e) => updateInvoiceItem(index, 'rate', e.target.value)}
-                                  placeholder="0.00"
-                                  className="h-9 font-mono text-right border-border/60"
+                                  placeholder="0"
+                                  className="h-8 font-mono text-right border-border/60 text-xs px-2"
                                 />
                               </TableCell>
 
-                              <TableCell className="px-3 py-2.5">
+                              <TableCell className="px-2 py-2">
                                 <Input 
                                   type="text"
                                   value={formatCurrency(invoiceItem.amount)}
                                   disabled
-                                  className="h-9 font-mono text-right bg-muted/50 border-muted"
+                                  className="h-8 font-mono text-right bg-muted/50 border-muted text-xs px-2"
                                 />
                               </TableCell>
 
-                              <TableCell className="px-2 py-2.5 text-center">
+                              <TableCell className="px-1 py-2 text-center">
                                 <Button
                                   type="button"
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md"
+                                  className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md"
                                   onClick={() => removeInvoiceItem(index)}
                                   disabled={invoiceItems.length === 1}
                                 >
-                                  <X size={18} weight="bold" />
+                                  <X size={16} weight="bold" />
                                 </Button>
                               </TableCell>
                             </TableRow>
@@ -365,15 +365,15 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                   </div>
 
                   {invoiceItems.length > 0 && (
-                    <div className="bg-muted/30 px-5 py-3.5 rounded-lg border border-border/50">
-                      <div className="flex items-center justify-between text-sm">
+                    <div className="bg-muted/30 px-4 py-3 rounded-lg border border-border/50">
+                      <div className="flex items-center justify-between text-xs">
                         <div className="flex items-center gap-2">
                           <span className="text-muted-foreground">Total Quantity:</span>
                           <span className="font-mono font-semibold text-foreground">{formatMT(totalInvoiceQty)}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-muted-foreground font-medium">Total Invoice Amount:</span>
-                          <span className="font-mono font-bold text-lg text-primary">{formatCurrency(totalInvoiceAmount)}</span>
+                          <span className="font-mono font-bold text-base text-primary">{formatCurrency(totalInvoiceAmount)}</span>
                         </div>
                       </div>
                     </div>
@@ -381,19 +381,19 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                 </div>
               </div>
 
-              <div className="border-t border-border/50 px-6 py-4 bg-muted/10">
+              <div className="border-t border-border/50 px-5 py-3 bg-muted/10">
                 <div className="flex gap-3">
                   <Button 
                     type="button" 
                     variant="outline" 
-                    className="flex-1 h-10 border-border hover:bg-muted text-muted-foreground" 
+                    className="flex-1 h-9 border-border hover:bg-muted text-muted-foreground text-sm" 
                     onClick={() => handleOpenChange(false)}
                   >
                     Cancel
                   </Button>
                   <Button 
                     type="submit" 
-                    className="flex-1 h-10 bg-foreground text-background hover:bg-foreground/90 font-semibold" 
+                    className="flex-1 h-9 bg-foreground text-background hover:bg-foreground/90 font-semibold text-sm" 
                     disabled={invoiceItems.length === 0}
                   >
                     {editingInvoice ? 'Update Invoice' : 'Create Invoice'}

@@ -15,6 +15,40 @@
   }
 }
 
+@layer utilities {
+  .shrink-to-fit {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .text-responsive {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    hyphens: auto;
+  }
+  
+  .container-safe {
+    max-width: 100%;
+    overflow: hidden;
+  }
+  
+  input, select, textarea, button {
+    max-width: 100%;
+  }
+  
+  table {
+    table-layout: fixed;
+    width: 100%;
+  }
+  
+  td, th {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 :root {
   --background: oklch(0.98 0.01 180);
   --foreground: oklch(0.15 0.02 240);
