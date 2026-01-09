@@ -193,11 +193,11 @@ export default function MasterDashboardPage({
   }, [expenseEntries, expenseTypes])
 
   const COLORS = [
-    'hsl(var(--primary))',
-    'hsl(var(--accent))',
-    'hsl(var(--success))',
-    'hsl(var(--chart-2))',
-    'hsl(var(--chart-4))'
+    'oklch(0.65 0.20 160)',
+    'oklch(0.75 0.15 280)',
+    'oklch(0.58 0.16 145)',
+    'oklch(0.70 0.12 320)',
+    'oklch(0.60 0.15 40)'
   ]
 
   const totalDiscountsPending = useMemo(() => {
@@ -309,11 +309,11 @@ export default function MasterDashboardPage({
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-l-4 border-l-destructive">
+        <Card className="border-l-4 border-l-[oklch(0.65_0.20_160)] bg-gradient-to-br from-[oklch(0.65_0.20_160)]/5 to-transparent">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium text-muted-foreground">Total Payables</CardTitle>
-              <CurrencyDollar className="h-5 w-5 text-destructive" weight="duotone" />
+              <CurrencyDollar className="h-5 w-5 text-[oklch(0.65_0.20_160)]" weight="duotone" />
             </div>
           </CardHeader>
           <CardContent>
@@ -324,11 +324,11 @@ export default function MasterDashboardPage({
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-success">
+        <Card className="border-l-4 border-l-[oklch(0.58_0.16_145)] bg-gradient-to-br from-[oklch(0.58_0.16_145)]/5 to-transparent">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium text-muted-foreground">Total Receivables</CardTitle>
-              <Receipt className="h-5 w-5 text-success" weight="duotone" />
+              <Receipt className="h-5 w-5 text-[oklch(0.58_0.16_145)]" weight="duotone" />
             </div>
           </CardHeader>
           <CardContent>
@@ -339,11 +339,11 @@ export default function MasterDashboardPage({
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-accent">
+        <Card className="border-l-4 border-l-[oklch(0.75_0.15_280)] bg-gradient-to-br from-[oklch(0.75_0.15_280)]/5 to-transparent">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium text-muted-foreground">Stock on Hand</CardTitle>
-              <Package className="h-5 w-5 text-accent" weight="duotone" />
+              <Package className="h-5 w-5 text-[oklch(0.75_0.15_280)]" weight="duotone" />
             </div>
           </CardHeader>
           <CardContent>
@@ -356,13 +356,13 @@ export default function MasterDashboardPage({
 
         <Card className={cn(
           "border-l-4",
-          netProfit >= 0 ? "border-l-success" : "border-l-destructive"
+          netProfit >= 0 ? "border-l-[oklch(0.58_0.16_145)] bg-gradient-to-br from-[oklch(0.58_0.16_145)]/5 to-transparent" : "border-l-destructive bg-gradient-to-br from-destructive/5 to-transparent"
         )}>
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium text-muted-foreground">Net Profit</CardTitle>
               {netProfit >= 0 ? (
-                <TrendUp className="h-5 w-5 text-success" weight="duotone" />
+                <TrendUp className="h-5 w-5 text-[oklch(0.58_0.16_145)]" weight="duotone" />
               ) : (
                 <TrendDown className="h-5 w-5 text-destructive" weight="duotone" />
               )}
@@ -371,7 +371,7 @@ export default function MasterDashboardPage({
           <CardContent>
             <div className={cn(
               "text-2xl font-bold",
-              netProfit >= 0 ? "text-success" : "text-destructive"
+              netProfit >= 0 ? "text-[oklch(0.58_0.16_145)]" : "text-destructive"
             )}>
               {formatCurrency(netProfit)}
             </div>
@@ -383,11 +383,11 @@ export default function MasterDashboardPage({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-l-4 border-l-chart-2">
+        <Card className="border-l-4 border-l-[oklch(0.70_0.12_320)] bg-gradient-to-br from-[oklch(0.70_0.12_320)]/5 to-transparent">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium text-muted-foreground">Discounts Pending</CardTitle>
-              <Wallet className="h-5 w-5 text-chart-2" weight="duotone" />
+              <Wallet className="h-5 w-5 text-[oklch(0.70_0.12_320)]" weight="duotone" />
             </div>
           </CardHeader>
           <CardContent>
@@ -398,11 +398,11 @@ export default function MasterDashboardPage({
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-chart-3">
+        <Card className="border-l-4 border-l-[oklch(0.60_0.15_40)] bg-gradient-to-br from-[oklch(0.60_0.15_40)]/5 to-transparent">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium text-muted-foreground">Annual Discount</CardTitle>
-              <Percent className="h-5 w-5 text-chart-3" weight="duotone" />
+              <Percent className="h-5 w-5 text-[oklch(0.60_0.15_40)]" weight="duotone" />
             </div>
           </CardHeader>
           <CardContent>
@@ -413,7 +413,7 @@ export default function MasterDashboardPage({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-gradient-to-br from-primary/5 to-transparent">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">Purchase Volume</CardTitle>
           </CardHeader>
@@ -425,7 +425,7 @@ export default function MasterDashboardPage({
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-gradient-to-br from-accent/5 to-transparent">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">Sales Volume</CardTitle>
           </CardHeader>
@@ -529,8 +529,8 @@ export default function MasterDashboardPage({
                   }}
                 />
                 <Legend />
-                <Bar dataKey="Sales" fill="hsl(var(--success))" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Purchase" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Sales" fill="oklch(0.58 0.16 145)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Purchase" fill="oklch(0.65 0.20 160)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
