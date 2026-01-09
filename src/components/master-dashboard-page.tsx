@@ -35,13 +35,9 @@ import {
   CurrencyDollar,
   Receipt,
   Warning,
-  ChartLine,
   ArrowRight,
-  Calendar,
   Wallet,
-  Percent,
-  ArrowsLeftRight,
-  Bank
+  Percent
 } from '@phosphor-icons/react'
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
@@ -232,24 +228,6 @@ export default function MasterDashboardPage({
     return (netProfit / totalSalesRevenue) * 100
   }, [netProfit, salesInvoices])
 
-  const cashInflow = useMemo(() => {
-    return customerPayments.reduce((sum, payment) => sum + payment.amount, 0)
-  }, [customerPayments])
-
-  const cashOutflow = useMemo(() => {
-    const paymentOutflow = payments.reduce((sum, payment) => sum + payment.amount, 0)
-    const expenseOutflow = expenseEntries.reduce((sum, entry) => sum + entry.amount, 0)
-    return paymentOutflow + expenseOutflow
-  }, [payments, expenseEntries])
-
-  const netCashFlow = useMemo(() => {
-    return cashInflow - cashOutflow
-  }, [cashInflow, cashOutflow])
-
-  const workingCapital = useMemo(() => {
-    return totalReceivables + totalStockValue - totalPayables
-  }, [totalReceivables, totalStockValue, totalPayables])
-
   const totalPurchaseVolume = useMemo(() => {
     return purchaseInvoices.reduce((sum, inv) => sum + inv.quantityMT, 0)
   }, [purchaseInvoices])
@@ -286,7 +264,7 @@ export default function MasterDashboardPage({
         type: 'Purchase Invoice',
         description: `${supplier?.name || 'Unknown'} - ${inv.invoiceNo}`,
         amount: inv.invoiceAmount,
-        status: 'Debit'
+        status: 'Credit'
       })
     })
 
@@ -297,7 +275,7 @@ export default function MasterDashboardPage({
         type: 'Sales Invoice',
         description: `${customer?.name || 'Unknown'} - ${inv.invoiceNo}`,
         amount: inv.invoiceAmount,
-        status: 'Credit'
+        status: 'Debit'
       })
     })
 
@@ -405,52 +383,6 @@ export default function MasterDashboardPage({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-l-4 border-l-primary">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Cash Flow</CardTitle>
-              <ArrowsLeftRight className={cn(
-                "h-5 w-5",
-                netCashFlow >= 0 ? "text-success" : "text-destructive"
-              )} weight="duotone" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className={cn(
-              "text-2xl font-bold",
-              netCashFlow >= 0 ? "text-success" : "text-destructive"
-            )}>
-              {formatCurrency(netCashFlow)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              In: {formatCurrency(cashInflow)} • Out: {formatCurrency(cashOutflow)}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-l-4 border-l-primary">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Working Capital</CardTitle>
-              <Bank className={cn(
-                "h-5 w-5",
-                workingCapital >= 0 ? "text-success" : "text-destructive"
-              )} weight="duotone" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className={cn(
-              "text-2xl font-bold",
-              workingCapital >= 0 ? "text-success" : "text-destructive"
-            )}>
-              {formatCurrency(workingCapital)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Current Assets - Liabilities
-            </p>
-          </CardContent>
-        </Card>
-
         <Card className="border-l-4 border-l-chart-2">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
@@ -480,9 +412,7 @@ export default function MasterDashboardPage({
             </p>
           </CardContent>
         </Card>
-      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">Purchase Volume</CardTitle>
@@ -503,30 +433,6 @@ export default function MasterDashboardPage({
             <div className="text-2xl font-bold text-foreground">{formatMT(totalSalesVolume)}</div>
             <p className="text-xs text-muted-foreground mt-1">
               Avg Rate: {formatCurrency(avgSalesRate)}/MT
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Suppliers</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">{suppliers.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Active vendor base
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Customers</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">{customers.length}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Active customer base
             </p>
           </CardContent>
         </Card>
