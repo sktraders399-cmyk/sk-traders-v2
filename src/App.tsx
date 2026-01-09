@@ -8,6 +8,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
+import { motion, AnimatePresence } from 'framer-motion'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -560,36 +561,76 @@ function App() {
                     <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       {group.title}
                     </h3>
-                    <CaretDown 
-                      className={cn(
-                        "h-4 w-4 text-muted-foreground transition-transform duration-200",
-                        openGroups[group.title] && "rotate-180"
-                      )}
-                    />
+                    <motion.div
+                      animate={{ rotate: openGroups[group.title] ? 180 : 0 }}
+                      transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+                    >
+                      <CaretDown className="h-4 w-4 text-muted-foreground" />
+                    </motion.div>
                   </div>
                 </CollapsibleTrigger>
-                <CollapsibleContent className="mt-1">
-                  <div className="space-y-1">
-                    {group.items.map((item) => {
-                      const Icon = item.icon
-                      return (
-                        <button
-                          key={item.id}
-                          onClick={() => handleNavigate(item.id, group.title)}
-                          className={cn(
-                            "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                            activeView === item.id
-                              ? "bg-primary text-primary-foreground"
-                              : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                          )}
-                        >
-                          <Icon className="h-4 w-4" weight="duotone" />
-                          {item.label}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </CollapsibleContent>
+                <AnimatePresence initial={false}>
+                  {openGroups[group.title] && (
+                    <CollapsibleContent forceMount asChild>
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ 
+                          height: "auto", 
+                          opacity: 1,
+                          transition: {
+                            height: { duration: 0.3, ease: [0.4, 0, 0.2, 1] },
+                            opacity: { duration: 0.25, ease: "easeOut", delay: 0.05 }
+                          }
+                        }}
+                        exit={{ 
+                          height: 0, 
+                          opacity: 0,
+                          transition: {
+                            height: { duration: 0.25, ease: [0.4, 0, 0.2, 1] },
+                            opacity: { duration: 0.15, ease: "easeIn" }
+                          }
+                        }}
+                        className="overflow-hidden mt-1"
+                      >
+                        <div className="space-y-1">
+                          {group.items.map((item, index) => {
+                            const Icon = item.icon
+                            return (
+                              <motion.button
+                                key={item.id}
+                                initial={{ x: -10, opacity: 0 }}
+                                animate={{ 
+                                  x: 0, 
+                                  opacity: 1,
+                                  transition: {
+                                    delay: index * 0.03,
+                                    duration: 0.2,
+                                    ease: "easeOut"
+                                  }
+                                }}
+                                exit={{ 
+                                  x: -10, 
+                                  opacity: 0,
+                                  transition: { duration: 0.15 }
+                                }}
+                                onClick={() => handleNavigate(item.id, group.title)}
+                                className={cn(
+                                  "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                                  activeView === item.id
+                                    ? "bg-primary text-primary-foreground"
+                                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                                )}
+                              >
+                                <Icon className="h-4 w-4" weight="duotone" />
+                                {item.label}
+                              </motion.button>
+                            )
+                          })}
+                        </div>
+                      </motion.div>
+                    </CollapsibleContent>
+                  )}
+                </AnimatePresence>
               </Collapsible>
             ))}
           </nav>
