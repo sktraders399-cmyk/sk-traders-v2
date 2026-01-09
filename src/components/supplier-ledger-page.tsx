@@ -33,8 +33,8 @@ export default function SupplierLedgerPage({ suppliers, invoices, payments, curr
         date: invoice.invoiceDate,
         description: `Purchase Invoice`,
         invoiceNo: invoice.invoiceNo,
-        debit: invoice.invoiceAmount,
-        credit: 0,
+        debit: 0,
+        credit: invoice.invoiceAmount,
         balance: 0,
         type: 'invoice',
         refId: invoice.id
@@ -45,8 +45,8 @@ export default function SupplierLedgerPage({ suppliers, invoices, payments, curr
       entries.push({
         date: payment.paymentDate,
         description: `Payment - ${payment.mode}`,
-        debit: 0,
-        credit: payment.amount,
+        debit: payment.amount,
+        credit: 0,
         balance: 0,
         type: 'payment',
         refId: payment.id
@@ -57,7 +57,7 @@ export default function SupplierLedgerPage({ suppliers, invoices, payments, curr
 
     let runningBalance = 0
     entries.forEach(entry => {
-      runningBalance += entry.debit - entry.credit
+      runningBalance += entry.credit - entry.debit
       entry.balance = runningBalance
     })
 
@@ -67,7 +67,7 @@ export default function SupplierLedgerPage({ suppliers, invoices, payments, curr
   const summary = useMemo(() => {
     const totalDebit = ledgerEntries.reduce((sum, e) => sum + e.debit, 0)
     const totalCredit = ledgerEntries.reduce((sum, e) => sum + e.credit, 0)
-    const closingBalance = totalDebit - totalCredit
+    const closingBalance = totalCredit - totalDebit
 
     return { totalDebit, totalCredit, closingBalance }
   }, [ledgerEntries])
@@ -110,7 +110,7 @@ export default function SupplierLedgerPage({ suppliers, invoices, payments, curr
                     <CardContent className="pt-6">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-sm text-muted-foreground mb-1">Total Purchases</p>
+                          <p className="text-sm text-muted-foreground mb-1">Total Payments</p>
                           <p className="text-2xl font-semibold text-foreground">{formatCurrency(summary.totalDebit)}</p>
                         </div>
                         <TrendUp size={32} weight="duotone" className="text-destructive" />
@@ -122,7 +122,7 @@ export default function SupplierLedgerPage({ suppliers, invoices, payments, curr
                     <CardContent className="pt-6">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-sm text-muted-foreground mb-1">Total Payments</p>
+                          <p className="text-sm text-muted-foreground mb-1">Total Purchases</p>
                           <p className="text-2xl font-semibold text-foreground">{formatCurrency(summary.totalCredit)}</p>
                         </div>
                         <TrendDown size={32} weight="duotone" className="text-success" />
@@ -132,8 +132,8 @@ export default function SupplierLedgerPage({ suppliers, invoices, payments, curr
 
                   <Card className={`bg-gradient-to-br ${
                     summary.closingBalance > 0 
-                      ? 'from-warning/10 to-warning/5 border-warning/20' 
-                      : 'from-success/10 to-success/5 border-success/20'
+                      ? 'from-success/10 to-success/5 border-success/20' 
+                      : 'from-warning/10 to-warning/5 border-warning/20'
                   }`}>
                     <CardContent className="pt-6">
                       <div className="flex items-center justify-between">
@@ -186,11 +186,11 @@ export default function SupplierLedgerPage({ suppliers, invoices, payments, curr
                                   {entry.credit > 0 ? formatCurrency(entry.credit) : '-'}
                                 </TableCell>
                                 <TableCell className={`text-right font-mono font-semibold ${
-                                  entry.balance > 0 ? 'text-warning' : entry.balance < 0 ? 'text-success' : 'text-muted-foreground'
+                                  entry.balance > 0 ? 'text-success' : entry.balance < 0 ? 'text-warning' : 'text-muted-foreground'
                                 }`}>
                                   {formatCurrency(Math.abs(entry.balance))}
-                                  {entry.balance > 0 && ' Dr'}
-                                  {entry.balance < 0 && ' Cr'}
+                                  {entry.balance > 0 && ' Cr'}
+                                  {entry.balance < 0 && ' Dr'}
                                 </TableCell>
                               </TableRow>
                             ))}
@@ -203,11 +203,11 @@ export default function SupplierLedgerPage({ suppliers, invoices, payments, curr
                                 {formatCurrency(summary.totalCredit)}
                               </TableCell>
                               <TableCell className={`text-right font-mono ${
-                                summary.closingBalance > 0 ? 'text-warning' : summary.closingBalance < 0 ? 'text-success' : 'text-muted-foreground'
+                                summary.closingBalance > 0 ? 'text-success' : summary.closingBalance < 0 ? 'text-warning' : 'text-muted-foreground'
                               }`}>
                                 {formatCurrency(Math.abs(summary.closingBalance))}
-                                {summary.closingBalance > 0 && ' Dr'}
-                                {summary.closingBalance < 0 && ' Cr'}
+                                {summary.closingBalance > 0 && ' Cr'}
+                                {summary.closingBalance < 0 && ' Dr'}
                               </TableCell>
                             </TableRow>
                           </>
