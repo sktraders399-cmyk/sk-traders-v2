@@ -25,6 +25,7 @@ interface ExpenseEntriesPageProps {
   suppliers: Supplier[]
   invoices: PurchaseInvoice[]
   currentFY: string
+  isLocked?: boolean
 }
 
 export default function ExpenseEntriesPage({
@@ -33,7 +34,8 @@ export default function ExpenseEntriesPage({
   expenseTypes,
   suppliers,
   invoices,
-  currentFY
+  currentFY,
+  isLocked = false
 }: ExpenseEntriesPageProps) {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
   const [editingExpense, setEditingExpense] = useState<ExpenseEntry | null>(null)

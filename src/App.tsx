@@ -58,7 +58,9 @@ import {
   UploadSimple,
   Pencil,
   Buildings,
-  Gear
+  Gear,
+  Lock,
+  LockOpen
 } from '@phosphor-icons/react'
 import { toast, Toaster } from 'sonner'
 import { getCurrentFY } from '@/lib/calculations'
@@ -160,6 +162,7 @@ function App() {
   const [expenseEntries, setExpenseEntriesRaw] = useKV<ExpenseEntry[]>('expense-entries', [])
   const [fixedSchemes, setFixedSchemesRaw] = useKV<FixedScheme[]>('fixed-schemes', [])
   const [businessName, setBusinessName] = useKV<string>('business-name', 'Steel Trading ERP')
+  const [isLocked, setIsLocked] = useKV<boolean>('data-locked', false)
   
   const [activeView, setActiveView] = useState('dashboard')
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
@@ -187,6 +190,7 @@ function App() {
   const safeFixedSchemes = fixedSchemes || []
   const safeCurrentFY = currentFY || getCurrentFY()
   const safeBusinessName = businessName || 'Steel Trading ERP'
+  const safeIsLocked = isLocked || false
   
   const setSuppliers = (updater: (prev: Supplier[]) => Supplier[]) => {
     setSuppliersRaw((prev) => updater(prev || []))
@@ -332,6 +336,15 @@ function App() {
     setSettingsDialogOpen(true)
   }
 
+  const handleToggleLock = () => {
+    setIsLocked((prev) => !prev)
+    if (!safeIsLocked) {
+      toast.success('Data locked - Read-only mode enabled')
+    } else {
+      toast.success('Data unlocked - Edit mode enabled')
+    }
+  }
+
   const handleSettingsSave = () => {
     let hasChanges = false
     
@@ -407,11 +420,11 @@ function App() {
           />
         )
       case 'suppliers':
-        return <SuppliersPage suppliers={safeSuppliers} setSuppliers={setSuppliers} />
+        return <SuppliersPage suppliers={safeSuppliers} setSuppliers={setSuppliers} isLocked={safeIsLocked} />
       case 'customers':
-        return <CustomersPage customers={safeCustomers} setCustomers={setCustomers} />
+        return <CustomersPage customers={safeCustomers} setCustomers={setCustomers} isLocked={safeIsLocked} />
       case 'items':
-        return <ItemsPage items={safeItems} setItems={setItems} />
+        return <ItemsPage items={safeItems} setItems={setItems} isLocked={safeIsLocked} />
       case 'invoices':
         return (
           <InvoicesPage
@@ -420,6 +433,7 @@ function App() {
             suppliers={safeSuppliers}
             items={safeItems}
             currentFY={safeCurrentFY}
+            isLocked={safeIsLocked}
           />
         )
       case 'payments':
@@ -430,6 +444,7 @@ function App() {
             invoices={safeInvoices}
             suppliers={safeSuppliers}
             currentFY={safeCurrentFY}
+            isLocked={safeIsLocked}
           />
         )
       case 'sales-invoices':
@@ -440,6 +455,7 @@ function App() {
             customers={safeCustomers}
             items={safeItems}
             currentFY={safeCurrentFY}
+            isLocked={safeIsLocked}
           />
         )
       case 'customer-payments':
@@ -449,6 +465,7 @@ function App() {
             setCustomerPayments={setCustomerPayments}
             customers={safeCustomers}
             currentFY={safeCurrentFY}
+            isLocked={safeIsLocked}
           />
         )
       case 'fixed-schemes':
@@ -457,6 +474,7 @@ function App() {
             fixedSchemes={safeFixedSchemes}
             setFixedSchemes={setFixedSchemes}
             suppliers={safeSuppliers}
+            isLocked={safeIsLocked}
           />
         )
       case 'wallet':
@@ -470,6 +488,7 @@ function App() {
             fixedSchemes={safeFixedSchemes}
             currentFY={safeCurrentFY}
             businessName={safeBusinessName}
+            isLocked={safeIsLocked}
           />
         )
       case 'annual':
@@ -481,6 +500,7 @@ function App() {
             setReceivedDiscounts={setReceivedDiscounts}
             currentFY={safeCurrentFY}
             businessName={safeBusinessName}
+            isLocked={safeIsLocked}
           />
         )
       case 'ledgers':
@@ -520,6 +540,7 @@ function App() {
             expenseTypes={safeExpenseTypes}
             setExpenseTypes={setExpenseTypes}
             expenseEntries={safeExpenseEntries}
+            isLocked={safeIsLocked}
           />
         )
       case 'expense-entries':
@@ -531,6 +552,7 @@ function App() {
             suppliers={safeSuppliers}
             invoices={safeInvoices}
             currentFY={safeCurrentFY}
+            isLocked={safeIsLocked}
           />
         )
       case 'inventory':
@@ -872,6 +894,12 @@ function App() {
             <p className="text-responsive-xs text-muted-foreground">Source-Driven Financial Management</p>
           </div>
           <div className="flex items-center gap-responsive-md">
+            {safeIsLocked && (
+              <Badge variant="secondary" className="text-responsive-xs px-3 py-1.5 font-medium gap-1.5 bg-amber-100 text-amber-900 border-amber-200">
+                <Lock className="h-3.5 w-3.5" weight="fill" />
+                Read Only
+              </Badge>
+            )}
             <Badge variant="outline" className="text-responsive-xs px-3 py-1.5 font-mono font-normal">
               {safeCurrentFY}
             </Badge>
@@ -918,6 +946,36 @@ function App() {
                 <p className="text-xs text-muted-foreground">
                   Financial year runs from April to March
                 </p>
+              </div>
+
+              <div className="pt-4 border-t border-border">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <Label className="font-semibold">Data Lock</Label>
+                    <p className="text-xs text-muted-foreground">
+                      {safeIsLocked ? 'Data is locked - Read-only mode' : 'Data is unlocked - Edit mode'}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant={safeIsLocked ? "destructive" : "default"}
+                    size="sm"
+                    onClick={handleToggleLock}
+                    className="gap-2"
+                  >
+                    {safeIsLocked ? (
+                      <>
+                        <LockOpen className="h-4 w-4" />
+                        Unlock
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="h-4 w-4" />
+                        Lock
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
             </div>
             <DialogFooter>

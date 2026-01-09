@@ -13,9 +13,10 @@ import { Textarea } from '@/components/ui/textarea'
 interface ItemsPageProps {
   items: Item[]
   setItems: (updater: (prev: Item[]) => Item[]) => void
+  isLocked?: boolean
 }
 
-export default function ItemsPage({ items, setItems }: ItemsPageProps) {
+export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPageProps) {
   const [open, setOpen] = useState(false)
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {

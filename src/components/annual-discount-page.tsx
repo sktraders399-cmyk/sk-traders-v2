@@ -26,6 +26,7 @@ interface AnnualDiscountPageProps {
   setReceivedDiscounts: (updater: (prev: ReceivedDiscount[]) => ReceivedDiscount[]) => void
   currentFY: string
   businessName?: string
+  isLocked?: boolean
 }
 
 export default function AnnualDiscountPage({
@@ -34,7 +35,8 @@ export default function AnnualDiscountPage({
   receivedDiscounts,
   setReceivedDiscounts,
   currentFY,
-  businessName
+  businessName,
+  isLocked = false
 }: AnnualDiscountPageProps) {
   const [open, setOpen] = useState(false)
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')

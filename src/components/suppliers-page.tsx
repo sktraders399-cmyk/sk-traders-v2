@@ -11,9 +11,10 @@ import { formatCurrency } from '@/lib/calculations'
 interface SuppliersPageProps {
   suppliers: Supplier[]
   setSuppliers: (updater: (prev: Supplier[]) => Supplier[]) => void
+  isLocked?: boolean
 }
 
-export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPageProps) {
+export default function SuppliersPage({ suppliers, setSuppliers, isLocked = false }: SuppliersPageProps) {
   const [open, setOpen] = useState(false)
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null)
 
@@ -82,7 +83,7 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button onClick={() => setEditingSupplier(null)} size="sm">
+            <Button onClick={() => setEditingSupplier(null)} size="sm" disabled={isLocked}>
               <Plus className="mr-1.5" size={16} />
               Add Supplier
             </Button>
@@ -128,6 +129,7 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
                         setEditingSupplier(supplier)
                         setOpen(true)
                       }}
+                      disabled={isLocked}
                     >
                       Edit
                     </Button>
@@ -136,6 +138,7 @@ export default function SuppliersPage({ suppliers, setSuppliers }: SuppliersPage
                       size="sm"
                       className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
                       onClick={() => handleDelete(supplier.id)}
+                      disabled={isLocked}
                     >
                       <Trash size={14} />
                     </Button>

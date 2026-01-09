@@ -12,9 +12,10 @@ import { Textarea } from '@/components/ui/textarea'
 interface CustomersPageProps {
   customers: Customer[]
   setCustomers: (updater: (prev: Customer[]) => Customer[]) => void
+  isLocked?: boolean
 }
 
-export default function CustomersPage({ customers, setCustomers }: CustomersPageProps) {
+export default function CustomersPage({ customers, setCustomers, isLocked = false }: CustomersPageProps) {
   const [open, setOpen] = useState(false)
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {

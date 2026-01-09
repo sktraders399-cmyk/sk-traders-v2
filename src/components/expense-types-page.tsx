@@ -17,9 +17,10 @@ interface ExpenseTypesPageProps {
   expenseTypes: ExpenseType[]
   setExpenseTypes: (updater: (prev: ExpenseType[]) => ExpenseType[]) => void
   expenseEntries: ExpenseEntry[]
+  isLocked?: boolean
 }
 
-export default function ExpenseTypesPage({ expenseTypes, setExpenseTypes, expenseEntries }: ExpenseTypesPageProps) {
+export default function ExpenseTypesPage({ expenseTypes, setExpenseTypes, expenseEntries, isLocked = false }: ExpenseTypesPageProps) {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
   const [deleteAlertOpen, setDeleteAlertOpen] = useState(false)
   const [expenseTypeToDelete, setExpenseTypeToDelete] = useState<ExpenseType | null>(null)

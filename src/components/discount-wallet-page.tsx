@@ -28,6 +28,7 @@ interface DiscountWalletPageProps {
   fixedSchemes: FixedScheme[]
   currentFY: string
   businessName?: string
+  isLocked?: boolean
 }
 
 export default function DiscountWalletPage({
@@ -38,7 +39,8 @@ export default function DiscountWalletPage({
   setReceivedDiscounts,
   fixedSchemes,
   currentFY,
-  businessName
+  businessName,
+  isLocked = false
 }: DiscountWalletPageProps) {
   const [open, setOpen] = useState(false)
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')

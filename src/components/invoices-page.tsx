@@ -18,9 +18,10 @@ interface InvoicesPageProps {
   suppliers: Supplier[]
   items: Item[]
   currentFY: string
+  isLocked?: boolean
 }
 
-export default function InvoicesPage({ invoices, setInvoices, suppliers, items, currentFY }: InvoicesPageProps) {
+export default function InvoicesPage({ invoices, setInvoices, suppliers, items, currentFY, isLocked = false }: InvoicesPageProps) {
   const [open, setOpen] = useState(false)
   const [invoiceItems, setInvoiceItems] = useState<InvoiceItem[]>([])
   const [editingInvoice, setEditingInvoice] = useState<PurchaseInvoice | null>(null)

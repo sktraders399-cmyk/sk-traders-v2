@@ -19,9 +19,10 @@ interface PaymentsPageProps {
   invoices: PurchaseInvoice[]
   suppliers: Supplier[]
   currentFY: string
+  isLocked?: boolean
 }
 
-export default function PaymentsPage({ payments, setPayments, invoices, suppliers, currentFY }: PaymentsPageProps) {
+export default function PaymentsPage({ payments, setPayments, invoices, suppliers, currentFY, isLocked = false }: PaymentsPageProps) {
   const [open, setOpen] = useState(false)
   const [editingPayment, setEditingPayment] = useState<Payment | null>(null)
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'))

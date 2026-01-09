@@ -18,9 +18,10 @@ interface CustomerPaymentsPageProps {
   setCustomerPayments: (updater: (prev: CustomerPayment[]) => CustomerPayment[]) => void
   customers: Customer[]
   currentFY: string
+  isLocked?: boolean
 }
 
-export default function CustomerPaymentsPage({ customerPayments, setCustomerPayments, customers, currentFY }: CustomerPaymentsPageProps) {
+export default function CustomerPaymentsPage({ customerPayments, setCustomerPayments, customers, currentFY, isLocked = false }: CustomerPaymentsPageProps) {
   const [open, setOpen] = useState(false)
   const [editingPayment, setEditingPayment] = useState<CustomerPayment | null>(null)
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'))

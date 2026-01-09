@@ -16,11 +16,12 @@ interface FixedSchemesPageProps {
   fixedSchemes: FixedScheme[]
   setFixedSchemes: (updater: (prev: FixedScheme[]) => FixedScheme[]) => void
   suppliers: Supplier[]
+  isLocked?: boolean
 }
 
 type SchemeStatus = 'all' | 'active' | 'expired' | 'upcoming'
 
-export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppliers }: FixedSchemesPageProps) {
+export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppliers, isLocked = false }: FixedSchemesPageProps) {
   const [open, setOpen] = useState(false)
   const [editingScheme, setEditingScheme] = useState<FixedScheme | null>(null)
   const [statusFilter, setStatusFilter] = useState<SchemeStatus>('all')
