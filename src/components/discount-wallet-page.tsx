@@ -27,6 +27,7 @@ interface DiscountWalletPageProps {
   setReceivedDiscounts: (updater: (prev: ReceivedDiscount[]) => ReceivedDiscount[]) => void
   fixedSchemes: FixedScheme[]
   currentFY: string
+  businessName?: string
 }
 
 export default function DiscountWalletPage({
@@ -36,7 +37,8 @@ export default function DiscountWalletPage({
   receivedDiscounts,
   setReceivedDiscounts,
   fixedSchemes,
-  currentFY
+  currentFY,
+  businessName
 }: DiscountWalletPageProps) {
   const [open, setOpen] = useState(false)
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
@@ -161,6 +163,7 @@ export default function DiscountWalletPage({
         title: 'Discount Wallet Report',
         fy: currentFY,
         generatedDate: new Date().toLocaleString('en-IN'),
+        businessName,
         filters: {
           supplier: selectedSupplier,
           category: selectedCategory
@@ -178,6 +181,7 @@ export default function DiscountWalletPage({
         title: 'Pending Discounts Statement',
         fy: currentFY,
         generatedDate: new Date().toLocaleString('en-IN'),
+        businessName,
         filters: {
           supplier: selectedSupplier,
           category: selectedCategory

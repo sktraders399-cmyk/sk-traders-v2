@@ -12,6 +12,7 @@ interface PDFExportOptions {
   title: string
   fy: string
   generatedDate: string
+  businessName?: string
   filters?: {
     supplier?: string
     category?: string
@@ -185,7 +186,7 @@ export function exportAnnualDiscountPDF(
 
   doc.setFontSize(18)
   doc.setFont('helvetica', 'bold')
-  doc.text('Steel Trading ERP', 14, 15)
+  doc.text(options.businessName || 'Steel Trading ERP', 14, 15)
   
   doc.setFontSize(14)
   doc.text(options.title, 14, 23)
@@ -316,7 +317,7 @@ export function exportPendingStatementPDF(
   
   doc.setFontSize(18)
   doc.setFont('helvetica', 'bold')
-  doc.text('Steel Trading ERP', 14, 15)
+  doc.text(options.businessName || 'Steel Trading ERP', 14, 15)
   
   doc.setFontSize(14)
   doc.text(options.title, 14, 23)
@@ -474,6 +475,7 @@ interface ItemReportOptions {
   details?: ItemPurchaseDetail[] | ItemSalesDetail[]
   transactions?: ItemTransactionDetail[]
   fy: string
+  businessName?: string
 }
 
 export function exportItemReportToPDF(options: ItemReportOptions) {
@@ -481,7 +483,7 @@ export function exportItemReportToPDF(options: ItemReportOptions) {
   
   doc.setFontSize(18)
   doc.setFont('helvetica', 'bold')
-  doc.text('Steel Trading ERP', 14, 15)
+  doc.text(options.businessName || 'Steel Trading ERP', 14, 15)
   
   doc.setFontSize(14)
   const title = options.type === 'purchase' ? 'Item-Wise Purchase Report' :

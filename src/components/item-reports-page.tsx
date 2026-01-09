@@ -18,6 +18,7 @@ interface ItemReportsPageProps {
   expenseEntries: ExpenseEntry[]
   expenseTypes: ExpenseType[]
   currentFY: string
+  businessName?: string
 }
 
 interface ItemPurchaseDetail {
@@ -77,7 +78,8 @@ export default function ItemReportsPage({
   customers,
   expenseEntries,
   expenseTypes,
-  currentFY
+  currentFY,
+  businessName
 }: ItemReportsPageProps) {
   const [selectedItemId, setSelectedItemId] = useState<string>('all')
 
@@ -271,21 +273,24 @@ export default function ItemReportsPage({
         type: 'purchase',
         itemName,
         details: filteredPurchaseDetails,
-        fy: currentFY
+        fy: currentFY,
+        businessName
       })
     } else if (type === 'sale') {
       exportItemReportToPDF({
         type: 'sale',
         itemName,
         details: filteredSalesDetails,
-        fy: currentFY
+        fy: currentFY,
+        businessName
       })
     } else {
       exportItemReportToPDF({
         type: 'transactions',
         itemName,
         transactions: itemTransactions,
-        fy: currentFY
+        fy: currentFY,
+        businessName
       })
     }
   }

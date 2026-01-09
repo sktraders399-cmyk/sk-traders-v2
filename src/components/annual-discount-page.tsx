@@ -25,6 +25,7 @@ interface AnnualDiscountPageProps {
   receivedDiscounts: ReceivedDiscount[]
   setReceivedDiscounts: (updater: (prev: ReceivedDiscount[]) => ReceivedDiscount[]) => void
   currentFY: string
+  businessName?: string
 }
 
 export default function AnnualDiscountPage({
@@ -32,7 +33,8 @@ export default function AnnualDiscountPage({
   invoices,
   receivedDiscounts,
   setReceivedDiscounts,
-  currentFY
+  currentFY,
+  businessName
 }: AnnualDiscountPageProps) {
   const [open, setOpen] = useState(false)
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
@@ -149,6 +151,7 @@ export default function AnnualDiscountPage({
         title: 'Annual Discount Report',
         fy: currentFY,
         generatedDate: new Date().toLocaleString('en-IN'),
+        businessName,
         filters: {
           supplier: selectedSupplier
         }
@@ -165,6 +168,7 @@ export default function AnnualDiscountPage({
         title: 'Pending Annual Discounts Statement',
         fy: currentFY,
         generatedDate: new Date().toLocaleString('en-IN'),
+        businessName,
         filters: {
           supplier: selectedSupplier
         }

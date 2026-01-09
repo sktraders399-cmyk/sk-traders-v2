@@ -430,6 +430,7 @@ function App() {
             setReceivedDiscounts={setReceivedDiscounts}
             fixedSchemes={safeFixedSchemes}
             currentFY={currentFY}
+            businessName={businessName}
           />
         )
       case 'annual':
@@ -440,6 +441,7 @@ function App() {
             receivedDiscounts={safeReceivedDiscounts}
             setReceivedDiscounts={setReceivedDiscounts}
             currentFY={currentFY}
+            businessName={businessName}
           />
         )
       case 'ledgers':
@@ -470,6 +472,7 @@ function App() {
             expenseEntries={safeExpenseEntries}
             expenseTypes={safeExpenseTypes}
             currentFY={currentFY}
+            businessName={businessName}
           />
         )
       case 'expense-types':
