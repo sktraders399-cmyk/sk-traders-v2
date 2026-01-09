@@ -50,6 +50,7 @@ interface ItemCostBreakdown {
   paymentCDPerMT: number
   invoiceCloseCDPerMT: number
   totalCDPerMT: number
+  expensePerMT: number
   costPerMT: number
 }
 
@@ -159,6 +160,16 @@ export default function PurchaseInvoiceDetailsPage({
 
         const annualDiscountPerMT = supplier.annualTarget?.ratePerMT || 0
 
+        const linkedExpenses = expenseEntries
+          .filter(exp => exp.linkedInvoiceId === invoice.id)
+          .map(expense => {
+            const expenseType = expenseTypeMap.get(expense.expenseTypeId)!
+            return { expense, expenseType }
+          })
+
+        const totalLinkedExpense = linkedExpenses.reduce((sum, le) => sum + le.expense.amount, 0)
+        const expensePerMT = invoice.quantityMT > 0 ? totalLinkedExpense / invoice.quantityMT : 0
+
         const itemCostBreakdowns: ItemCostBreakdown[] = (invoice.items || []).map(item => {
           const itemData = itemMap.get(item.itemId)
           const itemQty = item.quantityMT
@@ -169,7 +180,7 @@ export default function PurchaseInvoiceDetailsPage({
           const itemInvoiceCloseCDPerMT = discountBreakdown.invoiceCloseCDPerMT
           const itemTotalCDPerMT = itemFixedDiscPerMT + itemPaymentCDPerMT + itemInvoiceCloseCDPerMT
           
-          const costPerMT = pricePerMT - itemTotalCDPerMT - (includeAnnualDiscount ? annualDiscountPerMT : 0)
+          const costPerMT = pricePerMT - itemTotalCDPerMT - (includeAnnualDiscount ? annualDiscountPerMT : 0) + expensePerMT
           
           return {
             itemId: item.itemId,
@@ -180,18 +191,11 @@ export default function PurchaseInvoiceDetailsPage({
             paymentCDPerMT: itemPaymentCDPerMT,
             invoiceCloseCDPerMT: itemInvoiceCloseCDPerMT,
             totalCDPerMT: itemTotalCDPerMT,
+            expensePerMT,
             costPerMT
           }
         })
 
-        const linkedExpenses = expenseEntries
-          .filter(exp => exp.linkedInvoiceId === invoice.id)
-          .map(expense => {
-            const expenseType = expenseTypeMap.get(expense.expenseTypeId)!
-            return { expense, expenseType }
-          })
-
-        const totalLinkedExpense = linkedExpenses.reduce((sum, le) => sum + le.expense.amount, 0)
         const netInvoiceAmount = invoice.invoiceAmount - totalLinkedExpense
 
         return {
@@ -599,6 +603,7 @@ export default function PurchaseInvoiceDetailsPage({
                               {includeAnnualDiscount && (
                                 <TableHead className="text-right">Annual Disc/MT</TableHead>
                               )}
+                              <TableHead className="text-right">Expense/MT</TableHead>
                               <TableHead className="text-right font-semibold">Cost/MT</TableHead>
                             </TableRow>
                           </TableHeader>
@@ -627,6 +632,9 @@ export default function PurchaseInvoiceDetailsPage({
                                     {detail.annualDiscountPerMT > 0 ? `-${formatCurrency(detail.annualDiscountPerMT)}` : '-'}
                                   </TableCell>
                                 )}
+                                <TableCell className="text-right text-warning">
+                                  {breakdown.expensePerMT > 0 ? `+${formatCurrency(breakdown.expensePerMT)}` : '-'}
+                                </TableCell>
                                 <TableCell className="text-right font-bold text-primary">
                                   {formatCurrency(breakdown.costPerMT)}
                                 </TableCell>
