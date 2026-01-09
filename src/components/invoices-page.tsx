@@ -198,7 +198,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
             </DialogHeader>
             
             <form onSubmit={handleSubmit} className="flex flex-col h-[calc(92vh-140px)]">
-              <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5 font-thin text-4xl">
+              <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
                 <div className="bg-muted/20 p-4 rounded-lg space-y-4">
                   <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide">Invoice Header</h3>
                   <div className="grid grid-cols-3 gap-4">
@@ -262,16 +262,16 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                     </Button>
                   </div>
 
-                  <div className="border border-border rounded-lg bg-background shadow-sm overflow-hidden">
-                    <div className="max-h-[320px] overflow-y-auto">
+                  <div className="border border-border rounded-lg bg-background shadow-sm overflow-x-auto">
+                    <div className="max-h-[320px] overflow-y-auto min-w-[640px]">
                       <Table>
                         <TableHeader className="sticky top-0 bg-muted/50 z-10">
                           <TableRow className="hover:bg-muted/50">
-                            <TableHead className="font-semibold text-foreground w-[35%] px-4">Item</TableHead>
-                            <TableHead className="font-semibold text-foreground w-[18%] px-3">Quantity (MT)</TableHead>
-                            <TableHead className="font-semibold text-foreground w-[18%] px-3">Rate (₹)</TableHead>
-                            <TableHead className="font-semibold text-foreground w-[22%] px-3">Amount (₹)</TableHead>
-                            <TableHead className="w-[7%] px-2"></TableHead>
+                            <TableHead className="font-semibold text-foreground min-w-[200px] w-[33%] px-4">Item</TableHead>
+                            <TableHead className="font-semibold text-foreground min-w-[130px] w-[19%] px-3">Quantity (MT)</TableHead>
+                            <TableHead className="font-semibold text-foreground min-w-[120px] w-[19%] px-3">Rate (₹)</TableHead>
+                            <TableHead className="font-semibold text-foreground min-w-[140px] w-[21%] px-3">Amount (₹)</TableHead>
+                            <TableHead className="min-w-[50px] w-[8%] px-2"></TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>

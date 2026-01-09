@@ -302,16 +302,16 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
                           </Button>
                         </div>
 
-                        <div className="border border-border rounded-lg bg-background shadow-sm overflow-hidden">
-                          <div className="max-h-[320px] overflow-y-auto">
+                        <div className="border border-border rounded-lg bg-background shadow-sm overflow-x-auto">
+                          <div className="max-h-[320px] overflow-y-auto min-w-[640px]">
                             <Table>
                               <TableHeader className="sticky top-0 bg-muted/50 z-10">
                                 <TableRow className="hover:bg-muted/50">
-                                  <TableHead className="font-semibold text-foreground w-[35%] px-4">Item</TableHead>
-                                  <TableHead className="font-semibold text-foreground w-[18%] px-3">Quantity (MT)</TableHead>
-                                  <TableHead className="font-semibold text-foreground w-[18%] px-3">Rate (₹)</TableHead>
-                                  <TableHead className="font-semibold text-foreground w-[22%] px-3">Amount (₹)</TableHead>
-                                  <TableHead className="w-[7%] px-2"></TableHead>
+                                  <TableHead className="font-semibold text-foreground min-w-[200px] w-[33%] px-4">Item</TableHead>
+                                  <TableHead className="font-semibold text-foreground min-w-[130px] w-[19%] px-3">Quantity (MT)</TableHead>
+                                  <TableHead className="font-semibold text-foreground min-w-[120px] w-[19%] px-3">Rate (₹)</TableHead>
+                                  <TableHead className="font-semibold text-foreground min-w-[140px] w-[21%] px-3">Amount (₹)</TableHead>
+                                  <TableHead className="min-w-[50px] w-[8%] px-2"></TableHead>
                                 </TableRow>
                               </TableHeader>
                               <TableBody>
