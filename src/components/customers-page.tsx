@@ -23,16 +23,20 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
 
+    const openingBalance = parseFloat(formData.get('openingBalance') as string) || 0
+
     const customer: Customer = {
       id: `customer-${Date.now()}`,
       name: formData.get('name') as string,
       email: formData.get('email') as string || undefined,
       phone: formData.get('phone') as string || undefined,
       address: formData.get('address') as string || undefined,
+      openingBalance: openingBalance !== 0 ? openingBalance : undefined
     }
 
     setCustomers((prev) => [...prev, customer])
     setOpen(false)
+    toast.success('Customer added successfully')
   }
 
   const deleteCustomer = (id: string) => {
@@ -117,6 +121,22 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
                   />
                 </div>
 
+                <div className="border-t pt-4 space-y-2">
+                  <Label htmlFor="openingBalance">Opening Balance (₹)</Label>
+                  <Input
+                    id="openingBalance"
+                    name="openingBalance"
+                    type="number"
+                    step="0.01"
+                    placeholder="0.00"
+                    className="font-mono"
+                    defaultValue={0}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Positive = Amount receivable from customer | Negative = Advance received
+                  </p>
+                </div>
+
                 <div className="flex gap-3 justify-end pt-4">
                   <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                     Cancel
@@ -136,13 +156,14 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
                   <TableHead className="font-semibold">Phone</TableHead>
                   <TableHead className="font-semibold">Email</TableHead>
                   <TableHead className="font-semibold">Address</TableHead>
+                  <TableHead className="font-semibold text-right">Opening Balance</TableHead>
                   <TableHead className="font-semibold text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {customers.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                       No customers found. Add your first customer to get started.
                     </TableCell>
                   </TableRow>
@@ -153,6 +174,9 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
                       <TableCell>{customer.phone || '-'}</TableCell>
                       <TableCell>{customer.email || '-'}</TableCell>
                       <TableCell className="max-w-xs truncate">{customer.address || '-'}</TableCell>
+                      <TableCell className="text-right font-mono text-sm">
+                        {customer.openingBalance ? `₹${customer.openingBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-'}
+                      </TableCell>
                       <TableCell className="text-right">
                         <Button
                           variant="ghost"

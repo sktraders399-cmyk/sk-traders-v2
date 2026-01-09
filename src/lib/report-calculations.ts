@@ -22,6 +22,8 @@ export interface InventoryData {
   itemId: string
   itemName: string
   unit: string
+  openingStockMT: number
+  openingStockValue: number
   totalPurchaseMT: number
   totalSalesMT: number
   balanceMT: number
@@ -58,12 +60,24 @@ export function calculateInventoryReport(
   const inventory: InventoryData[] = []
 
   items.forEach(item => {
+    const openingStockMT = item.openingStock || 0
+    const openingStockValue = item.openingValue || 0
+    
     let totalPurchaseMT = 0
     let totalPurchaseAmount = 0
     let totalSalesMT = 0
     let totalSalesAmount = 0
 
     const purchaseBatches: { date: Date; quantityMT: number; rate: number; amount: number }[] = []
+
+    if (openingStockMT > 0 && openingStockValue > 0) {
+      purchaseBatches.push({
+        date: new Date('1900-01-01'),
+        quantityMT: openingStockMT,
+        rate: openingStockValue / openingStockMT,
+        amount: openingStockValue
+      })
+    }
 
     purchaseInvoices.forEach(invoice => {
       if (invoice.items && Array.isArray(invoice.items)) {
@@ -93,8 +107,10 @@ export function calculateInventoryReport(
       }
     })
 
-    const balanceMT = totalPurchaseMT - totalSalesMT
-    const avgPurchaseRate = totalPurchaseMT > 0 ? totalPurchaseAmount / totalPurchaseMT : 0
+    const totalAvailableMT = openingStockMT + totalPurchaseMT
+    const balanceMT = totalAvailableMT - totalSalesMT
+    const totalAvailableAmount = openingStockValue + totalPurchaseAmount
+    const avgPurchaseRate = totalAvailableMT > 0 ? totalAvailableAmount / totalAvailableMT : 0
     const avgSalesRate = totalSalesMT > 0 ? totalSalesAmount / totalSalesMT : 0
     
     let currentStockValue = 0
@@ -130,6 +146,8 @@ export function calculateInventoryReport(
       itemId: item.id,
       itemName: item.name,
       unit: item.unit,
+      openingStockMT,
+      openingStockValue,
       totalPurchaseMT,
       totalSalesMT,
       balanceMT,
@@ -139,7 +157,7 @@ export function calculateInventoryReport(
     })
   })
 
-  return inventory.filter(inv => inv.totalPurchaseMT > 0 || inv.totalSalesMT > 0)
+  return inventory.filter(inv => inv.openingStockMT > 0 || inv.totalPurchaseMT > 0 || inv.totalSalesMT > 0)
 }
 
 export function calculateCDAtRisk(

@@ -24,15 +24,21 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
 
+    const openingStock = parseFloat(formData.get('openingStock') as string) || 0
+    const openingValue = parseFloat(formData.get('openingValue') as string) || 0
+
     const item: Item = {
       id: `item-${Date.now()}`,
       name: formData.get('name') as string,
       unit: formData.get('unit') as 'MT' | 'KG' | 'PCS' | 'TON',
-      description: formData.get('description') as string || undefined
+      description: formData.get('description') as string || undefined,
+      openingStock: openingStock > 0 ? openingStock : undefined,
+      openingValue: openingValue > 0 ? openingValue : undefined
     }
 
     setItems((prev) => [...prev, item])
     setOpen(false)
+    toast.success('Item added successfully')
   }
 
   const handleDelete = (id: string) => {
@@ -113,6 +119,42 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
                 />
               </div>
 
+              <div className="border-t pt-4 space-y-4">
+                <div className="text-sm font-semibold text-foreground">Opening Stock (Optional)</div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="openingStock">Opening Quantity</Label>
+                    <Input 
+                      id="openingStock" 
+                      name="openingStock" 
+                      type="number"
+                      step="0.001"
+                      min="0"
+                      placeholder="0.000"
+                      className="font-mono"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="openingValue">Opening Value (₹)</Label>
+                    <Input 
+                      id="openingValue" 
+                      name="openingValue" 
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="0.00"
+                      className="font-mono"
+                    />
+                  </div>
+                </div>
+                
+                <p className="text-xs text-muted-foreground">
+                  Set opening stock balance at the start of the financial year
+                </p>
+              </div>
+
               <Button type="submit" className="w-full">
                 Add Item
               </Button>
@@ -145,6 +187,8 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
                 <TableRow>
                   <TableHead>Item Name</TableHead>
                   <TableHead>Unit</TableHead>
+                  <TableHead className="text-right">Opening Stock</TableHead>
+                  <TableHead className="text-right">Opening Value</TableHead>
                   <TableHead>Description</TableHead>
                   <TableHead className="w-[80px]"></TableHead>
                 </TableRow>
@@ -159,6 +203,12 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
                         <span className="px-2 py-1 bg-muted rounded text-xs font-mono">
                           {item.unit}
                         </span>
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-sm">
+                        {item.openingStock ? item.openingStock.toFixed(3) : '-'}
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-sm">
+                        {item.openingValue ? `₹${item.openingValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-'}
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {item.description || '-'}

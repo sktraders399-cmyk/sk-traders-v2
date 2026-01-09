@@ -45,6 +45,7 @@ export default function SuppliersPage({ suppliers, setSuppliers, isLocked = fals
 
     const annualTargetMT = parseFloat(formData.get('annualTargetMT') as string) || 0
     const annualTargetRate = parseFloat(formData.get('annualTargetRate') as string) || 0
+    const openingBalance = parseFloat(formData.get('openingBalance') as string) || 0
 
     const supplier: Supplier = {
       id: editingSupplier?.id || `supplier-${Date.now()}`,
@@ -54,7 +55,8 @@ export default function SuppliersPage({ suppliers, setSuppliers, isLocked = fals
       annualTarget: annualTargetMT > 0 ? {
         targetMT: annualTargetMT,
         ratePerMT: annualTargetRate
-      } : undefined
+      } : undefined,
+      openingBalance: openingBalance !== 0 ? openingBalance : undefined
     }
 
     if (editingSupplier) {
@@ -170,6 +172,15 @@ export default function SuppliersPage({ suppliers, setSuppliers, isLocked = fals
                 </div>
               </CardHeader>
               <CardContent className="pt-3 space-y-3">
+                {supplier.openingBalance !== undefined && supplier.openingBalance !== 0 && (
+                  <div>
+                    <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1.5">Opening Balance</h4>
+                    <div className="text-xs font-mono text-foreground/80">
+                      {formatCurrency(supplier.openingBalance)} {supplier.openingBalance > 0 ? '(Payable)' : '(Advance)'}
+                    </div>
+                  </div>
+                )}
+                
                 {supplier.paymentCDRules && supplier.paymentCDRules.length > 0 && (
                   <div>
                     <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1.5">Payment CD Rules (% on Payment Amount)</h4>
@@ -231,6 +242,22 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
           className="h-9 text-sm"
           required 
         />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="openingBalance" className="text-xs font-medium">Opening Balance (₹)</Label>
+        <Input 
+          id="openingBalance" 
+          name="openingBalance" 
+          type="number"
+          step="0.01"
+          defaultValue={supplier?.openingBalance || 0}
+          className="h-9 text-sm font-mono"
+          placeholder="0.00"
+        />
+        <p className="text-[11px] text-muted-foreground">
+          Positive = Amount payable to supplier | Negative = Advance paid
+        </p>
       </div>
 
       <div className="space-y-2.5">

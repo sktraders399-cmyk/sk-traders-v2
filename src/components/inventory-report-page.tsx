@@ -103,6 +103,7 @@ export default function InventoryReportPage({
               <TableRow>
                 <TableHead>Item Name</TableHead>
                 <TableHead>Unit</TableHead>
+                <TableHead className="text-right">Opening Stock</TableHead>
                 <TableHead className="text-right">Purchased</TableHead>
                 <TableHead className="text-right">Sold</TableHead>
                 <TableHead className="text-right">Balance</TableHead>
@@ -114,7 +115,7 @@ export default function InventoryReportPage({
             <TableBody>
               {inventoryData.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
+                  <TableCell colSpan={9} className="text-center text-muted-foreground py-8">
                     No inventory data available
                   </TableCell>
                 </TableRow>
@@ -124,6 +125,9 @@ export default function InventoryReportPage({
                     <TableCell className="font-medium">{item.itemName}</TableCell>
                     <TableCell>
                       <Badge variant="outline">{item.unit}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right font-mono">
+                      {item.openingStockMT > 0 ? formatMT(item.openingStockMT) : '-'}
                     </TableCell>
                     <TableCell className="text-right font-mono">
                       {formatMT(item.totalPurchaseMT)}

@@ -20,6 +20,21 @@ export default function CustomerLedgerPage({ customers, salesInvoices, customerP
     if (!selectedCustomerId) return []
 
     const entries: LedgerEntry[] = []
+    
+    const customer = customers.find(c => c.id === selectedCustomerId)
+    const openingBalance = customer?.openingBalance || 0
+
+    if (openingBalance !== 0) {
+      entries.push({
+        date: '1900-01-01',
+        description: 'Opening Balance',
+        debit: openingBalance > 0 ? openingBalance : 0,
+        credit: openingBalance < 0 ? Math.abs(openingBalance) : 0,
+        balance: 0,
+        type: 'invoice',
+        refId: 'opening-balance'
+      })
+    }
 
     const customerInvoices = salesInvoices.filter(
       inv => inv.customerId === selectedCustomerId && inv.fy === currentFY
@@ -62,7 +77,7 @@ export default function CustomerLedgerPage({ customers, salesInvoices, customerP
     })
 
     return entries
-  }, [selectedCustomerId, salesInvoices, customerPayments, currentFY])
+  }, [selectedCustomerId, salesInvoices, customerPayments, currentFY, customers])
 
   const summary = useMemo(() => {
     const totalDebit = ledgerEntries.reduce((sum, e) => sum + e.debit, 0)

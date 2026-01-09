@@ -20,6 +20,21 @@ export default function SupplierLedgerPage({ suppliers, invoices, payments, curr
     if (!selectedSupplierId) return []
 
     const entries: LedgerEntry[] = []
+    
+    const supplier = suppliers.find(s => s.id === selectedSupplierId)
+    const openingBalance = supplier?.openingBalance || 0
+
+    if (openingBalance !== 0) {
+      entries.push({
+        date: '1900-01-01',
+        description: 'Opening Balance',
+        debit: openingBalance < 0 ? Math.abs(openingBalance) : 0,
+        credit: openingBalance > 0 ? openingBalance : 0,
+        balance: 0,
+        type: 'invoice',
+        refId: 'opening-balance'
+      })
+    }
 
     const supplierInvoices = invoices.filter(
       inv => inv.supplierId === selectedSupplierId && inv.fy === currentFY
@@ -62,7 +77,7 @@ export default function SupplierLedgerPage({ suppliers, invoices, payments, curr
     })
 
     return entries
-  }, [selectedSupplierId, invoices, payments, currentFY])
+  }, [selectedSupplierId, invoices, payments, currentFY, suppliers])
 
   const summary = useMemo(() => {
     const totalDebit = ledgerEntries.reduce((sum, e) => sum + e.debit, 0)

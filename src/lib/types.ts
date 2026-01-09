@@ -3,6 +3,8 @@ export interface Item {
   name: string
   unit: 'MT' | 'KG' | 'PCS' | 'TON'
   description?: string
+  openingStock?: number
+  openingValue?: number
 }
 
 export interface Supplier {
@@ -11,6 +13,7 @@ export interface Supplier {
   paymentCDRules: PaymentCDRule[]
   invoiceCloseCDRules: InvoiceCloseCDRule[]
   annualTarget?: AnnualTarget
+  openingBalance?: number
 }
 
 export interface PaymentCDRule {
@@ -45,6 +48,7 @@ export interface Customer {
   email?: string
   phone?: string
   address?: string
+  openingBalance?: number
 }
 
 export interface InvoiceItem {
