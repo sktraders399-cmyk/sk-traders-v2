@@ -9,11 +9,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { ExpenseEntry, ExpenseType, Supplier, PurchaseInvoice } from '@/lib/types'
-import { Plus, Trash, CurrencyInr, LinkSimple, TrendDown, PencilSimple, FunnelSimple } from '@phosphor-icons/react'
+import { Plus, Trash, CurrencyInr, LinkSimple, TrendDown, PencilSimple, FunnelSimple, CaretUpDown, Check } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { getFYMonths } from '@/lib/calculations'
 import { startOfMonth, endOfMonth, isWithinInterval, parseISO, format } from 'date-fns'
+import { cn } from '@/lib/utils'
 
 interface ExpenseEntriesPageProps {
   expenseEntries: ExpenseEntry[]
@@ -42,6 +45,7 @@ export default function ExpenseEntriesPage({
   const [notes, setNotes] = useState('')
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'))
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
+  const [invoiceSearchOpen, setInvoiceSearchOpen] = useState(false)
 
   const fyExpenses = expenseEntries.filter(e => e.fy === currentFY)
   const fyMonths = getFYMonths(currentFY)
@@ -126,9 +130,11 @@ export default function ExpenseEntriesPage({
     toast.success('Expense entry deleted')
   }
 
-  const supplierInvoices = linkedInvoiceId 
-    ? invoices.filter(inv => inv.fy === currentFY)
-    : []
+  const sortedInvoices = useMemo(() => {
+    return invoices
+      .filter(inv => inv.fy === currentFY)
+      .sort((a, b) => new Date(b.invoiceDate).getTime() - new Date(a.invoiceDate).getTime())
+  }, [invoices, currentFY])
   
   const filteredExpenses = useMemo(() => {
     let result = fyExpenses
@@ -343,24 +349,67 @@ export default function ExpenseEntriesPage({
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="linkedInvoice">Select Invoice *</Label>
-                          <Select 
-                            value={linkedInvoiceId} 
-                            onValueChange={setLinkedInvoiceId}
-                          >
-                            <SelectTrigger id="linkedInvoice">
-                              <SelectValue placeholder="Select invoice" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {supplierInvoices.map(invoice => {
-                                const supplier = suppliers.find(s => s.id === invoice.supplierId)
-                                return (
-                                  <SelectItem key={invoice.id} value={invoice.id}>
-                                    {invoice.invoiceNo} - {supplier?.name} - {new Date(invoice.invoiceDate).toLocaleDateString('en-IN')} - ₹{invoice.invoiceAmount.toLocaleString('en-IN')}
-                                  </SelectItem>
-                                )
-                              })}
-                            </SelectContent>
-                          </Select>
+                          <Popover open={invoiceSearchOpen} onOpenChange={setInvoiceSearchOpen}>
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                aria-expanded={invoiceSearchOpen}
+                                className="w-full justify-between font-normal"
+                              >
+                                {linkedInvoiceId ? (
+                                  (() => {
+                                    const invoice = sortedInvoices.find(inv => inv.id === linkedInvoiceId)
+                                    const supplier = invoice ? suppliers.find(s => s.id === invoice.supplierId) : null
+                                    return invoice ? (
+                                      <span className="truncate">
+                                        {invoice.invoiceNo} - {supplier?.name} - {new Date(invoice.invoiceDate).toLocaleDateString('en-IN')} - ₹{invoice.invoiceAmount.toLocaleString('en-IN')}
+                                      </span>
+                                    ) : 'Select invoice'
+                                  })()
+                                ) : (
+                                  <span className="text-muted-foreground">Select invoice</span>
+                                )}
+                                <CaretUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[600px] p-0" align="start">
+                              <Command>
+                                <CommandInput placeholder="Search invoices..." />
+                                <CommandList>
+                                  <CommandEmpty>No invoice found.</CommandEmpty>
+                                  <CommandGroup>
+                                    {sortedInvoices.map(invoice => {
+                                      const supplier = suppliers.find(s => s.id === invoice.supplierId)
+                                      return (
+                                        <CommandItem
+                                          key={invoice.id}
+                                          value={`${invoice.invoiceNo} ${supplier?.name} ${invoice.invoiceDate} ${invoice.invoiceAmount}`}
+                                          onSelect={() => {
+                                            setLinkedInvoiceId(invoice.id)
+                                            setInvoiceSearchOpen(false)
+                                          }}
+                                        >
+                                          <Check
+                                            className={cn(
+                                              "mr-2 h-4 w-4",
+                                              linkedInvoiceId === invoice.id ? "opacity-100" : "opacity-0"
+                                            )}
+                                          />
+                                          <div className="flex items-center justify-between w-full">
+                                            <span className="font-mono font-semibold">{invoice.invoiceNo}</span>
+                                            <span className="text-sm text-muted-foreground">{supplier?.name}</span>
+                                            <span className="text-sm text-muted-foreground">{new Date(invoice.invoiceDate).toLocaleDateString('en-IN')}</span>
+                                            <span className="text-sm font-mono">₹{invoice.invoiceAmount.toLocaleString('en-IN')}</span>
+                                          </div>
+                                        </CommandItem>
+                                      )
+                                    })}
+                                  </CommandGroup>
+                                </CommandList>
+                              </Command>
+                            </PopoverContent>
+                          </Popover>
                         </div>
                       </div>
                     ) : (
