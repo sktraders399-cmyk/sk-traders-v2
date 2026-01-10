@@ -481,70 +481,83 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
 
                   {invoiceItems.length > 0 && (
                     <div className="space-y-3">
-                      <div className="bg-accent/5 px-4 py-3 rounded-lg border border-accent/20">
-                        <div className="space-y-3">
-                          <Label className="text-xs font-semibold text-foreground uppercase tracking-wide">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between px-1">
+                          <h3 className="text-xs font-semibold text-foreground uppercase tracking-wide">
                             Additional Cost (Optional)
-                          </Label>
-                          
-                          <div className="grid grid-cols-2 gap-3">
-                            <div className="space-y-1.5">
-                              <Label htmlFor="additionalCostBasicRate" className="text-xs font-medium text-foreground">
-                                Basic Rate
-                              </Label>
-                              <Input 
-                                id="additionalCostBasicRate" 
-                                name="additionalCostBasicRate"
-                                type="number"
-                                step="0.01"
-                                min="0"
-                                value={additionalCostBasicRate || ''}
-                                onChange={(e) => handleAdditionalCostBasicRateChange(e.target.value)}
-                                placeholder="0.00"
-                                className="h-9 font-mono text-right bg-background text-sm"
-                              />
-                              <p className="text-[10px] text-muted-foreground">
-                                GST: {gstPercentage}%
-                              </p>
-                            </div>
+                          </h3>
+                          <span className="text-[10px] text-muted-foreground font-medium">
+                            GST: {gstPercentage}% • Final = Basic × {(1 + gstPercentage / 100).toFixed(2)}
+                          </span>
+                        </div>
 
-                            <div className="space-y-1.5">
-                              <Label htmlFor="additionalCost" className="text-xs font-medium text-foreground">
-                                Final Cost
-                              </Label>
-                              <Input 
-                                id="additionalCost" 
-                                name="additionalCost"
-                                type="number"
-                                step="0.01"
-                                min="0"
-                                value={additionalCostFinal || ''}
-                                onChange={(e) => handleAdditionalCostFinalChange(e.target.value)}
-                                placeholder="0.00"
-                                className="h-9 font-mono text-right bg-background text-sm"
-                              />
-                              <p className="text-[10px] text-muted-foreground">
-                                {additionalCostBasicRate > 0 ? `Auto: ${additionalCostBasicRate} × ${(1 + gstPercentage / 100).toFixed(2)}` : 'Enter manually if needed'}
-                              </p>
-                            </div>
-                          </div>
+                        <div className="border border-border rounded-lg bg-background shadow-sm">
+                          <Table>
+                            <TableHeader className="bg-muted/50">
+                              <TableRow className="hover:bg-muted/50">
+                                <TableHead className="font-semibold text-foreground text-xs w-[25%] px-2">
+                                  Remarks / Note
+                                </TableHead>
+                                <TableHead className="font-semibold text-foreground text-xs w-[20%] px-2">
+                                  Basic Rate
+                                </TableHead>
+                                <TableHead className="font-semibold text-foreground text-xs w-[20%] px-2">
+                                  Final Cost
+                                </TableHead>
+                                <TableHead className="font-semibold text-foreground text-xs w-[35%] px-2">Description</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              <TableRow className="hover:bg-muted/30">
+                                <TableCell className="px-2 py-2">
+                                  <Input 
+                                    id="additionalCostRemarks" 
+                                    name="additionalCostRemarks"
+                                    type="text"
+                                    defaultValue={editingInvoice?.additionalCostRemarks || ''}
+                                    placeholder="e.g., Freight, Handling"
+                                    className="h-8 bg-background text-xs px-2"
+                                  />
+                                </TableCell>
 
-                          <div className="space-y-1.5">
-                            <Label htmlFor="additionalCostRemarks" className="text-xs font-medium text-foreground">
-                              Remarks / Note
-                            </Label>
-                            <Input 
-                              id="additionalCostRemarks" 
-                              name="additionalCostRemarks"
-                              type="text"
-                              defaultValue={editingInvoice?.additionalCostRemarks || ''}
-                              placeholder="e.g., Freight charges, handling fees, etc."
-                              className="h-9 bg-background text-sm"
-                            />
-                            <p className="text-[10px] text-muted-foreground">
-                              Optional description for additional costs
-                            </p>
-                          </div>
+                                <TableCell className="px-2 py-2">
+                                  <Input 
+                                    id="additionalCostBasicRate" 
+                                    name="additionalCostBasicRate"
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={additionalCostBasicRate || ''}
+                                    onChange={(e) => handleAdditionalCostBasicRateChange(e.target.value)}
+                                    placeholder="0.00"
+                                    className="h-8 font-mono text-right bg-background text-xs px-2"
+                                  />
+                                </TableCell>
+
+                                <TableCell className="px-2 py-2">
+                                  <Input 
+                                    id="additionalCost" 
+                                    name="additionalCost"
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={additionalCostFinal || ''}
+                                    onChange={(e) => handleAdditionalCostFinalChange(e.target.value)}
+                                    placeholder="0.00"
+                                    className="h-8 font-mono text-right bg-background text-xs px-2"
+                                  />
+                                </TableCell>
+
+                                <TableCell className="px-2 py-2">
+                                  <span className="text-[10px] text-muted-foreground italic">
+                                    {additionalCostBasicRate > 0 
+                                      ? `Auto-calculated: ${additionalCostBasicRate} × ${(1 + gstPercentage / 100).toFixed(2)} = ${additionalCostFinal.toFixed(2)}`
+                                      : 'Enter Basic Rate or Final Cost directly'}
+                                  </span>
+                                </TableCell>
+                              </TableRow>
+                            </TableBody>
+                          </Table>
                         </div>
                       </div>
                       
