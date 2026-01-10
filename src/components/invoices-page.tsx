@@ -32,6 +32,8 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   })
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
+  const [additionalCostBasicRate, setAdditionalCostBasicRate] = useState<number>(0)
+  const [additionalCostFinal, setAdditionalCostFinal] = useState<number>(0)
   
   const fyInvoices = invoices.filter(inv => inv.fy === currentFY)
   const fyMonths = getFYMonths(currentFY)
@@ -102,6 +104,22 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
     setInvoiceItems(prev => prev.filter((_, i) => i !== index))
   }
 
+  const handleAdditionalCostBasicRateChange = (value: string) => {
+    const basicRate = parseFloat(value) || 0
+    setAdditionalCostBasicRate(basicRate)
+    if (basicRate > 0) {
+      const finalCost = parseFloat((basicRate * (1 + gstPercentage / 100)).toFixed(2))
+      setAdditionalCostFinal(finalCost)
+    } else {
+      setAdditionalCostFinal(0)
+    }
+  }
+
+  const handleAdditionalCostFinalChange = (value: string) => {
+    const finalCost = parseFloat(value) || 0
+    setAdditionalCostFinal(finalCost)
+  }
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     
@@ -145,7 +163,11 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
 
     const totalQty = invoiceItems.reduce((sum, item) => sum + item.quantityMT, 0)
     const totalAmt = invoiceItems.reduce((sum, item) => sum + item.amount, 0)
-    const additionalCost = parseFloat(formData.get('additionalCost') as string) || 0
+    const additionalCostBasicRate = parseFloat(formData.get('additionalCostBasicRate') as string) || 0
+    const additionalCost = additionalCostBasicRate > 0 
+      ? parseFloat((additionalCostBasicRate * (1 + gstPercentage / 100)).toFixed(2))
+      : parseFloat(formData.get('additionalCost') as string) || 0
+    const additionalCostRemarks = (formData.get('additionalCostRemarks') as string) || ''
 
     if (editingInvoice) {
       const updated: PurchaseInvoice = {
@@ -157,6 +179,8 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         quantityMT: totalQty,
         invoiceAmount: totalAmt,
         additionalCost: additionalCost,
+        additionalCostBasicRate: additionalCostBasicRate || undefined,
+        additionalCostRemarks: additionalCostRemarks || undefined,
       }
       setInvoices((prev) => prev.map(inv => inv.id === editingInvoice.id ? updated : inv))
     } else {
@@ -169,6 +193,8 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         quantityMT: totalQty,
         invoiceAmount: totalAmt,
         additionalCost: additionalCost,
+        additionalCostBasicRate: additionalCostBasicRate || undefined,
+        additionalCostRemarks: additionalCostRemarks || undefined,
         fy: currentFY
       }
       setInvoices((prev) => [...prev, invoice])
@@ -193,9 +219,13 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
       } else {
         setInvoiceItems([])
       }
+      setAdditionalCostBasicRate(0)
+      setAdditionalCostFinal(0)
     } else if (!newOpen) {
       setInvoiceItems([])
       setEditingInvoice(null)
+      setAdditionalCostBasicRate(0)
+      setAdditionalCostFinal(0)
     }
   }
 
@@ -208,6 +238,8 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
     }
     setEditingInvoice(invoice)
     setInvoiceItems(invoice.items || [])
+    setAdditionalCostBasicRate(invoice.additionalCostBasicRate || 0)
+    setAdditionalCostFinal(invoice.additionalCost || 0)
     setOpen(true)
   }
 
@@ -450,23 +482,69 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                   {invoiceItems.length > 0 && (
                     <div className="space-y-3">
                       <div className="bg-accent/5 px-4 py-3 rounded-lg border border-accent/20">
-                        <div className="space-y-2">
-                          <Label htmlFor="additionalCost" className="text-xs font-medium text-foreground">
+                        <div className="space-y-3">
+                          <Label className="text-xs font-semibold text-foreground uppercase tracking-wide">
                             Additional Cost (Optional)
                           </Label>
-                          <Input 
-                            id="additionalCost" 
-                            name="additionalCost"
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            defaultValue={editingInvoice?.additionalCost || ''}
-                            placeholder="0.00"
-                            className="h-9 font-mono text-right bg-background text-sm"
-                          />
-                          <p className="text-[10px] text-muted-foreground">
-                            Any additional costs related to this invoice (freight, handling, etc.)
-                          </p>
+                          
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1.5">
+                              <Label htmlFor="additionalCostBasicRate" className="text-xs font-medium text-foreground">
+                                Basic Rate
+                              </Label>
+                              <Input 
+                                id="additionalCostBasicRate" 
+                                name="additionalCostBasicRate"
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={additionalCostBasicRate || ''}
+                                onChange={(e) => handleAdditionalCostBasicRateChange(e.target.value)}
+                                placeholder="0.00"
+                                className="h-9 font-mono text-right bg-background text-sm"
+                              />
+                              <p className="text-[10px] text-muted-foreground">
+                                GST: {gstPercentage}%
+                              </p>
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <Label htmlFor="additionalCost" className="text-xs font-medium text-foreground">
+                                Final Cost
+                              </Label>
+                              <Input 
+                                id="additionalCost" 
+                                name="additionalCost"
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={additionalCostFinal || ''}
+                                onChange={(e) => handleAdditionalCostFinalChange(e.target.value)}
+                                placeholder="0.00"
+                                className="h-9 font-mono text-right bg-background text-sm"
+                              />
+                              <p className="text-[10px] text-muted-foreground">
+                                {additionalCostBasicRate > 0 ? `Auto: ${additionalCostBasicRate} × ${(1 + gstPercentage / 100).toFixed(2)}` : 'Enter manually if needed'}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <Label htmlFor="additionalCostRemarks" className="text-xs font-medium text-foreground">
+                              Remarks / Note
+                            </Label>
+                            <Input 
+                              id="additionalCostRemarks" 
+                              name="additionalCostRemarks"
+                              type="text"
+                              defaultValue={editingInvoice?.additionalCostRemarks || ''}
+                              placeholder="e.g., Freight charges, handling fees, etc."
+                              className="h-9 bg-background text-sm"
+                            />
+                            <p className="text-[10px] text-muted-foreground">
+                              Optional description for additional costs
+                            </p>
+                          </div>
                         </div>
                       </div>
                       

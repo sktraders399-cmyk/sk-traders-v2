@@ -538,6 +538,18 @@ export default function PurchaseInvoiceDetailsPage({
                           <span className="text-sm text-muted-foreground">Invoice Amount:</span>
                           <span className="font-semibold">{formatCurrency(detail.invoice.invoiceAmount)}</span>
                         </div>
+                        {detail.invoice.additionalCost && detail.invoice.additionalCost > 0 && (
+                          <div className="flex justify-between bg-accent/10 -mx-3 px-3 py-1.5">
+                            <span className="text-xs text-muted-foreground flex items-center gap-1">
+                              Additional Cost
+                              {detail.invoice.additionalCostRemarks && (
+                                <span className="text-[10px] italic">({detail.invoice.additionalCostRemarks})</span>
+                              )}
+                              :
+                            </span>
+                            <span className="text-xs font-semibold">{formatCurrency(detail.invoice.additionalCost)}</span>
+                          </div>
+                        )}
                         <div className="flex justify-between">
                           <span className="text-sm text-muted-foreground">Paid Amount:</span>
                           <span className="font-semibold text-success">{formatCurrency(detail.paidAmount)}</span>
