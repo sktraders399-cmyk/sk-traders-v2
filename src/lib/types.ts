@@ -54,6 +54,7 @@ export interface Customer {
 export interface InvoiceItem {
   itemId: string
   quantityMT: number
+  basicRate?: number
   rate: number
   amount: number
 }

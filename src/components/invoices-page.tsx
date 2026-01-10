@@ -62,6 +62,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
     setInvoiceItems(prev => [...prev, {
       itemId: items[0].id,
       quantityMT: 0,
+      basicRate: 0,
       rate: 0,
       amount: 0
     }])
@@ -76,6 +77,13 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         item.itemId = value as string
       } else if (field === 'quantityMT') {
         item.quantityMT = parseFloat(value as string) || 0
+        item.amount = item.quantityMT * item.rate
+      } else if (field === 'basicRate') {
+        const basicRate = parseFloat(value as string) || 0
+        item.basicRate = basicRate
+        if (basicRate > 0) {
+          item.rate = basicRate * 1.18
+        }
         item.amount = item.quantityMT * item.rate
       } else if (field === 'rate') {
         item.rate = parseFloat(value as string) || 0
@@ -172,6 +180,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         setInvoiceItems([{
           itemId: items[0].id,
           quantityMT: 0,
+          basicRate: 0,
           rate: 0,
           amount: 0
         }])
@@ -326,17 +335,20 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                       <Table>
                         <TableHeader className="sticky top-0 bg-muted/50 z-10">
                           <TableRow className="hover:bg-muted/50">
-                            <TableHead className="font-semibold text-foreground text-xs w-[34%] px-2">
+                            <TableHead className="font-semibold text-foreground text-xs w-[28%] px-2">
                               Item <span className="text-destructive">*</span>
                             </TableHead>
-                            <TableHead className="font-semibold text-foreground text-xs w-[18%] px-2">
+                            <TableHead className="font-semibold text-foreground text-xs w-[14%] px-2">
                               Qty (MT) <span className="text-destructive">*</span>
                             </TableHead>
-                            <TableHead className="font-semibold text-foreground text-xs w-[18%] px-2">
+                            <TableHead className="font-semibold text-foreground text-xs w-[14%] px-2">
+                              Basic Rate
+                            </TableHead>
+                            <TableHead className="font-semibold text-foreground text-xs w-[14%] px-2">
                               Rate <span className="text-destructive">*</span>
                             </TableHead>
-                            <TableHead className="font-semibold text-foreground text-xs w-[22%] px-2">Amount</TableHead>
-                            <TableHead className="w-[8%] px-1"></TableHead>
+                            <TableHead className="font-semibold text-foreground text-xs w-[20%] px-2">Amount</TableHead>
+                            <TableHead className="w-[10%] px-1"></TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -367,6 +379,18 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                                   min="0"
                                   value={invoiceItem.quantityMT || ''}
                                   onChange={(e) => updateInvoiceItem(index, 'quantityMT', e.target.value)}
+                                  placeholder="0"
+                                  className="h-8 font-mono text-right border-border/60 text-xs px-2"
+                                />
+                              </TableCell>
+
+                              <TableCell className="px-2 py-2">
+                                <Input 
+                                  type="number"
+                                  step="0.01"
+                                  min="0"
+                                  value={invoiceItem.basicRate || ''}
+                                  onChange={(e) => updateInvoiceItem(index, 'basicRate', e.target.value)}
                                   placeholder="0"
                                   className="h-8 font-mono text-right border-border/60 text-xs px-2"
                                 />
