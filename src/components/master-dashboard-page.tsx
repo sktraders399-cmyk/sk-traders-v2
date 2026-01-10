@@ -537,11 +537,11 @@ export default function MasterDashboardPage({
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
                 <XAxis 
                   dataKey="month" 
-                  tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12, fontWeight: 500 }}
+                  tick={{ fill: 'hsl(var(--foreground))', fontSize: 12, fontWeight: 500 }}
                   tickLine={{ stroke: 'hsl(var(--border))' }}
                 />
                 <YAxis 
-                  tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12, fontWeight: 500 }}
+                  tick={{ fill: 'hsl(var(--foreground))', fontSize: 12, fontWeight: 500 }}
                   tickLine={{ stroke: 'hsl(var(--border))' }}
                 />
                 <Tooltip 
@@ -549,10 +549,17 @@ export default function MasterDashboardPage({
                     backgroundColor: 'hsl(var(--card))',
                     border: '1px solid hsl(var(--border))',
                     borderRadius: '8px',
-                    boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                    boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
+                    color: 'hsl(var(--foreground))'
                   }}
+                  labelStyle={{ color: 'hsl(var(--foreground))' }}
+                  itemStyle={{ color: 'hsl(var(--foreground))' }}
                 />
-                <Legend wrapperStyle={{ paddingTop: '12px' }} />
+                <Legend 
+                  wrapperStyle={{ paddingTop: '12px' }}
+                  iconType="circle"
+                  formatter={(value) => <span style={{ color: 'hsl(var(--foreground))' }}>{value}</span>}
+                />
                 <Bar dataKey="Sales" fill="oklch(0.58 0.12 200)" radius={[6, 6, 0, 0]} />
                 <Bar dataKey="Purchase" fill="oklch(0.48 0.14 240)" radius={[6, 6, 0, 0]} />
               </BarChart>
@@ -578,6 +585,7 @@ export default function MasterDashboardPage({
                     outerRadius={90}
                     fill="#8884d8"
                     dataKey="value"
+                    style={{ fontSize: '12px', fontWeight: 600, fill: 'hsl(var(--foreground))' }}
                   >
                     {expenseDistribution.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
@@ -588,8 +596,11 @@ export default function MasterDashboardPage({
                     contentStyle={{ 
                       backgroundColor: 'hsl(var(--card))',
                       border: '1px solid hsl(var(--border))',
-                      borderRadius: '6px'
+                      borderRadius: '6px',
+                      color: 'hsl(var(--foreground))'
                     }}
+                    labelStyle={{ color: 'hsl(var(--foreground))' }}
+                    itemStyle={{ color: 'hsl(var(--foreground))' }}
                   />
                 </PieChart>
               ) : (
