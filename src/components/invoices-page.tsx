@@ -78,19 +78,19 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         item.itemId = value as string
       } else if (field === 'quantityMT') {
         item.quantityMT = parseFloat(value as string) || 0
-        item.amount = item.quantityMT * item.rate
+        item.amount = parseFloat((item.quantityMT * item.rate).toFixed(2))
       } else if (field === 'basicRate') {
         const basicRate = parseFloat(value as string) || 0
         item.basicRate = basicRate
         if (basicRate > 0) {
-          item.rate = basicRate * (1 + gstPercentage / 100)
+          item.rate = parseFloat((basicRate * (1 + gstPercentage / 100)).toFixed(2))
         } else {
           item.rate = 0
         }
-        item.amount = item.quantityMT * item.rate
+        item.amount = parseFloat((item.quantityMT * item.rate).toFixed(2))
       } else if (field === 'rate') {
         item.rate = parseFloat(value as string) || 0
-        item.amount = item.quantityMT * item.rate
+        item.amount = parseFloat((item.quantityMT * item.rate).toFixed(2))
       }
       
       updated[index] = item
