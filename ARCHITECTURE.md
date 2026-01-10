@@ -49,7 +49,6 @@
   3. Maintains per-supplier queues of pending invoices and advance payments
   4. Processes chronologically: advances allocate to future invoices, payments allocate to pending invoices
 - **Recalculation**: Every new payment/invoice triggers complete recalculation from scratch
-- **Example**: Payment Jan 1 (₹5L) + Invoice Jan 3 (₹10L) = ₹5L allocated; Adding Invoice Jan 2 (₹3L) recalculates = ₹3L to Jan 2, ₹2L to Jan 3
 - **Received Discount → Expected Discount allocation**: Oldest expected first
 - **Partial allocations allowed**: Payment/receipt can partially cover invoice/expected discount
 
@@ -96,68 +95,24 @@ Algorithm Overview:
 - **Partial Allocations**: Supports splitting payments/invoices across multiple allocations
 - **Chronological**: Processes strictly by date regardless of entry order
 
-**Example Flow:**
-```
-Initial State: Empty
-
-Add: Payment P1 (Jan 1, ₹5L, Supplier A)
-→ No invoices yet
-→ P1 added to advance queue for Supplier A
-
-Add: Invoice I1 (Jan 3, ₹10L, Supplier A)
-→ Recalculate from scratch
-→ Process Jan 1: P1 (₹5L) → advance queue
-→ Process Jan 3: I1 (₹10L) → allocate ₹5L from P1, ₹5L remains pending
-→ Allocations: [P1→I1: ₹5L]
-
-Add: Invoice I2 (Jan 2, ₹3L, Supplier A)
-→ Recalculate from scratch
-→ Process Jan 1: P1 (₹5L) → advance queue
-→ Process Jan 2: I2 (₹3L) → allocate ₹3L from P1, P1 has ₹2L left
-→ Process Jan 3: I1 (₹10L) → allocate ₹2L from P1, ₹8L remains pending
-→ Allocations: [P1→I2: ₹3L, P1→I1: ₹2L]
-```
-
 ### Payment CD Calculation
-```typescript
-// For advance payments (auto-detected)
-paymentDays = 0
-
-// For normal payments
-paymentDays = Math.floor((paymentDate - invoiceDate) / (1000 * 60 * 60 * 24))
-
-// Find applicable CD rule
-rule = paymentCDRules.find(r => paymentDays >= r.minDays && paymentDays <= r.maxDays)
-
-// Calculate expected discount (IMPORTANT: % on payment amount, NOT per MT)
-expectedAmount = (allocatedPaymentAmount * rule.percentageRate) / 100
-```
+- For advance payments (auto-detected): paymentDays = 0
+- For normal payments: Calculate days between payment date and invoice date
+- Find applicable CD rule based on days
+- Calculate expected discount as percentage on payment amount
 
 ### Invoice Close CD Calculation
-```typescript
-// Only when invoice is fully paid
-isFullyPaid = sum(allocations) >= invoiceAmount
-
-// Days from last payment to invoice date
-daysSinceInvoice = Math.floor((lastPaymentDate - invoiceDate) / (1000 * 60 * 60 * 24))
-
-// Find applicable rule and calculate
-expectedAmount = quantityMT * rule.ratePerMT
-```
+- Only applies when invoice is fully paid
+- Calculate days from invoice date to last payment date
+- Find applicable rule and calculate based on quantity
 
 ### Fixed Scheme Calculation
-```typescript
-// Check if invoice date falls within scheme date range
-if (invoiceDate >= scheme.fromDate && invoiceDate <= scheme.toDate) {
-  expectedAmount = quantityMT * scheme.ratePerMT
-}
-```
+- Check if invoice date falls within scheme date range
+- Calculate based on quantity and scheme rate
 
 ### Annual Discount Calculation
-```typescript
-achievedMT = sum(invoice.quantityMT for all invoices of supplier)
-expectedAmount = achievedMT * annualTarget.ratePerMT
-```
+- Sum total quantity from all invoices for supplier
+- Calculate based on achieved quantity and target rate
 
 ## UI Structure
 

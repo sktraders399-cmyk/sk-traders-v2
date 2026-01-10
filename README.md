@@ -1,12 +1,12 @@
 # Steel Trading ERP - Source-Driven Financial Management
 
-A comprehensive ERP system for steel trading businesses with complete FIFO allocation, discount management, and real-time financial tracking.
+A comprehensive ERP system for steel trading businesses with FIFO allocation, discount management, and real-time financial tracking.
 
 ## 🚀 Key Features
 
-- **Complete FIFO Allocation System** - Chronological payment-to-invoice allocation that recalculates automatically
+- **FIFO Allocation System** - Chronological payment-to-invoice allocation that recalculates automatically
 - **Advance Payment Handling** - Automatic detection and allocation of advance payments to future invoices
-- **Discount Wallet** - Track Payment CD (%), Invoice Close CD (₹/MT), and Fixed Schemes (₹/MT)
+- **Discount Management** - Track Payment CD, Invoice Close CD, and Fixed Schemes
 - **Annual Discount Management** - Volume-based rebate tracking
 - **Multi-Item Invoices** - Support for line-item entry with automatic calculations
 - **Source-Driven Architecture** - All reports calculated live from source data
@@ -14,19 +14,8 @@ A comprehensive ERP system for steel trading businesses with complete FIFO alloc
 
 ## 📖 Documentation
 
-- **[FIFO Allocation Guide](./FIFO-ALLOCATION-GUIDE.md)** - Complete guide to understanding the FIFO system with examples
 - **[PRD](./PRD.md)** - Full product requirements and feature specifications
 - **[Architecture](./ARCHITECTURE.md)** - Technical architecture documentation
-
-## 🧠 How FIFO Works
-
-The system processes all payments and invoices chronologically, regardless of entry order:
-
-- **Payment Jan 1 (₹5L) + Invoice Jan 3 (₹10L)** → ₹5L auto-allocates to invoice
-- **Payment Jan 1 (₹15L) + Invoice Jan 3 (₹10L)** → ₹10L to invoice, ₹5L advance
-- **Adding Invoice Jan 2** → Complete recalculation in date order
-
-See [FIFO-ALLOCATION-GUIDE.md](./FIFO-ALLOCATION-GUIDE.md) for detailed examples.
 
 ## 🎯 Quick Start
 
@@ -47,14 +36,13 @@ See [FIFO-ALLOCATION-GUIDE.md](./FIFO-ALLOCATION-GUIDE.md) for detailed examples
 ### Automatic Advance Detection
 - No manual checkbox for advance payments
 - System detects advances when payment > available invoices
-- Advances use 0-day CD calculation
 - Auto-allocate to future invoices when added
 
 ### Discount Types
 1. **Payment CD** - Percentage on payment amount based on payment days
-2. **Invoice Close CD** - ₹/MT based on invoice close days
-3. **Fixed Scheme** - ₹/MT for date-range based schemes
-4. **Annual Target** - ₹/MT based on achieved volume
+2. **Invoice Close CD** - Per unit based on invoice close days
+3. **Fixed Scheme** - Per unit for date-range based schemes
+4. **Annual Target** - Per unit based on achieved volume
 
 ## 🔧 Technical Stack
 
