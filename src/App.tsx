@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useKV } from '@github/spark/hooks'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -38,6 +38,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs"
 import { 
   Database, 
   SquaresFour,
@@ -62,7 +68,8 @@ import {
   Lock,
   LockOpen,
   CaretLeft,
-  CaretRight
+  CaretRight,
+  Palette
 } from '@phosphor-icons/react'
 import { toast, Toaster } from 'sonner'
 import { getCurrentFY } from '@/lib/calculations'
@@ -165,6 +172,13 @@ function App() {
   const [businessName, setBusinessName] = useKV<string>('business-name', 'Steel Trading ERP')
   const [isLocked, setIsLocked] = useKV<boolean>('data-locked', false)
   const [gstPercentage, setGstPercentage] = useKV<number>('gst-percentage', 18)
+  const [chartColors, setChartColors] = useKV<Record<string, string>>('chart-colors', {
+    chart1: 'oklch(0.48 0.14 240)',
+    chart2: 'oklch(0.58 0.12 200)',
+    chart3: 'oklch(0.62 0.14 160)',
+    chart4: 'oklch(0.68 0.10 140)',
+    chart5: 'oklch(0.52 0.12 220)',
+  })
   
   const [activeView, setActiveView] = useState('dashboard')
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
@@ -178,6 +192,7 @@ function App() {
   const [tempBusinessName, setTempBusinessName] = useState('')
   const [tempFY, setTempFY] = useState('')
   const [tempGstPercentage, setTempGstPercentage] = useState('')
+  const [tempChartColors, setTempChartColors] = useState<Record<string, string>>({})
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [sidebarExpanded, setSidebarExpanded] = useState(true)
 
@@ -196,6 +211,13 @@ function App() {
   const safeBusinessName = businessName || 'Steel Trading ERP'
   const safeIsLocked = isLocked || false
   const safeGstPercentage = gstPercentage || 18
+  const safeChartColors = chartColors || {
+    chart1: 'oklch(0.48 0.14 240)',
+    chart2: 'oklch(0.58 0.12 200)',
+    chart3: 'oklch(0.62 0.14 160)',
+    chart4: 'oklch(0.68 0.10 140)',
+    chart5: 'oklch(0.52 0.12 220)',
+  }
   
   const setSuppliers = (updater: (prev: Supplier[]) => Supplier[]) => {
     setSuppliersRaw((prev) => updater(prev || []))
@@ -240,6 +262,12 @@ function App() {
   const setFixedSchemes = (updater: (prev: FixedScheme[]) => FixedScheme[]) => {
     setFixedSchemesRaw((prev) => updater(prev || []))
   }
+
+  useEffect(() => {
+    Object.entries(safeChartColors).forEach(([key, value]) => {
+      document.documentElement.style.setProperty(`--${key}`, value)
+    })
+  }, [safeChartColors])
 
   const handleClearAllData = async () => {
     try {
@@ -339,6 +367,7 @@ function App() {
     setTempBusinessName(safeBusinessName)
     setTempFY(safeCurrentFY)
     setTempGstPercentage(safeGstPercentage.toString())
+    setTempChartColors({ ...safeChartColors })
     setSettingsDialogOpen(true)
   }
 
@@ -380,6 +409,16 @@ function App() {
         toast.error('GST percentage must be between 0 and 100')
         return
       }
+    }
+
+    const chartColorsChanged = JSON.stringify(tempChartColors) !== JSON.stringify(chartColors)
+    if (chartColorsChanged) {
+      setChartColors((prev) => ({ ...tempChartColors }))
+      hasChanges = true
+      
+      Object.entries(tempChartColors).forEach(([key, value]) => {
+        document.documentElement.style.setProperty(`--${key}`, value)
+      })
     }
     
     setSettingsDialogOpen(false)
@@ -442,6 +481,7 @@ function App() {
               receivedDiscounts={safeReceivedDiscounts}
               currentFY={safeCurrentFY}
               onNavigateToReport={(reportName) => setActiveView(reportName)}
+              chartColors={safeChartColors}
             />
           )
         case 'suppliers':
@@ -1102,97 +1142,218 @@ function App() {
         </header>
 
         <Dialog open={settingsDialogOpen} onOpenChange={setSettingsDialogOpen}>
-          <DialogContent className="modal-content">
+          <DialogContent className="modal-content max-w-2xl">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Gear className="h-5 w-5 text-primary" />
                 Settings
               </DialogTitle>
               <DialogDescription>
-                Update your business name, financial year, and GST settings
+                Update your business settings, financial year, GST, and chart colors
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="business-name">Business Name</Label>
-                <Input
-                  id="business-name"
-                  value={tempBusinessName}
-                  onChange={(e) => setTempBusinessName(e.target.value)}
-                  placeholder="Enter business name"
-                  autoFocus
-                />
-              </div>
+            
+            <Tabs defaultValue="general" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="general">General</TabsTrigger>
+                <TabsTrigger value="charts">Chart Colors</TabsTrigger>
+              </TabsList>
               
-              <div className="space-y-2">
-                <Label htmlFor="financial-year">Financial Year</Label>
-                <Select value={tempFY} onValueChange={setTempFY} disabled={totalDataCount > 0}>
-                  <SelectTrigger id="financial-year">
-                    <SelectValue placeholder="Select Financial Year" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {generateFYOptions().map((fy) => (
-                      <SelectItem key={fy} value={fy}>
-                        {fy}
-                      </SelectItem>
+              <TabsContent value="general" className="space-y-4 mt-4">
+                <div className="space-y-2">
+                  <Label htmlFor="business-name">Business Name</Label>
+                  <Input
+                    id="business-name"
+                    value={tempBusinessName}
+                    onChange={(e) => setTempBusinessName(e.target.value)}
+                    placeholder="Enter business name"
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="financial-year">Financial Year</Label>
+                  <Select value={tempFY} onValueChange={setTempFY} disabled={totalDataCount > 0}>
+                    <SelectTrigger id="financial-year">
+                      <SelectValue placeholder="Select Financial Year" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {generateFYOptions().map((fy) => (
+                        <SelectItem key={fy} value={fy}>
+                          {fy}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    {totalDataCount > 0 
+                      ? '⚠️ Cannot change FY after data entries exist'
+                      : 'Financial year runs from April to March'
+                    }
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="gst-percentage">GST Percentage (%)</Label>
+                  <Input
+                    id="gst-percentage"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    value={tempGstPercentage}
+                    onChange={(e) => setTempGstPercentage(e.target.value)}
+                    placeholder="Enter GST percentage (e.g., 18)"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Current: {safeGstPercentage}% • Used for calculating Rate from Basic Rate
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-border">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-1">
+                      <Label className="font-semibold">Data Lock</Label>
+                      <p className="text-xs text-muted-foreground">
+                        {safeIsLocked ? 'Data is locked - Read-only mode' : 'Data is unlocked - Edit mode'}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant={safeIsLocked ? "destructive" : "default"}
+                      size="sm"
+                      onClick={handleToggleLock}
+                      className="gap-2"
+                    >
+                      {safeIsLocked ? (
+                        <>
+                          <LockOpen className="h-4 w-4" />
+                          Unlock
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="h-4 w-4" />
+                          Lock
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </TabsContent>
+              
+              <TabsContent value="charts" className="space-y-4 mt-4">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Palette className="h-4 w-4" />
+                      <p>Customize colors for chart elements used in dashboards and reports</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setTempChartColors({
+                          chart1: 'oklch(0.48 0.14 240)',
+                          chart2: 'oklch(0.58 0.12 200)',
+                          chart3: 'oklch(0.62 0.14 160)',
+                          chart4: 'oklch(0.68 0.10 140)',
+                          chart5: 'oklch(0.52 0.12 220)',
+                        })}
+                        className="text-xs"
+                      >
+                        Reset to Default
+                      </Button>
+                    </div>
+                  </div>
+                  
+                  <div className="flex gap-2 flex-wrap">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setTempChartColors({
+                        chart1: 'oklch(0.55 0.18 260)',
+                        chart2: 'oklch(0.65 0.16 280)',
+                        chart3: 'oklch(0.70 0.12 290)',
+                        chart4: 'oklch(0.58 0.14 270)',
+                        chart5: 'oklch(0.50 0.20 250)',
+                      })}
+                      className="text-xs"
+                    >
+                      Purple Theme
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setTempChartColors({
+                        chart1: 'oklch(0.60 0.18 160)',
+                        chart2: 'oklch(0.65 0.16 150)',
+                        chart3: 'oklch(0.70 0.14 140)',
+                        chart4: 'oklch(0.55 0.20 170)',
+                        chart5: 'oklch(0.58 0.16 155)',
+                      })}
+                      className="text-xs"
+                    >
+                      Green Theme
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setTempChartColors({
+                        chart1: 'oklch(0.55 0.20 30)',
+                        chart2: 'oklch(0.62 0.18 45)',
+                        chart3: 'oklch(0.68 0.16 60)',
+                        chart4: 'oklch(0.58 0.22 25)',
+                        chart5: 'oklch(0.52 0.24 15)',
+                      })}
+                      className="text-xs"
+                    >
+                      Warm Theme
+                    </Button>
+                  </div>
+                  
+                  <div className="grid gap-4">
+                    {[
+                      { key: 'chart1', label: 'Primary Chart Color', description: 'Main data series' },
+                      { key: 'chart2', label: 'Secondary Chart Color', description: 'Comparison data' },
+                      { key: 'chart3', label: 'Tertiary Chart Color', description: 'Additional metrics' },
+                      { key: 'chart4', label: 'Accent Chart Color', description: 'Highlights' },
+                      { key: 'chart5', label: 'Alternative Chart Color', description: 'Special data points' },
+                    ].map(({ key, label, description }) => (
+                      <div key={key} className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <Label htmlFor={key} className="font-medium">{label}</Label>
+                            <p className="text-xs text-muted-foreground">{description}</p>
+                          </div>
+                          <div 
+                            className="w-12 h-12 rounded-lg border-2 border-border shadow-sm"
+                            style={{ backgroundColor: tempChartColors[key] }}
+                          />
+                        </div>
+                        <Input
+                          id={key}
+                          value={tempChartColors[key] || ''}
+                          onChange={(e) => setTempChartColors(prev => ({ ...prev, [key]: e.target.value }))}
+                          placeholder="e.g., oklch(0.48 0.14 240)"
+                          className="font-mono text-sm"
+                        />
+                      </div>
                     ))}
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">
-                  {totalDataCount > 0 
-                    ? '⚠️ Cannot change FY after data entries exist'
-                    : 'Financial year runs from April to March'
-                  }
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="gst-percentage">GST Percentage (%)</Label>
-                <Input
-                  id="gst-percentage"
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="0.01"
-                  value={tempGstPercentage}
-                  onChange={(e) => setTempGstPercentage(e.target.value)}
-                  placeholder="Enter GST percentage (e.g., 18)"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Current: {safeGstPercentage}% • Used for calculating Rate from Basic Rate
-                </p>
-              </div>
-
-              <div className="pt-4 border-t border-border">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-1">
-                    <Label className="font-semibold">Data Lock</Label>
+                  </div>
+                  
+                  <div className="p-3 bg-muted/50 rounded-lg border border-border">
                     <p className="text-xs text-muted-foreground">
-                      {safeIsLocked ? 'Data is locked - Read-only mode' : 'Data is unlocked - Edit mode'}
+                      <strong>Tip:</strong> Use OKLCH color format for best results (e.g., oklch(0.48 0.14 240)). 
+                      Changes apply to all charts across the application.
                     </p>
                   </div>
-                  <Button
-                    type="button"
-                    variant={safeIsLocked ? "destructive" : "default"}
-                    size="sm"
-                    onClick={handleToggleLock}
-                    className="gap-2"
-                  >
-                    {safeIsLocked ? (
-                      <>
-                        <LockOpen className="h-4 w-4" />
-                        Unlock
-                      </>
-                    ) : (
-                      <>
-                        <Lock className="h-4 w-4" />
-                        Lock
-                      </>
-                    )}
-                  </Button>
                 </div>
-              </div>
-            </div>
+              </TabsContent>
+            </Tabs>
+            
             <DialogFooter>
               <Button variant="outline" onClick={() => setSettingsDialogOpen(false)}>
                 Cancel
