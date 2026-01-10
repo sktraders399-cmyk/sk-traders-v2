@@ -58,7 +58,6 @@ interface MasterDashboardPageProps {
   receivedDiscounts: ReceivedDiscount[]
   currentFY: string
   onNavigateToReport: (reportName: string) => void
-  chartColors?: Record<string, string>
 }
 
 export default function MasterDashboardPage({
@@ -74,14 +73,7 @@ export default function MasterDashboardPage({
   fixedSchemes,
   receivedDiscounts,
   currentFY,
-  onNavigateToReport,
-  chartColors = {
-    chart1: 'oklch(0.48 0.14 240)',
-    chart2: 'oklch(0.58 0.12 200)',
-    chart3: 'oklch(0.62 0.14 160)',
-    chart4: 'oklch(0.68 0.10 140)',
-    chart5: 'oklch(0.52 0.12 220)',
-  }
+  onNavigateToReport
 }: MasterDashboardPageProps) {
   const paymentAllocations = useMemo(() => {
     return calculatePaymentAllocations(payments, purchaseInvoices)
@@ -204,11 +196,11 @@ export default function MasterDashboardPage({
   }, [expenseEntries, expenseTypes])
 
   const COLORS = [
-    chartColors.chart1,
-    chartColors.chart2,
-    chartColors.chart3,
-    chartColors.chart4,
-    chartColors.chart5
+    'var(--chart-1)',
+    'var(--chart-2)',
+    'var(--chart-3)',
+    'var(--chart-4)',
+    'var(--chart-5)'
   ]
 
   const renderCustomLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent, name }: any) => {
@@ -594,8 +586,8 @@ export default function MasterDashboardPage({
                   iconType="circle"
                   formatter={(value) => <span style={{ color: 'hsl(var(--foreground))' }}>{value}</span>}
                 />
-                <Bar dataKey="Sales" fill={chartColors.chart2} radius={[6, 6, 0, 0]} />
-                <Bar dataKey="Purchase" fill={chartColors.chart1} radius={[6, 6, 0, 0]} />
+                <Bar dataKey="Sales" fill="var(--chart-2)" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="Purchase" fill="var(--chart-1)" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
