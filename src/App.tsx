@@ -637,8 +637,8 @@ function App() {
     <>
       <Toaster position="top-right" richColors />
       <div className="flex h-screen bg-background overflow-hidden">
-        <aside className="w-64 bg-sidebar border-r border-sidebar-border flex flex-col shadow-lg">
-        <div className="px-responsive-lg py-responsive-md border-b border-sidebar-border">
+        <aside className="w-64 bg-sidebar border-r border-sidebar-border flex flex-col shadow-lg overflow-hidden">
+        <div className="px-responsive-lg py-responsive-md border-b border-sidebar-border flex-shrink-0">
           <div className="flex items-center gap-responsive-sm mb-1 group cursor-pointer" onClick={handleSettingsOpen}>
             <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-gradient-to-br from-sidebar-primary via-accent to-sidebar-primary/80 flex items-center justify-center shadow-md ring-1 ring-sidebar-border/20">
               <Buildings className="h-6 w-6 text-primary-foreground drop-shadow-sm" weight="duotone" />
@@ -652,115 +652,117 @@ function App() {
           </div>
         </div>
 
-        <ScrollArea className="flex-1 sidebar-spacing-responsive">
-          <nav className="space-y-responsive-lg">
-            <div>
-              <motion.button
-                onClick={() => setActiveView('dashboard')}
-                className={cn(
-                  "w-full flex items-center gap-responsive-sm px-responsive-sm py-responsive-sm rounded-lg text-responsive-sm font-medium transition-colors",
-                  activeView === 'dashboard'
-                    ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                )}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                transition={{ duration: 0.15 }}
-              >
-                <SquaresFour className="h-5 w-5" weight="duotone" />
-                Dashboard
-              </motion.button>
-            </div>
-
-            {navGroups.map((group) => (
-              <Collapsible
-                key={group.title}
-                open={openGroups[group.title]}
-                onOpenChange={(open) => handleGroupToggle(group.title, open)}
-              >
-                <CollapsibleTrigger className="w-full group">
-                  <div className="flex items-center justify-between px-responsive-sm py-responsive-sm rounded-lg hover:bg-sidebar-accent/50 transition-colors">
-                    <h3 className="text-responsive-xs font-semibold text-sidebar-foreground/60 uppercase tracking-wider">
-                      {group.title}
-                    </h3>
-                    <motion.div
-                      animate={{ rotate: openGroups[group.title] ? 180 : 0 }}
-                      transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-                    >
-                      <CaretDown className="h-4 w-4 text-sidebar-foreground/60" />
-                    </motion.div>
-                  </div>
-                </CollapsibleTrigger>
-                <AnimatePresence initial={false}>
-                  {openGroups[group.title] && (
-                    <CollapsibleContent forceMount asChild>
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ 
-                          height: "auto", 
-                          opacity: 1,
-                          transition: {
-                            height: { duration: 0.3, ease: [0.4, 0, 0.2, 1] },
-                            opacity: { duration: 0.25, ease: "easeOut", delay: 0.05 }
-                          }
-                        }}
-                        exit={{ 
-                          height: 0, 
-                          opacity: 0,
-                          transition: {
-                            height: { duration: 0.25, ease: [0.4, 0, 0.2, 1] },
-                            opacity: { duration: 0.15, ease: "easeIn" }
-                          }
-                        }}
-                        className="overflow-hidden mt-responsive-sm"
-                      >
-                        <div className="space-y-responsive-xs">
-                          {group.items.map((item, index) => {
-                            const Icon = item.icon
-                            return (
-                              <motion.button
-                                key={item.id}
-                                initial={{ x: -10, opacity: 0 }}
-                                animate={{ 
-                                  x: 0, 
-                                  opacity: 1,
-                                  transition: {
-                                    delay: index * 0.03,
-                                    duration: 0.2,
-                                    ease: "easeOut"
-                                  }
-                                }}
-                                exit={{ 
-                                  x: -10, 
-                                  opacity: 0,
-                                  transition: { duration: 0.15 }
-                                }}
-                                whileHover={{ scale: 1.02, x: 2 }}
-                                whileTap={{ scale: 0.98 }}
-                                onClick={() => handleNavigate(item.id, group.title)}
-                                className={cn(
-                                  "w-full flex items-center gap-responsive-sm px-responsive-sm py-responsive-sm rounded-lg text-responsive-sm font-medium transition-colors",
-                                  activeView === item.id
-                                    ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                                )}
-                              >
-                                <Icon className="h-4 w-4" weight="duotone" />
-                                {item.label}
-                              </motion.button>
-                            )
-                          })}
-                        </div>
-                      </motion.div>
-                    </CollapsibleContent>
+        <ScrollArea className="flex-1 overflow-auto">
+          <div className="sidebar-spacing-responsive">
+            <nav className="space-y-responsive-lg">
+              <div>
+                <motion.button
+                  onClick={() => setActiveView('dashboard')}
+                  className={cn(
+                    "w-full flex items-center gap-responsive-sm px-responsive-sm py-responsive-sm rounded-lg text-responsive-sm font-medium transition-colors",
+                    activeView === 'dashboard'
+                      ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                      : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   )}
-                </AnimatePresence>
-              </Collapsible>
-            ))}
-          </nav>
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  <SquaresFour className="h-5 w-5" weight="duotone" />
+                  Dashboard
+                </motion.button>
+              </div>
+
+              {navGroups.map((group) => (
+                <Collapsible
+                  key={group.title}
+                  open={openGroups[group.title]}
+                  onOpenChange={(open) => handleGroupToggle(group.title, open)}
+                >
+                  <CollapsibleTrigger className="w-full group">
+                    <div className="flex items-center justify-between px-responsive-sm py-responsive-sm rounded-lg hover:bg-sidebar-accent/50 transition-colors">
+                      <h3 className="text-responsive-xs font-semibold text-sidebar-foreground/60 uppercase tracking-wider">
+                        {group.title}
+                      </h3>
+                      <motion.div
+                        animate={{ rotate: openGroups[group.title] ? 180 : 0 }}
+                        transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+                      >
+                        <CaretDown className="h-4 w-4 text-sidebar-foreground/60" />
+                      </motion.div>
+                    </div>
+                  </CollapsibleTrigger>
+                  <AnimatePresence initial={false}>
+                    {openGroups[group.title] && (
+                      <CollapsibleContent forceMount asChild>
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ 
+                            height: "auto", 
+                            opacity: 1,
+                            transition: {
+                              height: { duration: 0.3, ease: [0.4, 0, 0.2, 1] },
+                              opacity: { duration: 0.25, ease: "easeOut", delay: 0.05 }
+                            }
+                          }}
+                          exit={{ 
+                            height: 0, 
+                            opacity: 0,
+                            transition: {
+                              height: { duration: 0.25, ease: [0.4, 0, 0.2, 1] },
+                              opacity: { duration: 0.15, ease: "easeIn" }
+                            }
+                          }}
+                          className="overflow-hidden mt-responsive-sm"
+                        >
+                          <div className="space-y-responsive-xs">
+                            {group.items.map((item, index) => {
+                              const Icon = item.icon
+                              return (
+                                <motion.button
+                                  key={item.id}
+                                  initial={{ x: -10, opacity: 0 }}
+                                  animate={{ 
+                                    x: 0, 
+                                    opacity: 1,
+                                    transition: {
+                                      delay: index * 0.03,
+                                      duration: 0.2,
+                                      ease: "easeOut"
+                                    }
+                                  }}
+                                  exit={{ 
+                                    x: -10, 
+                                    opacity: 0,
+                                    transition: { duration: 0.15 }
+                                  }}
+                                  whileHover={{ scale: 1.02, x: 2 }}
+                                  whileTap={{ scale: 0.98 }}
+                                  onClick={() => handleNavigate(item.id, group.title)}
+                                  className={cn(
+                                    "w-full flex items-center gap-responsive-sm px-responsive-sm py-responsive-sm rounded-lg text-responsive-sm font-medium transition-colors",
+                                    activeView === item.id
+                                      ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                                      : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                                  )}
+                                >
+                                  <Icon className="h-4 w-4" weight="duotone" />
+                                  {item.label}
+                                </motion.button>
+                              )
+                            })}
+                          </div>
+                        </motion.div>
+                      </CollapsibleContent>
+                    )}
+                  </AnimatePresence>
+                </Collapsible>
+              ))}
+            </nav>
+          </div>
         </ScrollArea>
 
-        <div className="sidebar-spacing-responsive border-t border-sidebar-border space-y-responsive-sm">
+        <div className="sidebar-spacing-responsive border-t border-sidebar-border space-y-responsive-sm flex-shrink-0">
           <div className="flex gap-responsive-sm">
             <Button 
               variant="outline" 
