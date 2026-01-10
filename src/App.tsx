@@ -618,14 +618,14 @@ function App() {
     <>
       <Toaster position="top-right" richColors />
       <div className="flex h-screen bg-background overflow-hidden">
-        <aside className="w-64 bg-sidebar border-r border-sidebar-border flex flex-col">
+        <aside className="w-64 bg-sidebar border-r border-sidebar-border flex flex-col shadow-lg">
         <div className="px-responsive-lg py-responsive-md border-b border-sidebar-border">
           <div className="flex items-center gap-responsive-sm mb-1 group cursor-pointer" onClick={handleSettingsOpen}>
-            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-md">
-              <Buildings className="h-6 w-6 text-primary-foreground" weight="duotone" />
+            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-gradient-to-br from-sidebar-primary via-accent to-sidebar-primary/80 flex items-center justify-center shadow-md ring-1 ring-sidebar-border/20">
+              <Buildings className="h-6 w-6 text-primary-foreground drop-shadow-sm" weight="duotone" />
             </div>
             <div className="flex-1 min-w-0">
-              <h1 className="text-responsive-lg font-semibold text-sidebar-foreground truncate leading-tight">{safeBusinessName}</h1>
+              <h1 className="text-responsive-lg font-semibold text-sidebar-foreground truncate leading-tight tracking-tight">{safeBusinessName}</h1>
             </div>
             <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 hover:bg-sidebar-accent text-sidebar-foreground">
               <Gear className="h-3.5 w-3.5" />
@@ -896,22 +896,22 @@ function App() {
       </aside>
 
       <main className="flex-1 flex flex-col overflow-hidden">
-        <header className="h-16 border-b border-border bg-card header-spacing-responsive flex items-center justify-between">
+        <header className="h-16 border-b border-border bg-card/50 backdrop-blur-sm header-spacing-responsive flex items-center justify-between shadow-sm">
           <div>
-            <h2 className="text-responsive-xl font-semibold text-foreground">
+            <h2 className="text-responsive-xl font-semibold text-foreground tracking-tight">
               {activeView === 'dashboard' ? 'Dashboard' : 
                navGroups.flatMap(g => g.items).find(i => i.id === activeView)?.label || 'Dashboard'}
             </h2>
-            <p className="text-responsive-xs text-muted-foreground">Source-Driven Financial Management</p>
+            <p className="text-responsive-xs text-muted-foreground font-medium">Source-Driven Financial Management</p>
           </div>
           <div className="flex items-center gap-responsive-md">
             {safeIsLocked && (
-              <Badge variant="secondary" className="text-responsive-xs px-3 py-1.5 font-medium gap-1.5 bg-amber-100 text-amber-900 border-amber-200">
+              <Badge variant="secondary" className="text-responsive-xs px-3 py-1.5 font-semibold gap-1.5 bg-amber-50 text-amber-900 border border-amber-200 shadow-sm">
                 <Lock className="h-3.5 w-3.5" weight="fill" />
                 Read Only
               </Badge>
             )}
-            <Badge variant="outline" className="text-responsive-xs px-3 py-1.5 font-mono font-normal">
+            <Badge variant="outline" className="text-responsive-xs px-3 py-1.5 font-mono font-semibold shadow-sm bg-muted/30">
               {safeCurrentFY}
             </Badge>
           </div>

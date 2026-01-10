@@ -196,11 +196,11 @@ export default function MasterDashboardPage({
   }, [expenseEntries, expenseTypes])
 
   const COLORS = [
-    'oklch(0.45 0.12 240)',
-    'oklch(0.55 0.15 200)',
-    'oklch(0.60 0.10 180)',
-    'oklch(0.50 0.08 220)',
-    'oklch(0.65 0.12 260)'
+    'oklch(0.48 0.14 240)',
+    'oklch(0.58 0.12 200)',
+    'oklch(0.62 0.14 160)',
+    'oklch(0.68 0.10 140)',
+    'oklch(0.52 0.12 220)'
   ]
 
   const totalDiscountsPending = useMemo(() => {
@@ -312,21 +312,21 @@ export default function MasterDashboardPage({
   return (
     <div className="space-y-responsive-lg">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-responsive-md">
-        <AnimatedCard className="border-l-4 border-l-[oklch(0.65_0.20_160)] bg-gradient-to-br from-[oklch(0.65_0.20_160)]/5 to-transparent rounded-lg border border-border bg-card text-card-foreground shadow-sm">
+        <AnimatedCard className="border-l-4 border-l-primary bg-gradient-to-br from-primary/8 to-transparent rounded-lg border border-border/60 bg-card text-card-foreground shadow-md hover:shadow-lg transition-shadow">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Total Payables</CardTitle>
-              <CurrencyDollar className="h-5 w-5 text-[oklch(0.65_0.20_160)]" weight="duotone" />
+              <CardTitle className="text-sm font-semibold text-muted-foreground tracking-tight">Total Payables</CardTitle>
+              <CurrencyDollar className="h-5 w-5 text-primary" weight="duotone" />
             </div>
           </CardHeader>
           <CardContent>
             <AnimatedValue 
               value={totalPayables} 
               formatFn={formatCurrency}
-              className="text-responsive-2xl font-bold text-foreground"
+              className="text-responsive-2xl font-bold text-foreground tracking-tight"
             />
             <motion.p 
-              className="text-responsive-xs text-muted-foreground mt-1"
+              className="text-responsive-xs text-muted-foreground mt-1 font-medium"
               key={`${purchaseInvoices.length}-${payments.length}`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -337,21 +337,21 @@ export default function MasterDashboardPage({
           </CardContent>
         </AnimatedCard>
 
-        <AnimatedCard className="border-l-4 border-l-[oklch(0.58_0.16_145)] bg-gradient-to-br from-[oklch(0.58_0.16_145)]/5 to-transparent rounded-lg border border-border bg-card text-card-foreground shadow-sm">
+        <AnimatedCard className="border-l-4 border-l-accent bg-gradient-to-br from-accent/8 to-transparent rounded-lg border border-border/60 bg-card text-card-foreground shadow-md hover:shadow-lg transition-shadow">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-responsive-sm font-medium text-muted-foreground">Total Receivables</CardTitle>
-              <Receipt className="h-5 w-5 text-[oklch(0.58_0.16_145)]" weight="duotone" />
+              <CardTitle className="text-responsive-sm font-semibold text-muted-foreground tracking-tight">Total Receivables</CardTitle>
+              <Receipt className="h-5 w-5 text-accent" weight="duotone" />
             </div>
           </CardHeader>
           <CardContent>
             <AnimatedValue 
               value={totalReceivables} 
               formatFn={formatCurrency}
-              className="text-responsive-2xl font-bold text-foreground"
+              className="text-responsive-2xl font-bold text-foreground tracking-tight"
             />
             <motion.p 
-              className="text-responsive-xs text-muted-foreground mt-1"
+              className="text-responsive-xs text-muted-foreground mt-1 font-medium"
               key={`${salesInvoices.length}-${customerPayments.length}`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -362,21 +362,21 @@ export default function MasterDashboardPage({
           </CardContent>
         </AnimatedCard>
 
-        <AnimatedCard className="border-l-4 border-l-[oklch(0.75_0.15_280)] bg-gradient-to-br from-[oklch(0.75_0.15_280)]/5 to-transparent rounded-lg border border-border bg-card text-card-foreground shadow-sm">
+        <AnimatedCard className="border-l-4 border-l-success bg-gradient-to-br from-success/8 to-transparent rounded-lg border border-border/60 bg-card text-card-foreground shadow-md hover:shadow-lg transition-shadow">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-responsive-sm font-medium text-muted-foreground">Stock on Hand</CardTitle>
-              <Package className="h-5 w-5 text-[oklch(0.75_0.15_280)]" weight="duotone" />
+              <CardTitle className="text-responsive-sm font-semibold text-muted-foreground tracking-tight">Stock on Hand</CardTitle>
+              <Package className="h-5 w-5 text-success" weight="duotone" />
             </div>
           </CardHeader>
           <CardContent>
             <AnimatedValue 
               value={totalStockMT} 
               formatFn={formatMT}
-              className="text-responsive-2xl font-bold text-foreground"
+              className="text-responsive-2xl font-bold text-foreground tracking-tight"
             />
             <motion.p 
-              className="text-responsive-xs text-muted-foreground mt-1"
+              className="text-responsive-xs text-muted-foreground mt-1 font-medium"
               key={totalStockValue}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -388,14 +388,14 @@ export default function MasterDashboardPage({
         </AnimatedCard>
 
         <AnimatedCard className={cn(
-          "border-l-4 rounded-lg border border-border bg-card text-card-foreground shadow-sm",
-          netProfit >= 0 ? "border-l-[oklch(0.58_0.16_145)] bg-gradient-to-br from-[oklch(0.58_0.16_145)]/5 to-transparent" : "border-l-destructive bg-gradient-to-br from-destructive/5 to-transparent"
+          "border-l-4 rounded-lg border border-border/60 bg-card text-card-foreground shadow-md hover:shadow-lg transition-shadow",
+          netProfit >= 0 ? "border-l-success bg-gradient-to-br from-success/8 to-transparent" : "border-l-destructive bg-gradient-to-br from-destructive/8 to-transparent"
         )}>
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-responsive-sm font-medium text-muted-foreground">Net Profit</CardTitle>
+              <CardTitle className="text-responsive-sm font-semibold text-muted-foreground tracking-tight">Net Profit</CardTitle>
               {netProfit >= 0 ? (
-                <TrendUp className="h-5 w-5 text-[oklch(0.58_0.16_145)]" weight="duotone" />
+                <TrendUp className="h-5 w-5 text-success" weight="duotone" />
               ) : (
                 <TrendDown className="h-5 w-5 text-destructive" weight="duotone" />
               )}
@@ -406,12 +406,12 @@ export default function MasterDashboardPage({
               value={netProfit} 
               formatFn={formatCurrency}
               className={cn(
-                "text-responsive-2xl font-bold",
-                netProfit >= 0 ? "text-[oklch(0.58_0.16_145)]" : "text-destructive"
+                "text-responsive-2xl font-bold tracking-tight",
+                netProfit >= 0 ? "text-success" : "text-destructive"
               )}
             />
             <motion.p 
-              className="text-responsive-xs text-muted-foreground mt-1"
+              className="text-responsive-xs text-muted-foreground mt-1 font-medium"
               key={profitMargin}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -424,21 +424,21 @@ export default function MasterDashboardPage({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-responsive-md">
-        <AnimatedCard className="border-l-4 border-l-[oklch(0.70_0.12_320)] bg-gradient-to-br from-[oklch(0.70_0.12_320)]/5 to-transparent rounded-lg border border-border bg-card text-card-foreground shadow-sm">
+        <AnimatedCard className="border-l-4 border-l-warning bg-gradient-to-br from-warning/8 to-transparent rounded-lg border border-border/60 bg-card text-card-foreground shadow-md hover:shadow-lg transition-shadow">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-responsive-sm font-medium text-muted-foreground">Discounts Pending</CardTitle>
-              <Wallet className="h-5 w-5 text-[oklch(0.70_0.12_320)]" weight="duotone" />
+              <CardTitle className="text-responsive-sm font-semibold text-muted-foreground tracking-tight">Discounts Pending</CardTitle>
+              <Wallet className="h-5 w-5 text-warning" weight="duotone" />
             </div>
           </CardHeader>
           <CardContent>
             <AnimatedValue 
               value={totalDiscountsPending} 
               formatFn={formatCurrency}
-              className="text-responsive-2xl font-bold text-foreground"
+              className="text-responsive-2xl font-bold text-foreground tracking-tight"
             />
             <motion.p 
-              className="text-responsive-xs text-muted-foreground mt-1"
+              className="text-responsive-xs text-muted-foreground mt-1 font-medium"
               key={totalDiscountsReceived}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -449,21 +449,21 @@ export default function MasterDashboardPage({
           </CardContent>
         </AnimatedCard>
 
-        <AnimatedCard className="border-l-4 border-l-[oklch(0.60_0.15_40)] bg-gradient-to-br from-[oklch(0.60_0.15_40)]/5 to-transparent rounded-lg border border-border bg-card text-card-foreground shadow-sm">
+        <AnimatedCard className="border-l-4 border-l-primary bg-gradient-to-br from-primary/8 to-transparent rounded-lg border border-border/60 bg-card text-card-foreground shadow-md hover:shadow-lg transition-shadow">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-responsive-sm font-medium text-muted-foreground">Annual Discount</CardTitle>
-              <Percent className="h-5 w-5 text-[oklch(0.60_0.15_40)]" weight="duotone" />
+              <CardTitle className="text-responsive-sm font-semibold text-muted-foreground tracking-tight">Annual Discount</CardTitle>
+              <Percent className="h-5 w-5 text-primary" weight="duotone" />
             </div>
           </CardHeader>
           <CardContent>
             <AnimatedValue 
               value={totalAnnualDiscountPending} 
               formatFn={formatCurrency}
-              className="text-responsive-2xl font-bold text-foreground"
+              className="text-responsive-2xl font-bold text-foreground tracking-tight"
             />
             <motion.p 
-              className="text-responsive-xs text-muted-foreground mt-1"
+              className="text-responsive-xs text-muted-foreground mt-1 font-medium"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3 }}
@@ -473,18 +473,18 @@ export default function MasterDashboardPage({
           </CardContent>
         </AnimatedCard>
 
-        <AnimatedCard className="bg-gradient-to-br from-primary/5 to-transparent rounded-lg border border-border bg-card text-card-foreground shadow-sm">
+        <AnimatedCard className="bg-gradient-to-br from-accent/8 to-transparent rounded-lg border border-border/60 bg-card text-card-foreground shadow-md hover:shadow-lg transition-shadow">
           <CardHeader className="pb-3">
-            <CardTitle className="text-responsive-sm font-medium text-muted-foreground">Purchase Volume</CardTitle>
+            <CardTitle className="text-responsive-sm font-semibold text-muted-foreground tracking-tight">Purchase Volume</CardTitle>
           </CardHeader>
           <CardContent>
             <AnimatedValue 
               value={totalPurchaseVolume} 
               formatFn={formatMT}
-              className="text-responsive-2xl font-bold text-foreground"
+              className="text-responsive-2xl font-bold text-foreground tracking-tight"
             />
             <motion.p 
-              className="text-responsive-xs text-muted-foreground mt-1"
+              className="text-responsive-xs text-muted-foreground mt-1 font-medium"
               key={avgPurchaseRate}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -495,18 +495,18 @@ export default function MasterDashboardPage({
           </CardContent>
         </AnimatedCard>
 
-        <AnimatedCard className="bg-gradient-to-br from-accent/5 to-transparent rounded-lg border border-border bg-card text-card-foreground shadow-sm">
+        <AnimatedCard className="bg-gradient-to-br from-success/8 to-transparent rounded-lg border border-border/60 bg-card text-card-foreground shadow-md hover:shadow-lg transition-shadow">
           <CardHeader className="pb-3">
-            <CardTitle className="text-responsive-sm font-medium text-muted-foreground">Sales Volume</CardTitle>
+            <CardTitle className="text-responsive-sm font-semibold text-muted-foreground tracking-tight">Sales Volume</CardTitle>
           </CardHeader>
           <CardContent>
             <AnimatedValue 
               value={totalSalesVolume} 
               formatFn={formatMT}
-              className="text-responsive-2xl font-bold text-foreground"
+              className="text-responsive-2xl font-bold text-foreground tracking-tight"
             />
             <motion.p 
-              className="text-responsive-xs text-muted-foreground mt-1"
+              className="text-responsive-xs text-muted-foreground mt-1 font-medium"
               key={avgSalesRate}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -526,45 +526,46 @@ export default function MasterDashboardPage({
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-responsive-lg">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-responsive-base">Sales vs Purchase</CardTitle>
-            <CardDescription className="text-responsive-xs">Last 6 months trend (in Lakhs)</CardDescription>
+        <Card className="shadow-md border-border/60">
+          <CardHeader className="border-b border-border/50">
+            <CardTitle className="text-responsive-base font-semibold tracking-tight">Sales vs Purchase</CardTitle>
+            <CardDescription className="text-responsive-xs font-medium">Last 6 months trend (in Lakhs)</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-6">
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={salesVsPurchaseData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
                 <XAxis 
                   dataKey="month" 
-                  tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                  tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12, fontWeight: 500 }}
                   tickLine={{ stroke: 'hsl(var(--border))' }}
                 />
                 <YAxis 
-                  tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                  tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12, fontWeight: 500 }}
                   tickLine={{ stroke: 'hsl(var(--border))' }}
                 />
                 <Tooltip 
                   contentStyle={{ 
                     backgroundColor: 'hsl(var(--card))',
                     border: '1px solid hsl(var(--border))',
-                    borderRadius: '6px'
+                    borderRadius: '8px',
+                    boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
                   }}
                 />
-                <Legend />
-                <Bar dataKey="Sales" fill="oklch(0.50 0.15 220)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Purchase" fill="oklch(0.45 0.12 240)" radius={[4, 4, 0, 0]} />
+                <Legend wrapperStyle={{ paddingTop: '12px' }} />
+                <Bar dataKey="Sales" fill="oklch(0.58 0.12 200)" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="Purchase" fill="oklch(0.48 0.14 240)" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-responsive-base">Expense Distribution</CardTitle>
-            <CardDescription className="text-responsive-xs">Top 5 expense categories</CardDescription>
+        <Card className="shadow-md border-border/60">
+          <CardHeader className="border-b border-border/50">
+            <CardTitle className="text-responsive-base font-semibold tracking-tight">Expense Distribution</CardTitle>
+            <CardDescription className="text-responsive-xs font-medium">Top 5 expense categories</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-6">
             <ResponsiveContainer width="100%" height={280}>
               {expenseDistribution.length > 0 ? (
                 <PieChart>
@@ -601,21 +602,21 @@ export default function MasterDashboardPage({
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-responsive-base">Recent Transactions</CardTitle>
-          <CardDescription className="text-responsive-xs">Last 10 transactions across all modules</CardDescription>
+      <Card className="shadow-md border-border/60">
+        <CardHeader className="border-b border-border/50">
+          <CardTitle className="text-responsive-base font-semibold tracking-tight">Recent Transactions</CardTitle>
+          <CardDescription className="text-responsive-xs font-medium">Last 10 transactions across all modules</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           <div className="relative overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead className="text-responsive-xs">Date</TableHead>
-                  <TableHead className="text-responsive-xs">Type</TableHead>
-                  <TableHead className="text-responsive-xs">Description</TableHead>
-                  <TableHead className="text-right text-responsive-xs">Amount</TableHead>
-                  <TableHead className="text-right text-responsive-xs">Status</TableHead>
+                <TableRow className="border-b border-border hover:bg-transparent">
+                  <TableHead className="text-responsive-xs font-semibold">Date</TableHead>
+                  <TableHead className="text-responsive-xs font-semibold">Type</TableHead>
+                  <TableHead className="text-responsive-xs font-semibold">Description</TableHead>
+                  <TableHead className="text-right text-responsive-xs font-semibold">Amount</TableHead>
+                  <TableHead className="text-right text-responsive-xs font-semibold">Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -624,7 +625,7 @@ export default function MasterDashboardPage({
                     recentTransactions.map((txn, idx) => (
                       <motion.tr 
                         key={`${txn.date}-${txn.type}-${idx}`}
-                        className="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted"
+                        className="border-b border-border/50 transition-colors hover:bg-muted/30 data-[state=selected]:bg-muted"
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: 20 }}
@@ -635,24 +636,25 @@ export default function MasterDashboardPage({
                         }}
                         layout
                       >
-                        <TableCell className="font-mono text-responsive-xs">
+                        <TableCell className="font-mono text-responsive-xs font-medium">
                           {new Date(txn.date).toLocaleDateString('en-GB')}
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="text-responsive-xs">
+                          <Badge variant="outline" className="text-responsive-xs font-medium">
                             {txn.type}
                           </Badge>
                         </TableCell>
-                        <TableCell className="max-w-xs truncate text-responsive-xs">{txn.description}</TableCell>
-                        <TableCell className="text-right font-mono text-responsive-sm font-medium">
+                        <TableCell className="max-w-xs truncate text-responsive-xs font-medium">{txn.description}</TableCell>
+                        <TableCell className="text-right font-mono text-responsive-sm font-semibold">
                           {formatCurrency(txn.amount)}
                         </TableCell>
                         <TableCell className="text-right">
                           <Badge 
                             variant={txn.status === 'Credit' ? 'default' : 'secondary'}
                             className={cn(
-                              txn.status === 'Credit' && 'bg-success/10 text-success border-success',
-                              txn.status === 'Debit' && 'bg-destructive/10 text-destructive border-destructive'
+                              "font-semibold shadow-sm",
+                              txn.status === 'Credit' && 'bg-success/15 text-success border-success/30',
+                              txn.status === 'Debit' && 'bg-destructive/15 text-destructive border-destructive/30'
                             )}
                           >
                             {txn.status}
@@ -662,7 +664,7 @@ export default function MasterDashboardPage({
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                      <TableCell colSpan={5} className="text-center text-muted-foreground py-8 font-medium">
                         No transactions available
                       </TableCell>
                     </TableRow>

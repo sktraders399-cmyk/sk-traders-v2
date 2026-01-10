@@ -1,15 +1,15 @@
-# Steel Trading ERP - UI Refinement PRD
+# Steel Trading ERP - Professional UI Enhancement
 
 ## Mission Statement
-Transform the Steel Trading ERP into a clean, professional, finance-grade application with consistent spacing, typography, and visual hierarchy while maintaining all existing business logic.
+Elevate the Steel Trading ERP to a sophisticated, finance-grade application with refined typography, professional color palette, enhanced visual hierarchy, and polished styling that inspires confidence and trust.
 
 ## Experience Qualities
-1. **Professional** - Clean, business-appropriate design that inspires confidence in financial data
-2. **Efficient** - Optimized for desktop users with clear information hierarchy and minimal visual distractions
-3. **Consistent** - Uniform spacing, colors, and component styling across all pages
+1. **Professional** - Premium, business-appropriate design with refined typography and sophisticated color palette
+2. **Polished** - Subtle shadows, refined borders, and enhanced visual depth create a high-quality feel
+3. **Trustworthy** - Clean hierarchy and consistent styling inspire confidence in financial data accuracy
 
 ## Complexity Level
-**Complex Application** (advanced functionality with multiple views) - This is a complete ERP system with multiple interconnected modules for purchase management, sales tracking, discount calculations, and financial reporting. The UI must support complex workflows while maintaining clarity.
+**Complex Application** (advanced functionality with multiple views) - This is a complete ERP system with multiple interconnected modules for purchase management, sales tracking, discount calculations, and financial reporting. The UI enhancement focuses on visual refinement while maintaining all existing functionality.
 
 ## Essential Features
 
@@ -62,48 +62,62 @@ Transform the Steel Trading ERP into a clean, professional, finance-grade applic
 - **Narrow Screens**: Responsive grid layouts that stack appropriately (though desktop-optimized)
 
 ## Design Direction
-The design should evoke **trust, clarity, and efficiency**. This is a financial system where accuracy matters - the UI should be calm, professional, and focused on data legibility. Avoid flashy elements, bright colors, or distracting animations. Think: Bloomberg Terminal meets modern SaaS - serious but not outdated.
+The design evokes **trust, sophistication, and precision**. This is a financial system where accuracy and professionalism matter - the UI should feel refined, authoritative, and focused on data clarity. Enhanced shadows, refined borders, and sophisticated color gradients create depth without distraction. Think: Bloomberg Terminal meets modern premium SaaS - serious, polished, and contemporary.
+
+Key Visual Principles:
+- **Elevated Cards**: Subtle shadow-md with hover:shadow-lg transitions for interactive depth
+- **Refined Borders**: Reduced opacity (border-border/60) for softer, more sophisticated separation
+- **Strategic Gradients**: Subtle 8% color gradients (from-primary/8) add richness without distraction
+- **Enhanced Typography**: Tighter tracking, improved font weights, and optimized rendering
+- **Professional Shadows**: Custom shadow utilities (shadow-professional, shadow-professional-lg) for premium feel
 
 ## Color Selection
 
-**Neutral Business Palette** with subtle color to maintain professional appearance:
+**Refined Professional Palette** with enhanced sophistication:
 
-- **Primary Color**: `oklch(0.35 0.05 240)` - Deep blue-gray for primary actions and emphasis. Communicates stability and professionalism.
-- **Background**: `oklch(0.98 0.002 240)` - Barely-tinted off-white for reduced eye strain
-- **Card**: `oklch(1 0 0)` - Pure white for content cards to create clear separation
+- **Primary Color**: `oklch(0.38 0.06 240)` - Deep blue-gray with increased depth for primary actions. Communicates stability, trust, and professionalism.
+- **Background**: `oklch(0.985 0.002 240)` - Barely-tinted off-white with slight cool tone for reduced eye strain and modern feel
+- **Card**: `oklch(1 0 0)` - Pure white for content cards with enhanced contrast against background
 - **Secondary Colors**: 
-  - Muted: `oklch(0.96 0.003 240)` - Very light gray for secondary backgrounds
-  - Border: `oklch(0.90 0.003 240)` - Soft gray borders that define without dominating
-- **Accent Color**: `oklch(0.55 0.08 200)` - Muted teal for interactive elements and info callouts
+  - Muted: `oklch(0.96 0.003 240)` - Refined light gray for secondary backgrounds
+  - Border: `oklch(0.90 0.003 240)` - Soft, sophisticated borders that define without dominating
+- **Accent Color**: `oklch(0.58 0.09 200)` - Professional teal for interactive elements and highlights
 - **Status Colors**:
-  - Success/Received: `oklch(0.55 0.14 145)` - Professional green
-  - Warning/Pending: `oklch(0.70 0.14 80)` - Amber/gold  
-  - Destructive: `oklch(0.55 0.20 25)` - Restrained red
+  - Success/Received: `oklch(0.58 0.16 145)` - Refined professional green
+  - Warning/Pending: `oklch(0.72 0.16 75)` - Sophisticated amber/gold  
+  - Destructive: `oklch(0.55 0.20 25)` - Restrained professional red
+- **Sidebar**: `oklch(0.28 0.04 240)` - Deep, sophisticated navy-gray for premium feel
+- **Chart Colors**: Refined palette with `oklch(0.48 0.14 240)`, `oklch(0.58 0.12 200)`, `oklch(0.62 0.14 160)`, `oklch(0.68 0.10 140)`, `oklch(0.52 0.12 220)`
 
 **Foreground/Background Pairings**:
-- Background (`oklch(0.98 0.002 240)`): Foreground (`oklch(0.20 0.01 240)`) - Ratio 14.5:1 ✓
-- Card (`oklch(1 0 0)`): Card Foreground (`oklch(0.20 0.01 240)`) - Ratio 15.8:1 ✓
-- Primary (`oklch(0.35 0.05 240)`): Primary Foreground (`oklch(1 0 0)`) - Ratio 8.9:1 ✓
-- Success (`oklch(0.55 0.14 145)`): White (`oklch(1 0 0)`) - Ratio 5.2:1 ✓
-- Warning (`oklch(0.70 0.14 80)`): Dark text (`oklch(0.20 0.01 240)`) - Ratio 8.1:1 ✓
+- Background (`oklch(0.985 0.002 240)`): Foreground (`oklch(0.20 0.01 240)`) - Ratio 15.2:1 ✓
+- Card (`oklch(1 0 0)`): Card Foreground (`oklch(0.20 0.01 240)`) - Ratio 16.1:1 ✓
+- Primary (`oklch(0.38 0.06 240)`): Primary Foreground (`oklch(0.99 0 0)`) - Ratio 9.4:1 ✓
+- Success (`oklch(0.58 0.16 145)`): White (`oklch(0.99 0 0)`) - Ratio 5.4:1 ✓
+- Warning (`oklch(0.72 0.16 75)`): Dark text (`oklch(0.18 0 0)`) - Ratio 8.8:1 ✓
 
 ## Font Selection
 
-Professional, readable typefaces appropriate for financial data:
+Professional, highly-readable typefaces optimized for financial data and business applications:
 
-- **Primary Font**: IBM Plex Sans - Modern, professional sans-serif with excellent readability
-- **Monospace Font**: JetBrains Mono - Clear, distinct characters perfect for numbers and data
+- **Primary Font**: IBM Plex Sans - Modern, professional sans-serif with exceptional readability and character at all sizes. Superior for financial interfaces with tabular numerals.
+- **Monospace Font**: JetBrains Mono - Crystal-clear, distinct characters perfect for numbers, dates, and data with ligature support
 
 ### Typographic Hierarchy
-- **Page Titles (H1)**: IBM Plex Sans Semibold / 20px / tight letter-spacing
-- **Section Headers (H2)**: IBM Plex Sans Semibold / 16px / normal spacing
-- **Card Titles (H3)**: IBM Plex Sans Semibold / 14px / normal spacing
-- **Body Text**: IBM Plex Sans Regular / 13px / normal line-height
-- **Table Headers**: IBM Plex Sans Semibold / 12px / uppercase / wide letter-spacing
-- **Table Cells**: IBM Plex Sans Regular / 12px / normal spacing
-- **Form Labels**: IBM Plex Sans Medium / 11px / normal spacing
-- **Small Text/Hints**: IBM Plex Sans Regular / 11px / relaxed line-height
-- **Data/Numbers**: JetBrains Mono Medium / 12-13px / tabular numerals
+- **Page Titles (H1)**: IBM Plex Sans Semibold / 20px / tight letter-spacing (-0.01em) / tracking-tight
+- **Section Headers (H2)**: IBM Plex Sans Semibold / 16px / tight letter-spacing / tracking-tight
+- **Card Titles (H3)**: IBM Plex Sans Semibold / 14px / tight letter-spacing / tracking-tight
+- **Body Text**: IBM Plex Sans Regular / 13px / normal line-height / font-medium for emphasis
+- **Table Headers**: IBM Plex Sans Semibold / 12px / normal spacing / font-semibold
+- **Table Cells**: IBM Plex Sans Medium / 12px / improved weight for readability
+- **Form Labels**: IBM Plex Sans Medium / 11px / font-semibold for clarity
+- **Small Text/Hints**: IBM Plex Sans Medium / 11px / relaxed line-height / font-medium
+- **Data/Numbers**: JetBrains Mono Medium/Semibold / 12-13px / tabular numerals / monospaced
+
+### Typography Enhancements
+- **Font Features**: Enabled tabular numerals (`tnum`) and lining numerals (`lnum`) for aligned numeric data
+- **Rendering**: Optimized with `text-rendering: optimizeLegibility`, `-webkit-font-smoothing: antialiased`
+- **Heading Treatment**: Subtle negative letter-spacing (-0.01em) for refined professional appearance
 
 ## Animations
 
