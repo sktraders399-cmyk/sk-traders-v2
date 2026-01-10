@@ -128,7 +128,8 @@ const navGroups: NavGroup[] = [
       { id: 'cd-risk', label: 'CD at Risk', icon: ChartBar },
       { id: 'wallet', label: 'Discount Wallet', icon: Wallet },
       { id: 'annual', label: 'Annual Discount', icon: ChartPie },
-      { id: 'ledgers', label: 'Ledgers', icon: FileText },
+      { id: 'supplier-ledger', label: 'Supplier Ledger', icon: FileText },
+      { id: 'customer-ledger', label: 'Customer Ledger', icon: FileText },
       { id: 'invoice-details', label: 'Invoice Details', icon: Receipt },
       { id: 'payment-details', label: 'Payment Details', icon: CreditCard },
     ]
@@ -524,22 +525,23 @@ function App() {
             isLocked={safeIsLocked}
           />
         )
-      case 'ledgers':
+      case 'supplier-ledger':
         return (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-            <SupplierLedgerPage
-              suppliers={safeSuppliers}
-              invoices={safeInvoices}
-              payments={safePayments}
-              currentFY={safeCurrentFY}
-            />
-            <CustomerLedgerPage
-              customers={safeCustomers}
-              salesInvoices={safeSalesInvoices}
-              customerPayments={safeCustomerPayments}
-              currentFY={safeCurrentFY}
-            />
-          </div>
+          <SupplierLedgerPage
+            suppliers={safeSuppliers}
+            invoices={safeInvoices}
+            payments={safePayments}
+            currentFY={safeCurrentFY}
+          />
+        )
+      case 'customer-ledger':
+        return (
+          <CustomerLedgerPage
+            customers={safeCustomers}
+            salesInvoices={safeSalesInvoices}
+            customerPayments={safeCustomerPayments}
+            currentFY={safeCurrentFY}
+          />
         )
       case 'expense-types':
         return (
