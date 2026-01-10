@@ -397,27 +397,31 @@ export default function ExpenseEntriesPage({
                                 variant="outline"
                                 role="combobox"
                                 aria-expanded={invoiceSearchOpen}
-                                className="w-full justify-between font-normal"
+                                className="w-full justify-between font-normal h-auto min-h-[40px] py-2"
                               >
                                 {linkedInvoiceId ? (
                                   (() => {
                                     const invoice = sortedInvoices.find(inv => inv.id === linkedInvoiceId)
                                     const supplier = invoice ? suppliers.find(s => s.id === invoice.supplierId) : null
                                     return invoice ? (
-                                      <span className="truncate">
-                                        {invoice.invoiceNo} - {supplier?.name} - {new Date(invoice.invoiceDate).toLocaleDateString('en-IN')} - ₹{invoice.invoiceAmount.toLocaleString('en-IN')}
-                                      </span>
+                                      <div className="flex items-center gap-2 w-full overflow-hidden">
+                                        <span className="font-mono font-bold text-primary">{invoice.invoiceNo}</span>
+                                        <span className="text-muted-foreground">•</span>
+                                        <span className="text-sm truncate flex-1 text-left">{supplier?.name || 'Unknown'}</span>
+                                        <span className="text-xs text-muted-foreground whitespace-nowrap">{new Date(invoice.invoiceDate).toLocaleDateString('en-IN')}</span>
+                                        <span className="text-sm font-mono whitespace-nowrap">₹{invoice.invoiceAmount.toLocaleString('en-IN')}</span>
+                                      </div>
                                     ) : 'Select invoice'
                                   })()
                                 ) : (
-                                  <span className="text-muted-foreground">Select invoice</span>
+                                  <span className="text-muted-foreground">Search and select invoice...</span>
                                 )}
                                 <CaretUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                               </Button>
                             </PopoverTrigger>
-                            <PopoverContent className="w-[600px] p-0" align="start">
+                            <PopoverContent className="w-[700px] p-0" align="start">
                               <Command>
-                                <CommandInput placeholder="Search invoices..." />
+                                <CommandInput placeholder="Search by invoice number, supplier name, or amount..." className="h-10" />
                                 <CommandList>
                                   <CommandEmpty>No invoice found.</CommandEmpty>
                                   <CommandGroup>
@@ -426,23 +430,24 @@ export default function ExpenseEntriesPage({
                                       return (
                                         <CommandItem
                                           key={invoice.id}
-                                          value={`${invoice.invoiceNo} ${supplier?.name} ${invoice.invoiceDate} ${invoice.invoiceAmount}`}
+                                          value={`${invoice.invoiceNo} ${supplier?.name || ''} ${invoice.invoiceDate} ${invoice.invoiceAmount}`}
                                           onSelect={() => {
                                             setLinkedInvoiceId(invoice.id)
                                             setInvoiceSearchOpen(false)
                                           }}
+                                          className="px-3 py-3"
                                         >
                                           <Check
                                             className={cn(
-                                              "mr-2 h-4 w-4",
+                                              "mr-2 h-4 w-4 flex-shrink-0",
                                               linkedInvoiceId === invoice.id ? "opacity-100" : "opacity-0"
                                             )}
                                           />
-                                          <div className="flex items-center justify-between w-full">
-                                            <span className="font-mono font-semibold">{invoice.invoiceNo}</span>
-                                            <span className="text-sm text-muted-foreground">{supplier?.name}</span>
-                                            <span className="text-sm text-muted-foreground">{new Date(invoice.invoiceDate).toLocaleDateString('en-IN')}</span>
-                                            <span className="text-sm font-mono">₹{invoice.invoiceAmount.toLocaleString('en-IN')}</span>
+                                          <div className="flex items-center gap-4 w-full overflow-hidden">
+                                            <span className="font-mono font-bold text-sm min-w-[100px]">{invoice.invoiceNo}</span>
+                                            <span className="text-sm text-muted-foreground flex-1 truncate">{supplier?.name || 'Unknown'}</span>
+                                            <span className="text-xs text-muted-foreground whitespace-nowrap">{new Date(invoice.invoiceDate).toLocaleDateString('en-IN')}</span>
+                                            <span className="text-sm font-mono font-semibold whitespace-nowrap">₹{invoice.invoiceAmount.toLocaleString('en-IN')}</span>
                                           </div>
                                         </CommandItem>
                                       )
