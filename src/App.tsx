@@ -983,25 +983,24 @@ function App() {
             </AlertDialog>
           </motion.div>
         )}
-        
-        <motion.button
-          onClick={() => setSidebarExpanded(!sidebarExpanded)}
-          className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-12 bg-sidebar-primary text-sidebar-primary-foreground rounded-r-lg shadow-lg flex items-center justify-center hover:bg-sidebar-primary/90 transition-colors z-50"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          title={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
-        >
-          {sidebarExpanded ? (
-            <CaretLeft className="h-4 w-4" weight="bold" />
-          ) : (
-            <CaretRight className="h-4 w-4" weight="bold" />
-          )}
-        </motion.button>
       </motion.aside>
 
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="h-16 border-b border-border bg-card/50 backdrop-blur-sm header-spacing-responsive flex items-center justify-between shadow-sm">
-          <div className="overflow-hidden">
+          <div className="flex items-center gap-responsive-md overflow-hidden">
+            <motion.button
+              onClick={() => setSidebarExpanded(!sidebarExpanded)}
+              className="w-9 h-9 bg-sidebar-primary text-sidebar-primary-foreground rounded-lg shadow-md flex items-center justify-center hover:bg-sidebar-primary/90 transition-colors flex-shrink-0"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              title={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+            >
+              {sidebarExpanded ? (
+                <CaretLeft className="h-4 w-4" weight="bold" />
+              ) : (
+                <CaretRight className="h-4 w-4" weight="bold" />
+              )}
+            </motion.button>
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeView}
@@ -1021,7 +1020,7 @@ function App() {
               </motion.div>
             </AnimatePresence>
           </div>
-          <div className="flex items-center gap-responsive-md">
+          <div className="flex items-center gap-responsive-md flex-shrink-0">
             {safeIsLocked && (
               <Badge variant="secondary" className="text-responsive-xs px-3 py-1.5 font-semibold gap-1.5 bg-amber-50 text-amber-900 border border-amber-200 shadow-sm">
                 <Lock className="h-3.5 w-3.5" weight="fill" />
