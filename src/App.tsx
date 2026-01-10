@@ -965,47 +965,38 @@ function App() {
               </Dialog>
             </motion.div>
             
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ 
-                duration: 0.25,
-                ease: [0.4, 0, 0.2, 1],
-                delay: 0.1
-              }}
-            >
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    className="w-full gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                    disabled={totalDataCount === 0}
-                  >
-                    <Database className="h-4 w-4" />
-                    <span className="text-responsive-xs">Clear All Data</span>
-                    {totalDataCount > 0 && (
-                      <Badge variant="secondary" className="ml-auto text-responsive-xs px-1.5 py-0 h-5">
-                        {totalDataCount}
-                      </Badge>
-                    )}
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle className="flex items-center gap-2">
-                      <Trash className="h-5 w-5 text-destructive" />
-                      Clear All Data
-                    </AlertDialogTitle>
-                    <AlertDialogDescription className="space-y-3">
-                      <p>
-                        This will permanently delete ALL data from the system:
-                      </p>
-                      <div className="grid grid-cols-2 gap-2 text-xs bg-muted p-3 rounded-md">
-                        <div className="flex justify-between">
-                          <span>Suppliers:</span>
-                          <span className="font-mono font-semibold">{dataCounts.suppliers}</span>
-                        </div>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  className="w-full gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                  disabled={totalDataCount === 0}
+                >
+                  <Database className="h-4 w-4" />
+                  <span className="text-responsive-xs">Clear All Data</span>
+                  {totalDataCount > 0 && (
+                    <Badge variant="secondary" className="ml-auto text-responsive-xs px-1.5 py-0 h-5">
+                      {totalDataCount}
+                    </Badge>
+                  )}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="flex items-center gap-2">
+                    <Trash className="h-5 w-5 text-destructive" />
+                    Clear All Data
+                  </AlertDialogTitle>
+                  <AlertDialogDescription className="space-y-3">
+                    <p>
+                      This will permanently delete all data from your system. This action cannot be undone.
+                    </p>
+                    <div className="text-xs bg-muted p-3 rounded-md">
+                      <div className="flex justify-between">
+                        <span>Suppliers:</span>
+                        <span className="font-mono font-semibold">{dataCounts.suppliers}</span>
+                      </div>
                         <div className="flex justify-between">
                           <span>Customers:</span>
                           <span className="font-mono font-semibold">{dataCounts.customers}</span>
@@ -1058,12 +1049,11 @@ function App() {
                       onClick={handleClearAllData}
                       className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     >
-                      Yes, Clear All Data
+                      Clear All Data
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
-            </motion.div>
           </motion.div>
         )}
       </motion.aside>
@@ -1087,18 +1077,13 @@ function App() {
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeView}
-                initial={{ opacity: 0, x: -20 }}
+                initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                transition={{
-                  duration: 0.2,
-                  ease: [0.4, 0, 0.2, 1]
-                }}
+                exit={{ opacity: 0, x: -10 }}
+                transition={{ duration: 0.25 }}
+                className="flex-1 min-w-0"
               >
-                <h2 className="text-responsive-xl font-semibold text-foreground tracking-tight">
-                  {activeView === 'dashboard' ? 'Dashboard' : 
-                   navGroups.flatMap(g => g.items).find(i => i.id === activeView)?.label || 'Dashboard'}
-                </h2>
+                <h2 className="text-responsive-xl font-bold text-foreground truncate leading-tight tracking-tight">{safeBusinessName}</h2>
                 <p className="text-responsive-xs text-muted-foreground font-medium">Source-Driven Financial Management</p>
               </motion.div>
             </AnimatePresence>
