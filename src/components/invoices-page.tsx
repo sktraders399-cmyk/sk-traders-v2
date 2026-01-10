@@ -84,6 +84,8 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         item.basicRate = basicRate
         if (basicRate > 0) {
           item.rate = basicRate * (1 + gstPercentage / 100)
+        } else {
+          item.rate = 0
         }
         item.amount = item.quantityMT * item.rate
       } else if (field === 'rate') {

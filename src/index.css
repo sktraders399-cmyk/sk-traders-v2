@@ -21,6 +21,16 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
   
   .text-responsive {
     word-wrap: break-word;
