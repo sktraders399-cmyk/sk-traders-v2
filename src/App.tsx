@@ -656,22 +656,40 @@ function App() {
             <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-gradient-to-br from-sidebar-primary via-accent to-sidebar-primary/80 flex items-center justify-center shadow-md ring-1 ring-sidebar-border/20">
               <Buildings className="h-6 w-6 text-primary-foreground drop-shadow-sm" weight="duotone" />
             </div>
-            {sidebarExpanded && (
-              <motion.div
-                initial={{ opacity: 0, width: 0 }}
-                animate={{ opacity: 1, width: 'auto' }}
-                exit={{ opacity: 0, width: 0 }}
-                transition={{ duration: 0.2 }}
-                className="flex-1 min-w-0"
-              >
-                <h1 className="text-responsive-lg font-semibold text-sidebar-foreground truncate leading-tight tracking-tight">{safeBusinessName}</h1>
-              </motion.div>
-            )}
-            {sidebarExpanded && (
-              <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 hover:bg-sidebar-accent text-sidebar-foreground">
-                <Gear className="h-3.5 w-3.5" />
-              </Button>
-            )}
+            <AnimatePresence mode="wait">
+              {sidebarExpanded && (
+                <motion.div
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  transition={{ 
+                    duration: 0.3,
+                    ease: [0.4, 0, 0.2, 1]
+                  }}
+                  className="flex-1 min-w-0"
+                >
+                  <h1 className="text-responsive-lg font-semibold text-sidebar-foreground truncate leading-tight tracking-tight">{safeBusinessName}</h1>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <AnimatePresence mode="wait">
+              {sidebarExpanded && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  whileHover={{ opacity: 1 }}
+                  transition={{ 
+                    duration: 0.2,
+                    ease: [0.4, 0, 0.2, 1]
+                  }}
+                >
+                  <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0 hover:bg-sidebar-accent text-sidebar-foreground">
+                    <Gear className="h-3.5 w-3.5" />
+                  </Button>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
 
@@ -693,140 +711,195 @@ function App() {
                   title={!sidebarExpanded ? 'Dashboard' : undefined}
                 >
                   <SquaresFour className="h-5 w-5 flex-shrink-0" weight="duotone" />
-                  {sidebarExpanded && (
-                    <motion.span
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: 0.1 }}
-                    >
-                      Dashboard
-                    </motion.span>
-                  )}
+                  <AnimatePresence mode="wait">
+                    {sidebarExpanded && (
+                      <motion.span
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -10 }}
+                        transition={{ 
+                          duration: 0.25,
+                          ease: [0.4, 0, 0.2, 1],
+                          delay: 0.05
+                        }}
+                      >
+                        Dashboard
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
                 </motion.button>
               </div>
 
-              {sidebarExpanded ? (
-                navGroups.map((group) => (
-                  <Collapsible
-                    key={group.title}
-                    open={openGroups[group.title]}
-                    onOpenChange={(open) => handleGroupToggle(group.title, open)}
+              <AnimatePresence mode="wait">
+                {sidebarExpanded ? (
+                  <motion.div
+                    key="expanded-nav"
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    transition={{ 
+                      duration: 0.3,
+                      ease: [0.4, 0, 0.2, 1]
+                    }}
+                    className="space-y-responsive-lg"
                   >
-                    <CollapsibleTrigger className="w-full group">
-                      <div className="flex items-center justify-between px-responsive-sm py-responsive-sm rounded-lg hover:bg-sidebar-accent/50 transition-colors">
-                        <h3 className="text-responsive-xs font-semibold text-sidebar-foreground/60 uppercase tracking-wider">
-                          {group.title}
-                        </h3>
-                        <motion.div
-                          animate={{ rotate: openGroups[group.title] ? 180 : 0 }}
-                          transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+                    {navGroups.map((group) => (
+                      <Collapsible
+                        key={group.title}
+                        open={openGroups[group.title]}
+                        onOpenChange={(open) => handleGroupToggle(group.title, open)}
+                      >
+                        <CollapsibleTrigger className="w-full group">
+                          <div className="flex items-center justify-between px-responsive-sm py-responsive-sm rounded-lg hover:bg-sidebar-accent/50 transition-colors">
+                            <h3 className="text-responsive-xs font-semibold text-sidebar-foreground/60 uppercase tracking-wider">
+                              {group.title}
+                            </h3>
+                            <motion.div
+                              animate={{ rotate: openGroups[group.title] ? 180 : 0 }}
+                              transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+                            >
+                              <CaretDown className="h-4 w-4 text-sidebar-foreground/60" />
+                            </motion.div>
+                          </div>
+                        </CollapsibleTrigger>
+                        <AnimatePresence initial={false}>
+                          {openGroups[group.title] && (
+                            <CollapsibleContent forceMount asChild>
+                              <motion.div
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ 
+                                  height: "auto", 
+                                  opacity: 1,
+                                  transition: {
+                                    height: { duration: 0.3, ease: [0.4, 0, 0.2, 1] },
+                                    opacity: { duration: 0.25, ease: "easeOut", delay: 0.05 }
+                                  }
+                                }}
+                                exit={{ 
+                                  height: 0, 
+                                  opacity: 0,
+                                  transition: {
+                                    height: { duration: 0.25, ease: [0.4, 0, 0.2, 1] },
+                                    opacity: { duration: 0.15, ease: "easeIn" }
+                                  }
+                                }}
+                                className="overflow-hidden mt-responsive-sm"
+                              >
+                                <div className="space-y-responsive-xs">
+                                  {group.items.map((item, index) => {
+                                    const Icon = item.icon
+                                    return (
+                                      <motion.button
+                                        key={item.id}
+                                        initial={{ x: -10, opacity: 0 }}
+                                        animate={{ 
+                                          x: 0, 
+                                          opacity: 1,
+                                          transition: {
+                                            delay: index * 0.03,
+                                            duration: 0.2,
+                                            ease: "easeOut"
+                                          }
+                                        }}
+                                        exit={{ 
+                                          x: -10, 
+                                          opacity: 0,
+                                          transition: { duration: 0.15 }
+                                        }}
+                                        whileHover={{ scale: 1.02, x: 2 }}
+                                        whileTap={{ scale: 0.98 }}
+                                        onClick={() => handleNavigate(item.id, group.title)}
+                                        className={cn(
+                                          "w-full flex items-center gap-responsive-sm px-responsive-sm py-responsive-sm rounded-lg text-responsive-sm font-medium transition-colors",
+                                          activeView === item.id
+                                            ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                                            : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                                        )}
+                                      >
+                                        <Icon className="h-4 w-4" weight="duotone" />
+                                        {item.label}
+                                      </motion.button>
+                                    )
+                                  })}
+                                </div>
+                              </motion.div>
+                            </CollapsibleContent>
+                          )}
+                        </AnimatePresence>
+                      </Collapsible>
+                    ))}
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="collapsed-nav"
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    transition={{ 
+                      duration: 0.25,
+                      ease: [0.4, 0, 0.2, 1]
+                    }}
+                    className="space-y-responsive-sm"
+                  >
+                    {navGroups.flatMap(group => group.items).map((item, index) => {
+                      const Icon = item.icon
+                      return (
+                        <motion.button
+                          key={item.id}
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ 
+                            opacity: 1, 
+                            y: 0,
+                            transition: {
+                              delay: index * 0.02,
+                              duration: 0.2,
+                              ease: "easeOut"
+                            }
+                          }}
+                          onClick={() => setActiveView(item.id)}
+                          className={cn(
+                            "w-full flex items-center justify-center px-responsive-sm py-responsive-sm rounded-lg text-responsive-sm font-medium transition-colors",
+                            activeView === item.id
+                              ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                              : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                          )}
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          transition={{ duration: 0.15 }}
+                          title={item.label}
                         >
-                          <CaretDown className="h-4 w-4 text-sidebar-foreground/60" />
-                        </motion.div>
-                      </div>
-                    </CollapsibleTrigger>
-                    <AnimatePresence initial={false}>
-                      {openGroups[group.title] && (
-                        <CollapsibleContent forceMount asChild>
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ 
-                              height: "auto", 
-                              opacity: 1,
-                              transition: {
-                                height: { duration: 0.3, ease: [0.4, 0, 0.2, 1] },
-                                opacity: { duration: 0.25, ease: "easeOut", delay: 0.05 }
-                              }
-                            }}
-                            exit={{ 
-                              height: 0, 
-                              opacity: 0,
-                              transition: {
-                                height: { duration: 0.25, ease: [0.4, 0, 0.2, 1] },
-                                opacity: { duration: 0.15, ease: "easeIn" }
-                              }
-                            }}
-                            className="overflow-hidden mt-responsive-sm"
-                          >
-                            <div className="space-y-responsive-xs">
-                              {group.items.map((item, index) => {
-                                const Icon = item.icon
-                                return (
-                                  <motion.button
-                                    key={item.id}
-                                    initial={{ x: -10, opacity: 0 }}
-                                    animate={{ 
-                                      x: 0, 
-                                      opacity: 1,
-                                      transition: {
-                                        delay: index * 0.03,
-                                        duration: 0.2,
-                                        ease: "easeOut"
-                                      }
-                                    }}
-                                    exit={{ 
-                                      x: -10, 
-                                      opacity: 0,
-                                      transition: { duration: 0.15 }
-                                    }}
-                                    whileHover={{ scale: 1.02, x: 2 }}
-                                    whileTap={{ scale: 0.98 }}
-                                    onClick={() => handleNavigate(item.id, group.title)}
-                                    className={cn(
-                                      "w-full flex items-center gap-responsive-sm px-responsive-sm py-responsive-sm rounded-lg text-responsive-sm font-medium transition-colors",
-                                      activeView === item.id
-                                        ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                                        : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                                    )}
-                                  >
-                                    <Icon className="h-4 w-4" weight="duotone" />
-                                    {item.label}
-                                  </motion.button>
-                                )
-                              })}
-                            </div>
-                          </motion.div>
-                        </CollapsibleContent>
-                      )}
-                    </AnimatePresence>
-                  </Collapsible>
-                ))
-              ) : (
-                navGroups.flatMap(group => group.items).map((item) => {
-                  const Icon = item.icon
-                  return (
-                    <motion.button
-                      key={item.id}
-                      onClick={() => setActiveView(item.id)}
-                      className={cn(
-                        "w-full flex items-center justify-center px-responsive-sm py-responsive-sm rounded-lg text-responsive-sm font-medium transition-colors",
-                        activeView === item.id
-                          ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                          : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                      )}
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      transition={{ duration: 0.15 }}
-                      title={item.label}
-                    >
-                      <Icon className="h-5 w-5 flex-shrink-0" weight="duotone" />
-                    </motion.button>
-                  )
-                })
-              )}
+                          <Icon className="h-5 w-5 flex-shrink-0" weight="duotone" />
+                        </motion.button>
+                      )
+                    })}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </nav>
           </div>
         </ScrollArea>
 
         {sidebarExpanded && (
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            transition={{ 
+              duration: 0.3,
+              ease: [0.4, 0, 0.2, 1]
+            }}
             className="sidebar-spacing-responsive border-t border-sidebar-border space-y-responsive-sm flex-shrink-0"
           >
-            <div className="flex gap-responsive-sm">
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ 
+                duration: 0.25,
+                ease: [0.4, 0, 0.2, 1],
+                delay: 0.05
+              }}
+              className="flex gap-responsive-sm"
+            >
               <Button 
                 variant="outline" 
                 size="sm"
@@ -890,97 +963,107 @@ function App() {
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
-            </div>
+            </motion.div>
             
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  className="w-full gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                  disabled={totalDataCount === 0}
-                >
-                  <Database className="h-4 w-4" />
-                  <span className="text-responsive-xs">Clear All Data</span>
-                  {totalDataCount > 0 && (
-                    <Badge variant="secondary" className="ml-auto text-responsive-xs px-1.5 py-0 h-5">
-                      {totalDataCount}
-                    </Badge>
-                  )}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle className="flex items-center gap-2">
-                    <Trash className="h-5 w-5 text-destructive" />
-                    Clear All Data
-                  </AlertDialogTitle>
-                  <AlertDialogDescription className="space-y-3">
-                    <p>
-                      This will permanently delete ALL data from the system:
-                    </p>
-                    <div className="grid grid-cols-2 gap-2 text-xs bg-muted p-3 rounded-md">
-                      <div className="flex justify-between">
-                        <span>Suppliers:</span>
-                        <span className="font-mono font-semibold">{dataCounts.suppliers}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Customers:</span>
-                        <span className="font-mono font-semibold">{dataCounts.customers}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Items:</span>
-                        <span className="font-mono font-semibold">{dataCounts.items}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Purchase Invoices:</span>
-                        <span className="font-mono font-semibold">{dataCounts.purchaseInvoices}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Sales Invoices:</span>
-                        <span className="font-mono font-semibold">{dataCounts.salesInvoices}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Payments:</span>
-                        <span className="font-mono font-semibold">{dataCounts.payments}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Cust. Payments:</span>
-                        <span className="font-mono font-semibold">{dataCounts.customerPayments}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Expense Types:</span>
-                        <span className="font-mono font-semibold">{dataCounts.expenseTypes}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Expense Entries:</span>
-                        <span className="font-mono font-semibold">{dataCounts.expenseEntries}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Received Discounts:</span>
-                        <span className="font-mono font-semibold">{dataCounts.receivedDiscounts}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Fixed Schemes:</span>
-                        <span className="font-mono font-semibold">{dataCounts.fixedSchemes}</span>
-                      </div>
-                    </div>
-                    <p className="text-destructive font-semibold">
-                      This action cannot be undone!
-                    </p>
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={handleClearAllData}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ 
+                duration: 0.25,
+                ease: [0.4, 0, 0.2, 1],
+                delay: 0.1
+              }}
+            >
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    className="w-full gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                    disabled={totalDataCount === 0}
                   >
-                    Yes, Clear All Data
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+                    <Database className="h-4 w-4" />
+                    <span className="text-responsive-xs">Clear All Data</span>
+                    {totalDataCount > 0 && (
+                      <Badge variant="secondary" className="ml-auto text-responsive-xs px-1.5 py-0 h-5">
+                        {totalDataCount}
+                      </Badge>
+                    )}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle className="flex items-center gap-2">
+                      <Trash className="h-5 w-5 text-destructive" />
+                      Clear All Data
+                    </AlertDialogTitle>
+                    <AlertDialogDescription className="space-y-3">
+                      <p>
+                        This will permanently delete ALL data from the system:
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 text-xs bg-muted p-3 rounded-md">
+                        <div className="flex justify-between">
+                          <span>Suppliers:</span>
+                          <span className="font-mono font-semibold">{dataCounts.suppliers}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Customers:</span>
+                          <span className="font-mono font-semibold">{dataCounts.customers}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Items:</span>
+                          <span className="font-mono font-semibold">{dataCounts.items}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Purchase Invoices:</span>
+                          <span className="font-mono font-semibold">{dataCounts.purchaseInvoices}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Sales Invoices:</span>
+                          <span className="font-mono font-semibold">{dataCounts.salesInvoices}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Payments:</span>
+                          <span className="font-mono font-semibold">{dataCounts.payments}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Cust. Payments:</span>
+                          <span className="font-mono font-semibold">{dataCounts.customerPayments}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Expense Types:</span>
+                          <span className="font-mono font-semibold">{dataCounts.expenseTypes}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Expense Entries:</span>
+                          <span className="font-mono font-semibold">{dataCounts.expenseEntries}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Received Discounts:</span>
+                          <span className="font-mono font-semibold">{dataCounts.receivedDiscounts}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Fixed Schemes:</span>
+                          <span className="font-mono font-semibold">{dataCounts.fixedSchemes}</span>
+                        </div>
+                      </div>
+                      <p className="text-destructive font-semibold">
+                        This action cannot be undone!
+                      </p>
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={handleClearAllData}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
+                      Yes, Clear All Data
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </motion.div>
           </motion.div>
         )}
       </motion.aside>
