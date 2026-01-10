@@ -9,13 +9,23 @@ import "./main.css"
 import "./styles/theme.css"
 import "./index.css"
 
+const isResizeObserverError = (message: any): boolean => {
+  if (typeof message === 'string') {
+    return message.includes('ResizeObserver loop') || 
+           message.includes('ResizeObserver loop completed') ||
+           message.includes('undelivered notifications');
+  }
+  if (message instanceof Error) {
+    return message.message.includes('ResizeObserver loop') || 
+           message.message.includes('ResizeObserver loop completed') ||
+           message.message.includes('undelivered notifications');
+  }
+  return false;
+};
+
 const originalConsoleError = console.error;
 console.error = (...args) => {
-  if (
-    typeof args[0] === 'string' &&
-    (args[0].includes('ResizeObserver loop') ||
-     args[0].includes('ResizeObserver loop completed'))
-  ) {
+  if (isResizeObserverError(args[0])) {
     return;
   }
   originalConsoleError(...args);
@@ -23,28 +33,53 @@ console.error = (...args) => {
 
 const originalConsoleWarn = console.warn;
 console.warn = (...args) => {
-  if (
-    typeof args[0] === 'string' &&
-    (args[0].includes('ResizeObserver loop') ||
-     args[0].includes('ResizeObserver loop completed'))
-  ) {
+  if (isResizeObserverError(args[0])) {
     return;
   }
   originalConsoleWarn(...args);
 };
 
 window.addEventListener('error', (event) => {
-  if (event.message && (event.message.includes('ResizeObserver loop') || event.message.includes('ResizeObserver loop completed'))) {
+  if (isResizeObserverError(event.message) || isResizeObserverError(event.error)) {
     event.stopImmediatePropagation();
     event.preventDefault();
   }
 }, true);
 
 window.addEventListener('unhandledrejection', (event) => {
-  if (event.reason && event.reason.message && (event.reason.message.includes('ResizeObserver loop') || event.reason.message.includes('ResizeObserver loop completed'))) {
+  if (event.reason && isResizeObserverError(event.reason)) {
     event.preventDefault();
   }
 });
+
+const debounce = (callback: Function, delay: number) => {
+  let timeoutId: number;
+  return (...args: any[]) => {
+    clearTimeout(timeoutId);
+    timeoutId = window.setTimeout(() => callback(...args), delay);
+  };
+};
+
+if (typeof window !== 'undefined' && window.ResizeObserver) {
+  const OriginalResizeObserver = window.ResizeObserver;
+  
+  window.ResizeObserver = class extends OriginalResizeObserver {
+    constructor(callback: ResizeObserverCallback) {
+      const wrappedCallback: ResizeObserverCallback = (entries, observer) => {
+        window.requestAnimationFrame(() => {
+          try {
+            callback(entries, observer);
+          } catch (error) {
+            if (!isResizeObserverError(error)) {
+              throw error;
+            }
+          }
+        });
+      };
+      super(wrappedCallback);
+    }
+  };
+}
 
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary FallbackComponent={ErrorFallback}>
