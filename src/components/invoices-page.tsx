@@ -168,6 +168,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
       ? parseFloat((additionalCostBasicRate * (1 + gstPercentage / 100)).toFixed(2))
       : parseFloat(formData.get('additionalCost') as string) || 0
     const additionalCostRemarks = (formData.get('additionalCostRemarks') as string) || ''
+    const finalInvoiceAmount = parseFloat((totalAmt + additionalCost).toFixed(2))
 
     if (editingInvoice) {
       const updated: PurchaseInvoice = {
@@ -177,7 +178,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         invoiceDate: formData.get('invoiceDate') as string,
         items: invoiceItems,
         quantityMT: totalQty,
-        invoiceAmount: totalAmt,
+        invoiceAmount: finalInvoiceAmount,
         additionalCost: additionalCost,
         additionalCostBasicRate: additionalCostBasicRate || undefined,
         additionalCostRemarks: additionalCostRemarks || undefined,
@@ -191,7 +192,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         invoiceDate: formData.get('invoiceDate') as string,
         items: invoiceItems,
         quantityMT: totalQty,
-        invoiceAmount: totalAmt,
+        invoiceAmount: finalInvoiceAmount,
         additionalCost: additionalCost,
         additionalCostBasicRate: additionalCostBasicRate || undefined,
         additionalCostRemarks: additionalCostRemarks || undefined,
@@ -562,15 +563,42 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                       </div>
                       
                       <div className="bg-muted/30 px-4 py-3 rounded-lg border border-border/50">
-                        <div className="flex items-center justify-between text-xs">
-                          <div className="flex items-center gap-2">
-                            <span className="text-muted-foreground">Total Quantity:</span>
-                            <span className="font-mono font-semibold text-foreground">{formatMT(totalInvoiceQty)}</span>
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-xs">
+                            <div className="flex items-center gap-2">
+                              <span className="text-muted-foreground">Total Quantity:</span>
+                              <span className="font-mono font-semibold text-foreground">{formatMT(totalInvoiceQty)}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-muted-foreground">Items Total:</span>
+                              <span className="font-mono font-semibold text-foreground">{formatCurrency(totalInvoiceAmount)}</span>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-muted-foreground font-medium">Total Invoice Amount:</span>
-                            <span className="font-mono font-bold text-base text-primary">{formatCurrency(totalInvoiceAmount)}</span>
-                          </div>
+                          {(additionalCostBasicRate > 0 || additionalCostFinal > 0) && (
+                            <>
+                              <div className="flex items-center justify-between text-xs">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-muted-foreground">Additional Cost:</span>
+                                  <span className="font-mono font-semibold text-foreground">{formatCurrency(additionalCostFinal)}</span>
+                                </div>
+                              </div>
+                              <div className="h-px bg-border"></div>
+                              <div className="flex items-center justify-between text-xs">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-muted-foreground font-medium">Final Invoice Amount:</span>
+                                  <span className="font-mono font-bold text-base text-primary">{formatCurrency(totalInvoiceAmount + additionalCostFinal)}</span>
+                                </div>
+                              </div>
+                            </>
+                          )}
+                          {!(additionalCostBasicRate > 0 || additionalCostFinal > 0) && (
+                            <div className="flex items-center justify-between text-xs pt-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-muted-foreground font-medium">Final Invoice Amount:</span>
+                                <span className="font-mono font-bold text-base text-primary">{formatCurrency(totalInvoiceAmount)}</span>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
