@@ -57,6 +57,7 @@ interface ItemCostBreakdown {
   invoiceCloseCDPerMT: number
   totalCDPerMT: number
   expensePerMT: number
+  additionalCostPerMT: number
   costPerMT: number
 }
 
@@ -189,6 +190,7 @@ export default function PurchaseInvoiceDetailsPage({
 
         const totalLinkedExpense = linkedExpenses.reduce((sum, le) => sum + le.expense.amount, 0)
         const expensePerMT = invoice.quantityMT > 0 ? totalLinkedExpense / invoice.quantityMT : 0
+        const additionalCostPerMT = invoice.quantityMT > 0 && invoice.additionalCost ? invoice.additionalCost / invoice.quantityMT : 0
 
         const itemCostBreakdowns: ItemCostBreakdown[] = (invoice.items || []).map(item => {
           const itemData = itemMap.get(item.itemId)
@@ -200,7 +202,7 @@ export default function PurchaseInvoiceDetailsPage({
           const itemInvoiceCloseCDPerMT = discountBreakdown.invoiceCloseCDPerMT
           const itemTotalCDPerMT = itemFixedDiscPerMT + itemPaymentCDPerMT + itemInvoiceCloseCDPerMT
           
-          const costPerMT = pricePerMT - itemTotalCDPerMT - (includeAnnualDiscount ? annualDiscountPerMT : 0) + expensePerMT
+          const costPerMT = pricePerMT - itemTotalCDPerMT - (includeAnnualDiscount ? annualDiscountPerMT : 0) + expensePerMT + additionalCostPerMT
           
           return {
             itemId: item.itemId,
@@ -212,6 +214,7 @@ export default function PurchaseInvoiceDetailsPage({
             invoiceCloseCDPerMT: itemInvoiceCloseCDPerMT,
             totalCDPerMT: itemTotalCDPerMT,
             expensePerMT,
+            additionalCostPerMT,
             costPerMT
           }
         })
@@ -630,6 +633,7 @@ export default function PurchaseInvoiceDetailsPage({
                                   <TableHead className="text-right">Annual Disc/MT</TableHead>
                                 )}
                                 <TableHead className="text-right">Expense/MT</TableHead>
+                                <TableHead className="text-right">Add. Cost/MT</TableHead>
                                 <TableHead className="text-right font-semibold">Cost/MT</TableHead>
                               </TableRow>
                             </TableHeader>
@@ -660,6 +664,9 @@ export default function PurchaseInvoiceDetailsPage({
                                   )}
                                   <TableCell className="text-right text-warning">
                                     {breakdown.expensePerMT > 0 ? `+${formatCurrency(breakdown.expensePerMT)}` : '-'}
+                                  </TableCell>
+                                  <TableCell className="text-right text-warning">
+                                    {breakdown.additionalCostPerMT > 0 ? `+${formatCurrency(breakdown.additionalCostPerMT)}` : '-'}
                                   </TableCell>
                                   <TableCell className="text-right font-bold text-primary">
                                     {formatCurrency(breakdown.costPerMT)}
