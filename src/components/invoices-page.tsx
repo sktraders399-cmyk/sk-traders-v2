@@ -20,9 +20,10 @@ interface InvoicesPageProps {
   items: Item[]
   currentFY: string
   isLocked?: boolean
+  gstPercentage?: number
 }
 
-export default function InvoicesPage({ invoices, setInvoices, suppliers, items, currentFY, isLocked = false }: InvoicesPageProps) {
+export default function InvoicesPage({ invoices, setInvoices, suppliers, items, currentFY, isLocked = false, gstPercentage = 18 }: InvoicesPageProps) {
   const [open, setOpen] = useState(false)
   const [invoiceItems, setInvoiceItems] = useState<InvoiceItem[]>([])
   const [editingInvoice, setEditingInvoice] = useState<PurchaseInvoice | null>(null)
@@ -82,7 +83,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         const basicRate = parseFloat(value as string) || 0
         item.basicRate = basicRate
         if (basicRate > 0) {
-          item.rate = basicRate * 1.18
+          item.rate = basicRate * (1 + gstPercentage / 100)
         }
         item.amount = item.quantityMT * item.rate
       } else if (field === 'rate') {
@@ -317,17 +318,22 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                     <h3 className="text-xs font-semibold text-foreground uppercase tracking-wide">
                       Invoice Items <span className="text-destructive">*</span>
                     </h3>
-                    <Button 
-                      type="button" 
-                      size="sm" 
-                      variant="outline"
-                      className="h-8 gap-1.5 border-primary/30 text-primary hover:bg-primary/10 hover:text-primary text-xs px-3"
-                      onClick={addInvoiceItem}
-                      disabled={items.length === 0}
-                    >
-                      <Plus size={14} weight="bold" />
-                      Add Item
-                    </Button>
+                    <div className="flex items-center gap-3">
+                      <span className="text-[10px] text-muted-foreground font-medium">
+                        GST: {gstPercentage}% • Rate = Basic Rate × {(1 + gstPercentage / 100).toFixed(2)}
+                      </span>
+                      <Button 
+                        type="button" 
+                        size="sm" 
+                        variant="outline"
+                        className="h-8 gap-1.5 border-primary/30 text-primary hover:bg-primary/10 hover:text-primary text-xs px-3"
+                        onClick={addInvoiceItem}
+                        disabled={items.length === 0}
+                      >
+                        <Plus size={14} weight="bold" />
+                        Add Item
+                      </Button>
+                    </div>
                   </div>
 
                   <div className="border border-border rounded-lg bg-background shadow-sm">

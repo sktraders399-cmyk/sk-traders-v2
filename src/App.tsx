@@ -161,6 +161,7 @@ function App() {
   const [fixedSchemes, setFixedSchemesRaw] = useKV<FixedScheme[]>('fixed-schemes', [])
   const [businessName, setBusinessName] = useKV<string>('business-name', 'Steel Trading ERP')
   const [isLocked, setIsLocked] = useKV<boolean>('data-locked', false)
+  const [gstPercentage, setGstPercentage] = useKV<number>('gst-percentage', 18)
   
   const [activeView, setActiveView] = useState('dashboard')
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
@@ -173,6 +174,7 @@ function App() {
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false)
   const [tempBusinessName, setTempBusinessName] = useState('')
   const [tempFY, setTempFY] = useState('')
+  const [tempGstPercentage, setTempGstPercentage] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const safeSuppliers = suppliers || []
@@ -189,6 +191,7 @@ function App() {
   const safeCurrentFY = currentFY || getCurrentFY()
   const safeBusinessName = businessName || 'Steel Trading ERP'
   const safeIsLocked = isLocked || false
+  const safeGstPercentage = gstPercentage || 18
   
   const setSuppliers = (updater: (prev: Supplier[]) => Supplier[]) => {
     setSuppliersRaw((prev) => updater(prev || []))
@@ -331,6 +334,7 @@ function App() {
   const handleSettingsOpen = () => {
     setTempBusinessName(safeBusinessName)
     setTempFY(safeCurrentFY)
+    setTempGstPercentage(safeGstPercentage.toString())
     setSettingsDialogOpen(true)
   }
 
@@ -359,6 +363,19 @@ function App() {
       }
       setCurrentFY(tempFY)
       hasChanges = true
+    }
+
+    if (tempGstPercentage.trim()) {
+      const gstValue = parseFloat(tempGstPercentage)
+      if (!isNaN(gstValue) && gstValue >= 0 && gstValue <= 100) {
+        if (gstValue !== gstPercentage) {
+          setGstPercentage(gstValue)
+          hasChanges = true
+        }
+      } else {
+        toast.error('GST percentage must be between 0 and 100')
+        return
+      }
     }
     
     setSettingsDialogOpen(false)
@@ -437,6 +454,7 @@ function App() {
             items={safeItems}
             currentFY={safeCurrentFY}
             isLocked={safeIsLocked}
+            gstPercentage={safeGstPercentage}
           />
         )
       case 'payments':
@@ -905,7 +923,7 @@ function App() {
                 Settings
               </DialogTitle>
               <DialogDescription>
-                Update your business name and financial year settings
+                Update your business name, financial year, and GST settings
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
@@ -939,6 +957,23 @@ function App() {
                     ? '⚠️ Cannot change FY after data entries exist'
                     : 'Financial year runs from April to March'
                   }
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="gst-percentage">GST Percentage (%)</Label>
+                <Input
+                  id="gst-percentage"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value={tempGstPercentage}
+                  onChange={(e) => setTempGstPercentage(e.target.value)}
+                  placeholder="Enter GST percentage (e.g., 18)"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Current: {safeGstPercentage}% • Used for calculating Rate from Basic Rate
                 </p>
               </div>
 
