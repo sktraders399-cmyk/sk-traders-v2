@@ -211,6 +211,32 @@ export default function MasterDashboardPage({
     chartColors.chart5
   ]
 
+  const renderCustomLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent, name }: any) => {
+    const RADIAN = Math.PI / 180
+    const radius = innerRadius + (outerRadius - innerRadius) * 0.5
+    const x = cx + radius * Math.cos(-midAngle * RADIAN)
+    const y = cy + radius * Math.sin(-midAngle * RADIAN)
+
+    if (percent < 0.05) return null
+
+    return (
+      <text 
+        x={x} 
+        y={y} 
+        fill="hsl(var(--card))" 
+        textAnchor={x > cx ? 'start' : 'end'} 
+        dominantBaseline="central"
+        style={{ 
+          fontSize: '12px', 
+          fontWeight: 700,
+          textShadow: '0 0 3px hsl(var(--foreground)), 0 0 6px hsl(var(--foreground))'
+        }}
+      >
+        {`${(percent * 100).toFixed(0)}%`}
+      </text>
+    )
+  }
+
   const totalDiscountsPending = useMemo(() => {
     const totalExpected = expectedDiscounts.reduce((sum, disc) => sum + disc.expectedAmount, 0)
     const allocatedReceived = receivedDiscounts
@@ -589,11 +615,10 @@ export default function MasterDashboardPage({
                     cx="50%"
                     cy="50%"
                     labelLine={false}
-                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                    label={renderCustomLabel}
                     outerRadius={90}
                     fill="#8884d8"
                     dataKey="value"
-                    style={{ fontSize: '12px', fontWeight: 600, fill: 'hsl(var(--foreground))' }}
                   >
                     {expenseDistribution.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
@@ -607,8 +632,13 @@ export default function MasterDashboardPage({
                       borderRadius: '6px',
                       color: 'hsl(var(--foreground))'
                     }}
-                    labelStyle={{ color: 'hsl(var(--foreground))' }}
+                    labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 600 }}
                     itemStyle={{ color: 'hsl(var(--foreground))' }}
+                  />
+                  <Legend 
+                    wrapperStyle={{ paddingTop: '12px' }}
+                    iconType="circle"
+                    formatter={(value) => <span style={{ color: 'hsl(var(--foreground))', fontWeight: 500 }}>{value}</span>}
                   />
                 </PieChart>
               ) : (
