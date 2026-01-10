@@ -665,14 +665,13 @@ export default function PurchaseInvoiceDetailsPage({
                                   <TableCell className="text-right text-warning">
                                     {breakdown.expensePerMT > 0 ? `+${formatCurrency(breakdown.expensePerMT)}` : '-'}
                                   </TableCell>
-                                  <TableCell className="text-right text-warning">
                                     {breakdown.additionalCostPerMT > 0 ? `+${formatCurrency(breakdown.additionalCostPerMT)}` : '-'}
                                   </TableCell>
+                                  <TableCell className="text-right font-bold text-primary">
                                   <TableCell className="text-right font-bold text-primary">
                                     {formatCurrency(breakdown.costPerMT)}
                                   </TableCell>
                                 </TableRow>
-                              ))}
                             </TableBody>
                           </Table>
                         </div>
