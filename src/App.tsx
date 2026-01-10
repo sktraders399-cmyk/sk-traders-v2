@@ -421,197 +421,216 @@ function App() {
   const totalDataCount = Object.values(dataCounts).reduce((sum, count) => sum + count, 0)
 
   const renderContent = () => {
-    switch (activeView) {
-      case 'dashboard':
-        return (
-          <MasterDashboardPage
-            suppliers={safeSuppliers}
-            customers={safeCustomers}
-            items={safeItems}
-            purchaseInvoices={safeInvoices}
-            salesInvoices={safeSalesInvoices}
-            payments={safePayments}
-            customerPayments={safeCustomerPayments}
-            expenseEntries={safeExpenseEntries}
-            expenseTypes={safeExpenseTypes}
-            fixedSchemes={safeFixedSchemes}
-            receivedDiscounts={safeReceivedDiscounts}
-            currentFY={safeCurrentFY}
-            onNavigateToReport={(reportName) => setActiveView(reportName)}
-          />
-        )
-      case 'suppliers':
-        return <SuppliersPage suppliers={safeSuppliers} setSuppliers={setSuppliers} isLocked={safeIsLocked} />
-      case 'customers':
-        return <CustomersPage customers={safeCustomers} setCustomers={setCustomers} isLocked={safeIsLocked} />
-      case 'items':
-        return <ItemsPage items={safeItems} setItems={setItems} isLocked={safeIsLocked} />
-      case 'invoices':
-        return (
-          <InvoicesPage
-            invoices={safeInvoices}
-            setInvoices={setInvoices}
-            suppliers={safeSuppliers}
-            items={safeItems}
-            currentFY={safeCurrentFY}
-            isLocked={safeIsLocked}
-            gstPercentage={safeGstPercentage}
-          />
-        )
-      case 'payments':
-        return (
-          <PaymentsPage
-            payments={safePayments}
-            setPayments={setPayments}
-            invoices={safeInvoices}
-            suppliers={safeSuppliers}
-            currentFY={safeCurrentFY}
-            isLocked={safeIsLocked}
-          />
-        )
-      case 'sales-invoices':
-        return (
-          <SalesInvoicesPage
-            salesInvoices={safeSalesInvoices}
-            setSalesInvoices={setSalesInvoices}
-            customers={safeCustomers}
-            items={safeItems}
-            currentFY={safeCurrentFY}
-            isLocked={safeIsLocked}
-          />
-        )
-      case 'customer-payments':
-        return (
-          <CustomerPaymentsPage
-            customerPayments={safeCustomerPayments}
-            setCustomerPayments={setCustomerPayments}
-            customers={safeCustomers}
-            currentFY={safeCurrentFY}
-            isLocked={safeIsLocked}
-          />
-        )
-      case 'fixed-schemes':
-        return (
-          <FixedSchemesPage
-            fixedSchemes={safeFixedSchemes}
-            setFixedSchemes={setFixedSchemes}
-            suppliers={safeSuppliers}
-            isLocked={safeIsLocked}
-          />
-        )
-      case 'wallet':
-        return (
-          <DiscountWalletPage
-            suppliers={safeSuppliers}
-            invoices={safeInvoices}
-            payments={safePayments}
-            receivedDiscounts={safeReceivedDiscounts}
-            setReceivedDiscounts={setReceivedDiscounts}
-            fixedSchemes={safeFixedSchemes}
-            currentFY={safeCurrentFY}
-            businessName={safeBusinessName}
-            isLocked={safeIsLocked}
-          />
-        )
-      case 'annual':
-        return (
-          <AnnualDiscountPage
-            suppliers={safeSuppliers}
-            invoices={safeInvoices}
-            receivedDiscounts={safeReceivedDiscounts}
-            setReceivedDiscounts={setReceivedDiscounts}
-            currentFY={safeCurrentFY}
-            businessName={safeBusinessName}
-            isLocked={safeIsLocked}
-          />
-        )
-      case 'supplier-ledger':
-        return (
-          <SupplierLedgerPage
-            suppliers={safeSuppliers}
-            invoices={safeInvoices}
-            payments={safePayments}
-            currentFY={safeCurrentFY}
-          />
-        )
-      case 'customer-ledger':
-        return (
-          <CustomerLedgerPage
-            customers={safeCustomers}
-            salesInvoices={safeSalesInvoices}
-            customerPayments={safeCustomerPayments}
-            currentFY={safeCurrentFY}
-          />
-        )
-      case 'expense-types':
-        return (
-          <ExpenseTypesPage
-            expenseTypes={safeExpenseTypes}
-            setExpenseTypes={setExpenseTypes}
-            expenseEntries={safeExpenseEntries}
-            isLocked={safeIsLocked}
-          />
-        )
-      case 'expense-entries':
-        return (
-          <ExpenseEntriesPage
-            expenseEntries={safeExpenseEntries}
-            setExpenseEntries={setExpenseEntries}
-            expenseTypes={safeExpenseTypes}
-            suppliers={safeSuppliers}
-            invoices={safeInvoices}
-            currentFY={safeCurrentFY}
-            isLocked={safeIsLocked}
-          />
-        )
-      case 'inventory':
-        return (
-          <InventoryReportPage
-            items={safeItems}
-            purchaseInvoices={safeInvoices}
-            salesInvoices={safeSalesInvoices}
-            currentFY={safeCurrentFY}
-            businessName={safeBusinessName}
-          />
-        )
-      case 'cd-risk':
-        return (
-          <CDAtRiskReportPage
-            purchaseInvoices={safeInvoices}
-            payments={safePayments}
-            suppliers={safeSuppliers}
-            currentFY={safeCurrentFY}
-            businessName={safeBusinessName}
-          />
-        )
-      case 'invoice-details':
-        return (
-          <PurchaseInvoiceDetailsPage
-            invoices={safeInvoices}
-            payments={safePayments}
-            suppliers={safeSuppliers}
-            items={safeItems}
-            fixedSchemes={safeFixedSchemes}
-            receivedDiscounts={safeReceivedDiscounts}
-            expenseEntries={safeExpenseEntries}
-            expenseTypes={safeExpenseTypes}
-            currentFY={safeCurrentFY}
-          />
-        )
-      case 'payment-details':
-        return (
-          <PaymentDetailsPage
-            payments={safePayments}
-            invoices={safeInvoices}
-            suppliers={safeSuppliers}
-            fixedSchemes={safeFixedSchemes}
-            receivedDiscounts={safeReceivedDiscounts}
-            currentFY={safeCurrentFY}
-          />
-        )
-      default:
-        return null
+    const getContent = () => {
+      switch (activeView) {
+        case 'dashboard':
+          return (
+            <MasterDashboardPage
+              suppliers={safeSuppliers}
+              customers={safeCustomers}
+              items={safeItems}
+              purchaseInvoices={safeInvoices}
+              salesInvoices={safeSalesInvoices}
+              payments={safePayments}
+              customerPayments={safeCustomerPayments}
+              expenseEntries={safeExpenseEntries}
+              expenseTypes={safeExpenseTypes}
+              fixedSchemes={safeFixedSchemes}
+              receivedDiscounts={safeReceivedDiscounts}
+              currentFY={safeCurrentFY}
+              onNavigateToReport={(reportName) => setActiveView(reportName)}
+            />
+          )
+        case 'suppliers':
+          return <SuppliersPage suppliers={safeSuppliers} setSuppliers={setSuppliers} isLocked={safeIsLocked} />
+        case 'customers':
+          return <CustomersPage customers={safeCustomers} setCustomers={setCustomers} isLocked={safeIsLocked} />
+        case 'items':
+          return <ItemsPage items={safeItems} setItems={setItems} isLocked={safeIsLocked} />
+        case 'invoices':
+          return (
+            <InvoicesPage
+              invoices={safeInvoices}
+              setInvoices={setInvoices}
+              suppliers={safeSuppliers}
+              items={safeItems}
+              currentFY={safeCurrentFY}
+              isLocked={safeIsLocked}
+              gstPercentage={safeGstPercentage}
+            />
+          )
+        case 'payments':
+          return (
+            <PaymentsPage
+              payments={safePayments}
+              setPayments={setPayments}
+              invoices={safeInvoices}
+              suppliers={safeSuppliers}
+              currentFY={safeCurrentFY}
+              isLocked={safeIsLocked}
+            />
+          )
+        case 'sales-invoices':
+          return (
+            <SalesInvoicesPage
+              salesInvoices={safeSalesInvoices}
+              setSalesInvoices={setSalesInvoices}
+              customers={safeCustomers}
+              items={safeItems}
+              currentFY={safeCurrentFY}
+              isLocked={safeIsLocked}
+            />
+          )
+        case 'customer-payments':
+          return (
+            <CustomerPaymentsPage
+              customerPayments={safeCustomerPayments}
+              setCustomerPayments={setCustomerPayments}
+              customers={safeCustomers}
+              currentFY={safeCurrentFY}
+              isLocked={safeIsLocked}
+            />
+          )
+        case 'fixed-schemes':
+          return (
+            <FixedSchemesPage
+              fixedSchemes={safeFixedSchemes}
+              setFixedSchemes={setFixedSchemes}
+              suppliers={safeSuppliers}
+              isLocked={safeIsLocked}
+            />
+          )
+        case 'wallet':
+          return (
+            <DiscountWalletPage
+              suppliers={safeSuppliers}
+              invoices={safeInvoices}
+              payments={safePayments}
+              receivedDiscounts={safeReceivedDiscounts}
+              setReceivedDiscounts={setReceivedDiscounts}
+              fixedSchemes={safeFixedSchemes}
+              currentFY={safeCurrentFY}
+              businessName={safeBusinessName}
+              isLocked={safeIsLocked}
+            />
+          )
+        case 'annual':
+          return (
+            <AnnualDiscountPage
+              suppliers={safeSuppliers}
+              invoices={safeInvoices}
+              receivedDiscounts={safeReceivedDiscounts}
+              setReceivedDiscounts={setReceivedDiscounts}
+              currentFY={safeCurrentFY}
+              businessName={safeBusinessName}
+              isLocked={safeIsLocked}
+            />
+          )
+        case 'supplier-ledger':
+          return (
+            <SupplierLedgerPage
+              suppliers={safeSuppliers}
+              invoices={safeInvoices}
+              payments={safePayments}
+              currentFY={safeCurrentFY}
+            />
+          )
+        case 'customer-ledger':
+          return (
+            <CustomerLedgerPage
+              customers={safeCustomers}
+              salesInvoices={safeSalesInvoices}
+              customerPayments={safeCustomerPayments}
+              currentFY={safeCurrentFY}
+            />
+          )
+        case 'expense-types':
+          return (
+            <ExpenseTypesPage
+              expenseTypes={safeExpenseTypes}
+              setExpenseTypes={setExpenseTypes}
+              expenseEntries={safeExpenseEntries}
+              isLocked={safeIsLocked}
+            />
+          )
+        case 'expense-entries':
+          return (
+            <ExpenseEntriesPage
+              expenseEntries={safeExpenseEntries}
+              setExpenseEntries={setExpenseEntries}
+              expenseTypes={safeExpenseTypes}
+              suppliers={safeSuppliers}
+              invoices={safeInvoices}
+              currentFY={safeCurrentFY}
+              isLocked={safeIsLocked}
+            />
+          )
+        case 'inventory':
+          return (
+            <InventoryReportPage
+              items={safeItems}
+              purchaseInvoices={safeInvoices}
+              salesInvoices={safeSalesInvoices}
+              currentFY={safeCurrentFY}
+              businessName={safeBusinessName}
+            />
+          )
+        case 'cd-risk':
+          return (
+            <CDAtRiskReportPage
+              purchaseInvoices={safeInvoices}
+              payments={safePayments}
+              suppliers={safeSuppliers}
+              currentFY={safeCurrentFY}
+              businessName={safeBusinessName}
+            />
+          )
+        case 'invoice-details':
+          return (
+            <PurchaseInvoiceDetailsPage
+              invoices={safeInvoices}
+              payments={safePayments}
+              suppliers={safeSuppliers}
+              items={safeItems}
+              fixedSchemes={safeFixedSchemes}
+              receivedDiscounts={safeReceivedDiscounts}
+              expenseEntries={safeExpenseEntries}
+              expenseTypes={safeExpenseTypes}
+              currentFY={safeCurrentFY}
+            />
+          )
+        case 'payment-details':
+          return (
+            <PaymentDetailsPage
+              payments={safePayments}
+              invoices={safeInvoices}
+              suppliers={safeSuppliers}
+              fixedSchemes={safeFixedSchemes}
+              receivedDiscounts={safeReceivedDiscounts}
+              currentFY={safeCurrentFY}
+            />
+          )
+        default:
+          return null
+      }
     }
+
+    return (
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={activeView}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{
+            duration: 0.25,
+            ease: [0.4, 0, 0.2, 1]
+          }}
+        >
+          {getContent()}
+        </motion.div>
+      </AnimatePresence>
+    )
   }
 
   return (
@@ -636,7 +655,7 @@ function App() {
         <ScrollArea className="flex-1 sidebar-spacing-responsive">
           <nav className="space-y-responsive-lg">
             <div>
-              <button
+              <motion.button
                 onClick={() => setActiveView('dashboard')}
                 className={cn(
                   "w-full flex items-center gap-responsive-sm px-responsive-sm py-responsive-sm rounded-lg text-responsive-sm font-medium transition-colors",
@@ -644,10 +663,13 @@ function App() {
                     ? "bg-sidebar-primary text-sidebar-primary-foreground"
                     : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                 )}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ duration: 0.15 }}
               >
                 <SquaresFour className="h-5 w-5" weight="duotone" />
                 Dashboard
-              </button>
+              </motion.button>
             </div>
 
             {navGroups.map((group) => (
@@ -713,6 +735,8 @@ function App() {
                                   opacity: 0,
                                   transition: { duration: 0.15 }
                                 }}
+                                whileHover={{ scale: 1.02, x: 2 }}
+                                whileTap={{ scale: 0.98 }}
                                 onClick={() => handleNavigate(item.id, group.title)}
                                 className={cn(
                                   "w-full flex items-center gap-responsive-sm px-responsive-sm py-responsive-sm rounded-lg text-responsive-sm font-medium transition-colors",
@@ -897,12 +921,25 @@ function App() {
 
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="h-16 border-b border-border bg-card/50 backdrop-blur-sm header-spacing-responsive flex items-center justify-between shadow-sm">
-          <div>
-            <h2 className="text-responsive-xl font-semibold text-foreground tracking-tight">
-              {activeView === 'dashboard' ? 'Dashboard' : 
-               navGroups.flatMap(g => g.items).find(i => i.id === activeView)?.label || 'Dashboard'}
-            </h2>
-            <p className="text-responsive-xs text-muted-foreground font-medium">Source-Driven Financial Management</p>
+          <div className="overflow-hidden">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeView}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                transition={{
+                  duration: 0.2,
+                  ease: [0.4, 0, 0.2, 1]
+                }}
+              >
+                <h2 className="text-responsive-xl font-semibold text-foreground tracking-tight">
+                  {activeView === 'dashboard' ? 'Dashboard' : 
+                   navGroups.flatMap(g => g.items).find(i => i.id === activeView)?.label || 'Dashboard'}
+                </h2>
+                <p className="text-responsive-xs text-muted-foreground font-medium">Source-Driven Financial Management</p>
+              </motion.div>
+            </AnimatePresence>
           </div>
           <div className="flex items-center gap-responsive-md">
             {safeIsLocked && (
@@ -1021,9 +1058,14 @@ function App() {
         </Dialog>
 
         <div className="flex-1 overflow-auto">
-          <div className="px-responsive-xl py-responsive-lg">
+          <motion.div 
+            className="px-responsive-xl py-responsive-lg"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.2, delay: 0.1 }}
+          >
             {renderContent()}
-          </div>
+          </motion.div>
         </div>
       </main>
     </div>
