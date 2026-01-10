@@ -145,6 +145,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
 
     const totalQty = invoiceItems.reduce((sum, item) => sum + item.quantityMT, 0)
     const totalAmt = invoiceItems.reduce((sum, item) => sum + item.amount, 0)
+    const additionalCost = parseFloat(formData.get('additionalCost') as string) || 0
 
     if (editingInvoice) {
       const updated: PurchaseInvoice = {
@@ -155,6 +156,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         items: invoiceItems,
         quantityMT: totalQty,
         invoiceAmount: totalAmt,
+        additionalCost: additionalCost,
       }
       setInvoices((prev) => prev.map(inv => inv.id === editingInvoice.id ? updated : inv))
     } else {
@@ -166,6 +168,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         items: invoiceItems,
         quantityMT: totalQty,
         invoiceAmount: totalAmt,
+        additionalCost: additionalCost,
         fy: currentFY
       }
       setInvoices((prev) => [...prev, invoice])
@@ -445,15 +448,38 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                   </div>
 
                   {invoiceItems.length > 0 && (
-                    <div className="bg-muted/30 px-4 py-3 rounded-lg border border-border/50">
-                      <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-2">
-                          <span className="text-muted-foreground">Total Quantity:</span>
-                          <span className="font-mono font-semibold text-foreground">{formatMT(totalInvoiceQty)}</span>
+                    <div className="space-y-3">
+                      <div className="bg-accent/5 px-4 py-3 rounded-lg border border-accent/20">
+                        <div className="space-y-2">
+                          <Label htmlFor="additionalCost" className="text-xs font-medium text-foreground">
+                            Additional Cost (Optional)
+                          </Label>
+                          <Input 
+                            id="additionalCost" 
+                            name="additionalCost"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            defaultValue={editingInvoice?.additionalCost || ''}
+                            placeholder="0.00"
+                            className="h-9 font-mono text-right bg-background text-sm"
+                          />
+                          <p className="text-[10px] text-muted-foreground">
+                            Any additional costs related to this invoice (freight, handling, etc.)
+                          </p>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-muted-foreground font-medium">Total Invoice Amount:</span>
-                          <span className="font-mono font-bold text-base text-primary">{formatCurrency(totalInvoiceAmount)}</span>
+                      </div>
+                      
+                      <div className="bg-muted/30 px-4 py-3 rounded-lg border border-border/50">
+                        <div className="flex items-center justify-between text-xs">
+                          <div className="flex items-center gap-2">
+                            <span className="text-muted-foreground">Total Quantity:</span>
+                            <span className="font-mono font-semibold text-foreground">{formatMT(totalInvoiceQty)}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-muted-foreground font-medium">Total Invoice Amount:</span>
+                            <span className="font-mono font-bold text-base text-primary">{formatCurrency(totalInvoiceAmount)}</span>
+                          </div>
                         </div>
                       </div>
                     </div>

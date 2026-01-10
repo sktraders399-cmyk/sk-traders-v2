@@ -67,6 +67,7 @@ export interface PurchaseInvoice {
   items?: InvoiceItem[]
   quantityMT: number
   invoiceAmount: number
+  additionalCost?: number
   fy: string
 }
 
