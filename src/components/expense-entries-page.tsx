@@ -7,12 +7,13 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { ExpenseEntry, ExpenseType, Supplier, PurchaseInvoice } from '@/lib/types'
-import { Plus, Trash, CurrencyInr, LinkSimple, TrendDown, PencilSimple, FunnelSimple, CaretUpDown, Check } from '@phosphor-icons/react'
+import { Plus, Trash, CurrencyInr, LinkSimple, TrendDown, PencilSimple, FunnelSimple, CaretUpDown, Check, Warning } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { getFYMonths, getFYDateRange, formatDateForInput, isDateInFY } from '@/lib/calculations'
 import { startOfMonth, endOfMonth, isWithinInterval, parseISO, format } from 'date-fns'
@@ -39,6 +40,8 @@ export default function ExpenseEntriesPage({
 }: ExpenseEntriesPageProps) {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
   const [editingExpense, setEditingExpense] = useState<ExpenseEntry | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [expenseToDelete, setExpenseToDelete] = useState<ExpenseEntry | null>(null)
   const [supplierId, setSupplierId] = useState('')
   const [expenseTypeId, setExpenseTypeId] = useState('')
   const [expenseDate, setExpenseDate] = useState('')
@@ -146,15 +149,24 @@ export default function ExpenseEntriesPage({
     setIsAddDialogOpen(false)
   }
 
-  const handleDeleteExpense = (id: string) => {
+  const handleDeleteClick = (expense: ExpenseEntry) => {
     if (isLocked) {
       toast.error('Cannot delete in locked mode', {
         description: 'Unlock the data in Settings to make changes'
       })
       return
     }
-    setExpenseEntries((prev) => prev.filter(e => e.id !== id))
-    toast.success('Expense entry deleted')
+    setExpenseToDelete(expense)
+    setDeleteDialogOpen(true)
+  }
+
+  const confirmDelete = () => {
+    if (expenseToDelete) {
+      setExpenseEntries((prev) => prev.filter(e => e.id !== expenseToDelete.id))
+      toast.success('Expense entry deleted successfully')
+      setDeleteDialogOpen(false)
+      setExpenseToDelete(null)
+    }
   }
 
   const sortedInvoices = useMemo(() => {
@@ -283,7 +295,7 @@ export default function ExpenseEntriesPage({
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleDeleteExpense(expense.id)}
+                        onClick={() => handleDeleteClick(expense)}
                         className="text-destructive hover:text-destructive hover:bg-destructive/10"
                       >
                         <Trash size={16} />
@@ -629,6 +641,28 @@ export default function ExpenseEntriesPage({
           </Card>
         </TabsContent>
       </Tabs>
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Warning className="h-5 w-5 text-destructive" weight="fill" />
+              Delete Expense Entry
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this expense entry of <strong>₹{expenseToDelete?.amount.toFixed(2)}</strong>? 
+              <br /><br />
+              This action cannot be undone and will affect all related calculations and reports.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

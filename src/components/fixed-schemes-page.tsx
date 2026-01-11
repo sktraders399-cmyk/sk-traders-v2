@@ -3,12 +3,13 @@ import { FixedScheme, Supplier } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { Plus, Trash, Tag, FunnelSimple } from '@phosphor-icons/react'
+import { Plus, Trash, Tag, FunnelSimple, Warning } from '@phosphor-icons/react'
 import { formatCurrency } from '@/lib/calculations'
 import { toast } from 'sonner'
 
@@ -24,6 +25,8 @@ type SchemeStatus = 'all' | 'active' | 'expired' | 'upcoming'
 export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppliers, isLocked = false }: FixedSchemesPageProps) {
   const [open, setOpen] = useState(false)
   const [editingScheme, setEditingScheme] = useState<FixedScheme | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [schemeToDelete, setSchemeToDelete] = useState<FixedScheme | null>(null)
   const [statusFilter, setStatusFilter] = useState<SchemeStatus>('all')
   const [supplierFilter, setSupplierFilter] = useState<string>('all')
   const [monthFilter, setMonthFilter] = useState<string>('all')
@@ -77,16 +80,23 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
     setEditingScheme(null)
   }
 
-  const handleDelete = (id: string) => {
+  const handleDeleteClick = (scheme: FixedScheme) => {
     if (isLocked) {
       toast.error('Cannot delete in locked mode', {
         description: 'Unlock the data in Settings to make changes'
       })
       return
     }
-    if (confirm('Are you sure you want to delete this fixed scheme? This will affect all discount calculations.')) {
-      setFixedSchemes((prev) => prev.filter(s => s.id !== id))
+    setSchemeToDelete(scheme)
+    setDeleteDialogOpen(true)
+  }
+
+  const confirmDelete = () => {
+    if (schemeToDelete) {
+      setFixedSchemes((prev) => prev.filter(s => s.id !== schemeToDelete.id))
       toast.success('Fixed scheme deleted successfully')
+      setDeleteDialogOpen(false)
+      setSchemeToDelete(null)
     }
   }
 
@@ -386,7 +396,7 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
                           <Button 
                             variant="ghost" 
                             size="sm"
-                            onClick={() => handleDelete(scheme.id)}
+                            onClick={() => handleDeleteClick(scheme)}
                           >
                             <Trash size={16} className="text-destructive" />
                           </Button>
@@ -400,6 +410,28 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
           )}
         </CardContent>
       </Card>
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Warning className="h-5 w-5 text-destructive" weight="fill" />
+              Delete Fixed Scheme
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete the fixed scheme <strong>{schemeToDelete?.schemeName}</strong> for <strong>{getSupplierName(schemeToDelete?.supplierId || '')}</strong>? 
+              <br /><br />
+              This action cannot be undone and will affect all related discount calculations.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

@@ -3,12 +3,13 @@ import { Payment, PurchaseInvoice, Supplier } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { Plus, CurrencyDollar, Trash, Info, PencilSimple, FunnelSimple } from '@phosphor-icons/react'
+import { Plus, CurrencyDollar, Trash, Info, PencilSimple, FunnelSimple, Warning } from '@phosphor-icons/react'
 import { formatCurrency, calculatePaymentAllocations, isPaymentAdvance, getFYMonths, getFYDateRange, formatDateForInput, isDateInFY } from '@/lib/calculations'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { startOfMonth, endOfMonth, isWithinInterval, parseISO, format } from 'date-fns'
@@ -26,6 +27,8 @@ interface PaymentsPageProps {
 export default function PaymentsPage({ payments, setPayments, invoices, suppliers, currentFY, isLocked = false }: PaymentsPageProps) {
   const [open, setOpen] = useState(false)
   const [editingPayment, setEditingPayment] = useState<Payment | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [paymentToDelete, setPaymentToDelete] = useState<Payment | null>(null)
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'))
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
   
@@ -115,15 +118,23 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
     setOpen(true)
   }
 
-  const handleDelete = (id: string) => {
+  const handleDeleteClick = (payment: Payment) => {
     if (isLocked) {
       toast.error('Cannot delete in locked mode', {
         description: 'Unlock the data in Settings to make changes'
       })
       return
     }
-    if (confirm('Are you sure you want to delete this payment? This will affect all FIFO allocations.')) {
-      setPayments((prev) => prev.filter(p => p.id !== id))
+    setPaymentToDelete(payment)
+    setDeleteDialogOpen(true)
+  }
+
+  const confirmDelete = () => {
+    if (paymentToDelete) {
+      setPayments((prev) => prev.filter(p => p.id !== paymentToDelete.id))
+      toast.success('Payment deleted successfully')
+      setDeleteDialogOpen(false)
+      setPaymentToDelete(null)
     }
   }
 
@@ -421,7 +432,7 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
                                 <Button 
                                   variant="ghost" 
                                   size="sm"
-                                  onClick={() => handleDelete(payment.id)}
+                                  onClick={() => handleDeleteClick(payment)}
                                   className="text-destructive hover:text-destructive hover:bg-destructive/10"
                                 >
                                   <Trash size={16} />
@@ -438,6 +449,28 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
           )}
         </>
       )}
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Warning className="h-5 w-5 text-destructive" weight="fill" />
+              Delete Payment
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this payment of <strong>{formatCurrency(paymentToDelete?.amount || 0)}</strong> to <strong>{supplierMap.get(paymentToDelete?.supplierId || '')?.name}</strong>? 
+              <br /><br />
+              This action cannot be undone and will affect all FIFO allocations and cash discount calculations.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
