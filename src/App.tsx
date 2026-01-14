@@ -168,7 +168,7 @@ function App() {
   const [expenseTypes, setExpenseTypesRaw] = useKV<ExpenseType[]>('expense-types', [])
   const [expenseEntries, setExpenseEntriesRaw] = useKV<ExpenseEntry[]>('expense-entries', [])
   const [fixedSchemes, setFixedSchemesRaw] = useKV<FixedScheme[]>('fixed-schemes', [])
-  const [businessName, setBusinessName] = useKV<string>('business-name', 'Steel Trading ERP')
+  const [businessName, setBusinessName] = useKV<string>('business-name', 'SK TRADERS')
   const [isLocked, setIsLocked] = useKV<boolean>('data-locked', false)
   const [gstPercentage, setGstPercentage] = useKV<number>('gst-percentage', 18)
   
@@ -199,7 +199,7 @@ function App() {
   const safeExpenseEntries = expenseEntries || []
   const safeFixedSchemes = fixedSchemes || []
   const safeCurrentFY = currentFY || getCurrentFY()
-  const safeBusinessName = businessName || 'Steel Trading ERP'
+  const safeBusinessName = businessName || 'SK TRADERS'
   const safeIsLocked = isLocked || false
   const safeGstPercentage = gstPercentage || 18
   
