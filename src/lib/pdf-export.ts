@@ -16,6 +16,7 @@ interface PDFExportOptions {
   filters?: {
     supplier?: string
     category?: string
+    month?: string
   }
 }
 
@@ -46,20 +47,28 @@ export function exportDiscountWalletPDF(
   doc.text(`Financial Year: ${options.fy}`, 14, 30)
   doc.text(`Generated: ${options.generatedDate}`, 14, 35)
   
+  let filterYPos = 40
+  
   if (options.filters?.supplier && options.filters.supplier !== 'all') {
     const supplier = supplierMap.get(options.filters.supplier)
-    doc.text(`Supplier: ${supplier?.name || 'Unknown'}`, 14, 40)
+    doc.text(`Supplier: ${supplier?.name || 'Unknown'}`, 14, filterYPos)
+    filterYPos += 5
   }
   
   if (options.filters?.category && options.filters.category !== 'all') {
     const categoryLabel = options.filters.category === 'paymentCD' ? 'Payment CD' : 
                          options.filters.category === 'invoiceCloseCD' ? 'Invoice Close CD' : 
                          'Fixed Scheme'
-    doc.text(`Category: ${categoryLabel}`, 14, options.filters.supplier ? 45 : 40)
+    doc.text(`Category: ${categoryLabel}`, 14, filterYPos)
+    filterYPos += 5
+  }
+  
+  if (options.filters?.month && options.filters.month !== 'All Months') {
+    doc.text(`Month: ${options.filters.month}`, 14, filterYPos)
+    filterYPos += 5
   }
 
-  let yPos = options.filters?.supplier && options.filters?.category ? 52 : 
-             options.filters?.supplier || options.filters?.category ? 47 : 42
+  let yPos = filterYPos + 2
 
   doc.setFillColor(245, 245, 250)
   doc.rect(14, yPos, 268, 24, 'F')
@@ -196,12 +205,20 @@ export function exportAnnualDiscountPDF(
   doc.text(`Financial Year: ${options.fy}`, 14, 30)
   doc.text(`Generated: ${options.generatedDate}`, 14, 35)
   
+  let filterYPos = 40
+  
   if (options.filters?.supplier && options.filters.supplier !== 'all') {
     const supplier = supplierMap.get(options.filters.supplier)
-    doc.text(`Supplier: ${supplier?.name || 'Unknown'}`, 14, 40)
+    doc.text(`Supplier: ${supplier?.name || 'Unknown'}`, 14, filterYPos)
+    filterYPos += 5
+  }
+  
+  if (options.filters?.month && options.filters.month !== 'All Months') {
+    doc.text(`Month: ${options.filters.month}`, 14, filterYPos)
+    filterYPos += 5
   }
 
-  const yPos = options.filters?.supplier ? 47 : 42
+  const yPos = filterYPos + 2
 
   doc.setFillColor(245, 245, 250)
   doc.rect(14, yPos, 268, 24, 'F')
@@ -328,12 +345,28 @@ export function exportPendingStatementPDF(
   doc.text(`Generated: ${options.generatedDate}`, 14, 35)
   doc.text('Status: Pending & Partially Received Only', 14, 40)
   
+  let filterYPos = 45
+  
   if (options.filters?.supplier && options.filters.supplier !== 'all') {
     const supplier = supplierMap.get(options.filters.supplier)
-    doc.text(`Supplier: ${supplier?.name || 'Unknown'}`, 14, 45)
+    doc.text(`Supplier: ${supplier?.name || 'Unknown'}`, 14, filterYPos)
+    filterYPos += 5
+  }
+  
+  if (options.filters?.category && options.filters.category !== 'all') {
+    const categoryLabel = options.filters.category === 'paymentCD' ? 'Payment CD' : 
+                         options.filters.category === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                         'Fixed Scheme'
+    doc.text(`Category: ${categoryLabel}`, 14, filterYPos)
+    filterYPos += 5
+  }
+  
+  if (options.filters?.month && options.filters.month !== 'All Months') {
+    doc.text(`Month: ${options.filters.month}`, 14, filterYPos)
+    filterYPos += 5
   }
 
-  const yPos = options.filters?.supplier ? 52 : 47
+  const yPos = filterYPos + 2
 
   if (type === 'wallet') {
     const walletPending = pendingDiscounts as PendingDiscount[]

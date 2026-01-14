@@ -40,7 +40,8 @@ export function exportDiscountWalletToExcel(
   fy: string,
   businessName: string,
   supplierFilter?: string,
-  categoryFilter?: string
+  categoryFilter?: string,
+  monthFilter?: string
 ) {
   const supplierMap = new Map(suppliers.map(s => [s.id, s]))
   
@@ -64,6 +65,10 @@ export function exportDiscountWalletToExcel(
                          categoryFilter === 'invoiceCloseCD' ? 'Invoice Close CD' : 
                          'Fixed Scheme'
     csv += `Category: ${categoryLabel}\n`
+  }
+  
+  if (monthFilter && monthFilter !== 'All Months') {
+    csv += `Month: ${monthFilter}\n`
   }
   
   csv += `\nSUMMARY\n`

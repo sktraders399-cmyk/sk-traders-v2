@@ -19,7 +19,8 @@ import {
   calculatePendingDiscounts,
   getFYDateRange,
   formatDateForInput,
-  isDateInFY
+  isDateInFY,
+  getFYMonths
 } from '@/lib/calculations'
 import { exportDiscountWalletPDF, exportPendingStatementPDF } from '@/lib/pdf-export'
 import { exportDiscountWalletToExcel } from '@/lib/excel-export'
@@ -50,6 +51,7 @@ export default function DiscountWalletPage({
   const [open, setOpen] = useState(false)
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
   const [selectedCategory, setSelectedCategory] = useState<DiscountCategory>('all')
+  const [selectedMonth, setSelectedMonth] = useState<string>('all')
 
   const fyInvoices = invoices.filter(inv => inv.fy === currentFY)
   const fyPayments = payments.filter(p => p.fy === currentFY)
@@ -78,17 +80,32 @@ export default function DiscountWalletPage({
   const filteredExpected = expectedDiscounts.filter(exp => {
     if (selectedSupplier !== 'all' && exp.supplierId !== selectedSupplier) return false
     if (selectedCategory !== 'all' && exp.type !== selectedCategory) return false
+    if (selectedMonth !== 'all') {
+      const earnedDate = new Date(exp.earnedDate)
+      const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
+      if (earnedMonth !== selectedMonth) return false
+    }
     return true
   })
 
   const filteredPending = pendingDiscounts.filter(pd => {
     if (selectedSupplier !== 'all' && pd.supplierId !== selectedSupplier) return false
     if (selectedCategory !== 'all' && pd.type !== selectedCategory) return false
+    if (selectedMonth !== 'all') {
+      const earnedDate = new Date(pd.earnedDate)
+      const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
+      if (earnedMonth !== selectedMonth) return false
+    }
     return pd.status !== 'Received'
   })
 
   const filteredReceived = fyReceivedDiscounts.filter(rd => {
     if (selectedSupplier !== 'all' && rd.supplierId !== selectedSupplier) return false
+    if (selectedMonth !== 'all') {
+      const receivedDate = new Date(rd.discountReceivedDate)
+      const receivedMonth = `${receivedDate.getFullYear()}-${String(receivedDate.getMonth() + 1).padStart(2, '0')}`
+      if (receivedMonth !== selectedMonth) return false
+    }
     return true
   })
 
@@ -196,8 +213,12 @@ export default function DiscountWalletPage({
   const fyDateRange = getFYDateRange(currentFY)
   const minDate = fyDateRange ? formatDateForInput(fyDateRange.startDate) : undefined
   const maxDate = fyDateRange ? formatDateForInput(fyDateRange.endDate) : undefined
+  
+  const fyMonths = getFYMonths(currentFY)
 
   const handleExportFullReport = () => {
+    const monthLabel = selectedMonth === 'all' ? 'All Months' : fyMonths.find(m => m.value === selectedMonth)?.label || 'All Months'
+    
     exportDiscountWalletPDF(
       filteredPending,
       filteredReceived,
@@ -209,13 +230,16 @@ export default function DiscountWalletPage({
         businessName,
         filters: {
           supplier: selectedSupplier,
-          category: selectedCategory
+          category: selectedCategory,
+          month: monthLabel
         }
       }
     )
   }
 
   const handleExportPendingOnly = () => {
+    const monthLabel = selectedMonth === 'all' ? 'All Months' : fyMonths.find(m => m.value === selectedMonth)?.label || 'All Months'
+    
     exportPendingStatementPDF(
       'wallet',
       filteredPending,
@@ -227,13 +251,16 @@ export default function DiscountWalletPage({
         businessName,
         filters: {
           supplier: selectedSupplier,
-          category: selectedCategory
+          category: selectedCategory,
+          month: monthLabel
         }
       }
     )
   }
 
   const handleExportExcel = () => {
+    const monthLabel = selectedMonth === 'all' ? 'All Months' : fyMonths.find(m => m.value === selectedMonth)?.label || 'All Months'
+    
     exportDiscountWalletToExcel(
       filteredPending,
       filteredReceived,
@@ -241,7 +268,8 @@ export default function DiscountWalletPage({
       currentFY,
       businessName || 'Steel Trading ERP',
       selectedSupplier,
-      selectedCategory
+      selectedCategory,
+      monthLabel
     )
     toast.success('Excel exported successfully')
   }
@@ -388,6 +416,22 @@ export default function DiscountWalletPage({
                 <SelectItem value="paymentCD">Payment CD</SelectItem>
                 <SelectItem value="invoiceCloseCD">Invoice Close CD</SelectItem>
                 <SelectItem value="fixedScheme">Fixed Scheme</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex-1">
+            <Label className="text-xs mb-2 block">Month</Label>
+            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Months</SelectItem>
+                {fyMonths.map(month => (
+                  <SelectItem key={month.value} value={month.value}>
+                    {month.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
