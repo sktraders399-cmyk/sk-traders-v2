@@ -464,9 +464,15 @@ export default function PurchaseInvoiceDetailsPage({
                             <span className="font-medium">{detail.supplier.name}</span>
                           </div>
                           <div>
-                            <span className="text-muted-foreground">Date: </span>
+                            <span className="text-muted-foreground">Inv Date: </span>
                             <span className="font-medium">{format(new Date(detail.invoice.invoiceDate), 'dd MMM yyyy')}</span>
                           </div>
+                          {detail.invoice.orderDate && (
+                            <div>
+                              <span className="text-muted-foreground">Order Date: </span>
+                              <span className="font-medium">{format(new Date(detail.invoice.orderDate), 'dd MMM yyyy')}</span>
+                            </div>
+                          )}
                           <div>
                             <span className="text-muted-foreground">Qty: </span>
                             <span className="font-semibold">{formatMT(detail.invoice.quantityMT)}</span>

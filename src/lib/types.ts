@@ -64,6 +64,7 @@ export interface PurchaseInvoice {
   supplierId: string
   invoiceNo: string
   invoiceDate: string
+  orderDate?: string
   items?: InvoiceItem[]
   quantityMT: number
   invoiceAmount: number

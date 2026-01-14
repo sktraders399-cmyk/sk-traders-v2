@@ -236,11 +236,12 @@ export function calculateExpectedDiscounts(
     const applicableSchemes = fixedSchemes.filter(scheme => scheme.supplierId === supplier.id)
     
     for (const scheme of applicableSchemes) {
-      const invoiceDate = new Date(invoice.invoiceDate)
+      const dateForSchemeEligibility = invoice.orderDate || invoice.invoiceDate
+      const checkDate = new Date(dateForSchemeEligibility)
       const fromDate = new Date(scheme.fromDate)
       const toDate = new Date(scheme.toDate)
       
-      if (invoiceDate >= fromDate && invoiceDate <= toDate) {
+      if (checkDate >= fromDate && checkDate <= toDate) {
         expectedDiscounts.push({
           id: `fixedScheme-${invoice.id}-${scheme.id}`,
           supplierId: supplier.id,

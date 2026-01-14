@@ -132,9 +132,17 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
     
     const formData = new FormData(e.currentTarget)
     const invoiceDate = formData.get('invoiceDate') as string
+    const orderDate = formData.get('orderDate') as string
 
     if (!isDateInFY(invoiceDate, currentFY)) {
       toast.error('Invalid invoice date', {
+        description: `Date must be within ${currentFY} (April to March)`
+      })
+      return
+    }
+
+    if (orderDate && !isDateInFY(orderDate, currentFY)) {
+      toast.error('Invalid order date', {
         description: `Date must be within ${currentFY} (April to March)`
       })
       return
@@ -176,6 +184,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         supplierId: formData.get('supplierId') as string,
         invoiceNo: formData.get('invoiceNo') as string,
         invoiceDate: formData.get('invoiceDate') as string,
+        orderDate: orderDate || undefined,
         items: invoiceItems,
         quantityMT: totalQty,
         invoiceAmount: finalInvoiceAmount,
@@ -190,6 +199,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         supplierId: formData.get('supplierId') as string,
         invoiceNo: formData.get('invoiceNo') as string,
         invoiceDate: formData.get('invoiceDate') as string,
+        orderDate: orderDate || undefined,
         items: invoiceItems,
         quantityMT: totalQty,
         invoiceAmount: finalInvoiceAmount,
@@ -305,7 +315,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
               <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
                 <div className="bg-muted/20 p-3 rounded-lg space-y-3">
                   <h3 className="text-xs font-semibold text-foreground uppercase tracking-wide">Invoice Header</h3>
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <Label htmlFor="supplierId" className="text-xs font-medium">Supplier <span className="text-destructive">*</span></Label>
                       <Select name="supplierId" required defaultValue={editingInvoice?.supplierId}>
@@ -346,7 +356,21 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                         className="h-9 bg-background text-sm"
                         required 
                       />
-                      <p className="text-[10px] text-muted-foreground">Must be within {currentFY}</p>
+                      <p className="text-[10px] text-muted-foreground">For payments, reports, ageing</p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="orderDate" className="text-xs font-medium">Order Date</Label>
+                      <Input 
+                        id="orderDate" 
+                        name="orderDate" 
+                        type="date"
+                        defaultValue={editingInvoice?.orderDate}
+                        min={minDate}
+                        max={maxDate}
+                        className="h-9 bg-background text-sm"
+                      />
+                      <p className="text-[10px] text-muted-foreground">For fixed discount eligibility only</p>
                     </div>
                   </div>
                 </div>
