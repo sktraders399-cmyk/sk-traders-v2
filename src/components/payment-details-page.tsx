@@ -91,11 +91,11 @@ export default function PaymentDetailsPage({
           const paymentCDRule = supplier.paymentCDRules?.find(
             rule => days >= rule.minDays && days <= rule.maxDays
           )
-          const cdPercentage = paymentCDRule?.percentageRate || 0
+          const cdPercentage = payment.doNotApplyCD ? 0 : (paymentCDRule?.percentageRate || 0)
           
-          const cdEarned = (alloc.allocatedAmount * cdPercentage) / 100
+          const cdEarned = payment.doNotApplyCD ? 0 : ((alloc.allocatedAmount * cdPercentage) / 100)
 
-          const totalCDFromInvoice = expectedDiscounts
+          const totalCDFromInvoice = payment.doNotApplyCD ? 0 : expectedDiscounts
             .filter(ed => ed.invoiceId === invoice.id)
             .reduce((sum, cd) => sum + cd.expectedAmount, 0)
           
@@ -303,6 +303,11 @@ export default function PaymentDetailsPage({
                         ) : (
                           <Badge className="bg-success text-success-foreground">Fully Allocated</Badge>
                         )}
+                        {detail.payment.doNotApplyCD && (
+                          <Badge variant="outline" className="border-warning text-warning-foreground">
+                            No CD
+                          </Badge>
+                        )}
                       </div>
                       <div className="text-sm text-muted-foreground">
                         <span className="font-medium">{detail.supplier.name}</span>
@@ -373,21 +378,27 @@ export default function PaymentDetailsPage({
                                 </Badge>
                               </TableCell>
                               <TableCell className="text-right">
-                                {ai.cdPercentage > 0 ? (
+                                {detail.payment.doNotApplyCD ? (
+                                  <span className="text-muted-foreground">0%</span>
+                                ) : ai.cdPercentage > 0 ? (
                                   <span className="font-semibold text-accent">{ai.cdPercentage}%</span>
                                 ) : (
                                   <span className="text-muted-foreground">-</span>
                                 )}
                               </TableCell>
                               <TableCell className="text-right">
-                                {ai.cdPerMT > 0 ? (
+                                {detail.payment.doNotApplyCD ? (
+                                  <span className="text-muted-foreground">₹0</span>
+                                ) : ai.cdPerMT > 0 ? (
                                   <span className="font-semibold text-accent">{formatCurrency(ai.cdPerMT)}</span>
                                 ) : (
                                   <span className="text-muted-foreground">-</span>
                                 )}
                               </TableCell>
                               <TableCell className="text-right">
-                                {ai.cdEarned > 0 ? (
+                                {detail.payment.doNotApplyCD ? (
+                                  <span className="text-muted-foreground">₹0</span>
+                                ) : ai.cdEarned > 0 ? (
                                   <span className="font-semibold text-accent">{formatCurrency(ai.cdEarned)}</span>
                                 ) : (
                                   <span className="text-muted-foreground">-</span>
