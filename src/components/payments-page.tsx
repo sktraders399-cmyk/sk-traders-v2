@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Plus, CurrencyDollar, Trash, Info, PencilSimple, FunnelSimple } from '@phosphor-icons/react'
@@ -28,6 +29,7 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
   const [editingPayment, setEditingPayment] = useState<Payment | null>(null)
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'))
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
+  const [doNotApplyCD, setDoNotApplyCD] = useState(false)
   
   const fyPayments = payments.filter(p => p.fy === currentFY)
   const fyInvoices = invoices.filter(inv => inv.fy === currentFY)
@@ -86,6 +88,7 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
         supplierId: formData.get('supplierId') as string,
         paymentDate: formData.get('paymentDate') as string,
         amount: parseFloat(formData.get('amount') as string),
+        doNotApplyCD: doNotApplyCD,
       }
       setPayments((prev) => prev.map(p => p.id === editingPayment.id ? updatedPayment : p))
     } else {
@@ -95,6 +98,7 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
         paymentDate: formData.get('paymentDate') as string,
         amount: parseFloat(formData.get('amount') as string),
         isAdvance: false,
+        doNotApplyCD: doNotApplyCD,
         fy: currentFY
       }
       setPayments((prev) => [...prev, payment])
@@ -112,6 +116,7 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
       return
     }
     setEditingPayment(payment)
+    setDoNotApplyCD(payment.doNotApplyCD || false)
     setOpen(true)
   }
 
@@ -135,6 +140,7 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
       return
     }
     setEditingPayment(null)
+    setDoNotApplyCD(false)
     setOpen(true)
   }
 
@@ -213,6 +219,29 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
                   defaultValue={editingPayment?.amount}
                   required 
                 />
+              </div>
+
+              <div className="space-y-3 pt-2 border-t border-border">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="do-not-apply-cd" className="font-semibold">Do Not Apply CD</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Skip Cash Discount calculation for this payment
+                    </p>
+                  </div>
+                  <Switch 
+                    id="do-not-apply-cd"
+                    checked={doNotApplyCD}
+                    onCheckedChange={setDoNotApplyCD}
+                  />
+                </div>
+                {doNotApplyCD && (
+                  <div className="bg-warning/10 border border-warning/20 rounded-lg p-3">
+                    <p className="text-xs text-warning-foreground">
+                      <strong>Note:</strong> No Payment-based CD or Invoice-closed CD will be calculated for this payment. Payment will still allocate via FIFO to invoices.
+                    </p>
+                  </div>
+                )}
               </div>
 
               <Button type="submit" className="w-full">
@@ -370,6 +399,18 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
                                 </Tooltip>
                               ) : (
                                 <Badge variant="secondary">Regular</Badge>
+                              )}
+                              {payment.doNotApplyCD && (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Badge variant="outline" className="ml-2 border-warning text-warning-foreground cursor-help">
+                                      No CD
+                                    </Badge>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>Cash Discount calculation disabled for this payment</p>
+                                  </TooltipContent>
+                                </Tooltip>
                               )}
                             </TableCell>
                             <TableCell>

@@ -80,6 +80,7 @@ export interface Payment {
   paymentDate: string
   amount: number
   isAdvance: boolean
+  doNotApplyCD?: boolean
   fy: string
 }
 

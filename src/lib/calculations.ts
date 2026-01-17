@@ -164,6 +164,10 @@ export function calculateExpectedDiscounts(
       const payment = payments.find(p => p.id === allocation.paymentId)
       if (!payment) continue
       
+      if (payment.doNotApplyCD) {
+        continue
+      }
+      
       const calculatedDays = Math.floor(
         (new Date(payment.paymentDate).getTime() - 
          new Date(invoice.invoiceDate).getTime()) / 
@@ -200,7 +204,7 @@ export function calculateExpectedDiscounts(
         .filter(p => invoiceAllocations.some(a => a.paymentId === p.id))
         .sort((a, b) => new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime())[0]
       
-      if (lastPayment) {
+      if (lastPayment && !lastPayment.doNotApplyCD) {
         const calculatedDaysSinceInvoice = Math.floor(
           (new Date(lastPayment.paymentDate).getTime() - 
            new Date(invoice.invoiceDate).getTime()) / 
