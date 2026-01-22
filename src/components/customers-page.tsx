@@ -3,10 +3,11 @@ import { Customer } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Plus, UserCircle, Trash, Pencil } from '@phosphor-icons/react'
+import { Plus, UserCircle, Trash, Pencil, Warning } from '@phosphor-icons/react'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 
@@ -19,6 +20,8 @@ interface CustomersPageProps {
 export default function CustomersPage({ customers, setCustomers, isLocked = false }: CustomersPageProps) {
   const [open, setOpen] = useState(false)
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null)
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -56,15 +59,23 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
     setEditingCustomer(null)
   }
 
-  const deleteCustomer = (id: string) => {
+  const handleDeleteClick = (customer: Customer) => {
     if (isLocked) {
       toast.error('Cannot delete in locked mode', {
         description: 'Unlock the data in Settings to make changes'
       })
       return
     }
-    if (confirm('Are you sure you want to delete this customer?')) {
-      setCustomers((prev) => prev.filter((c) => c.id !== id))
+    setCustomerToDelete(customer)
+    setDeleteDialogOpen(true)
+  }
+
+  const confirmDelete = () => {
+    if (customerToDelete) {
+      setCustomers((prev) => prev.filter((c) => c.id !== customerToDelete.id))
+      toast.success('Customer deleted successfully')
+      setDeleteDialogOpen(false)
+      setCustomerToDelete(null)
     }
   }
 
@@ -230,7 +241,7 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => deleteCustomer(customer.id)}
+                            onClick={() => handleDeleteClick(customer)}
                             className="text-destructive hover:text-destructive hover:bg-destructive/10"
                           >
                             <Trash size={16} weight="bold" />
@@ -253,6 +264,26 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
           </div>
         </CardContent>
       </Card>
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Warning className="h-5 w-5 text-destructive" weight="fill" />
+              Delete Customer
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete <strong>{customerToDelete?.name}</strong>? This action cannot be undone and will affect all related sales invoices, payments, and reports.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

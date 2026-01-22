@@ -3,11 +3,12 @@ import { Item } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Plus, Package, Trash, Pencil } from '@phosphor-icons/react'
+import { Plus, Package, Trash, Pencil, Warning } from '@phosphor-icons/react'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 
@@ -20,6 +21,8 @@ interface ItemsPageProps {
 export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPageProps) {
   const [open, setOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<Item | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [itemToDelete, setItemToDelete] = useState<Item | null>(null)
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -58,15 +61,23 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
     setEditingItem(null)
   }
 
-  const handleDelete = (id: string) => {
+  const handleDeleteClick = (item: Item) => {
     if (isLocked) {
       toast.error('Cannot delete in locked mode', {
         description: 'Unlock the data in Settings to make changes'
       })
       return
     }
-    if (confirm('Are you sure you want to delete this item?')) {
-      setItems((prev) => prev.filter(item => item.id !== id))
+    setItemToDelete(item)
+    setDeleteDialogOpen(true)
+  }
+
+  const confirmDelete = () => {
+    if (itemToDelete) {
+      setItems((prev) => prev.filter(item => item.id !== itemToDelete.id))
+      toast.success('Item deleted successfully')
+      setDeleteDialogOpen(false)
+      setItemToDelete(null)
     }
   }
 
@@ -269,7 +280,7 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
                           <Button 
                             variant="ghost" 
                             size="sm"
-                            onClick={() => handleDelete(item.id)}
+                            onClick={() => handleDeleteClick(item)}
                             className="text-destructive hover:text-destructive hover:bg-destructive/10"
                           >
                             <Trash size={16} weight="bold" />
@@ -283,6 +294,26 @@ export default function ItemsPage({ items, setItems, isLocked = false }: ItemsPa
           </CardContent>
         </Card>
       )}
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Warning className="h-5 w-5 text-destructive" weight="fill" />
+              Delete Item
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete <strong>{itemToDelete?.name}</strong>? This action cannot be undone and will affect all related invoices and reports.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

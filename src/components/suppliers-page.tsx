@@ -3,9 +3,10 @@ import { Supplier, PaymentCDRule, InvoiceCloseCDRule } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Plus, Trash, Building } from '@phosphor-icons/react'
+import { Plus, Trash, Building, Warning } from '@phosphor-icons/react'
 import { formatCurrency } from '@/lib/calculations'
 import { toast } from 'sonner'
 
@@ -18,6 +19,8 @@ interface SuppliersPageProps {
 export default function SuppliersPage({ suppliers, setSuppliers, isLocked = false }: SuppliersPageProps) {
   const [open, setOpen] = useState(false)
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [supplierToDelete, setSupplierToDelete] = useState<Supplier | null>(null)
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -69,15 +72,23 @@ export default function SuppliersPage({ suppliers, setSuppliers, isLocked = fals
     setEditingSupplier(null)
   }
 
-  const handleDelete = (id: string) => {
+  const handleDeleteClick = (supplier: Supplier) => {
     if (isLocked) {
       toast.error('Cannot delete in locked mode', {
         description: 'Unlock the data in Settings to make changes'
       })
       return
     }
-    if (confirm('Are you sure you want to delete this supplier?')) {
-      setSuppliers((prev) => prev.filter(s => s.id !== id))
+    setSupplierToDelete(supplier)
+    setDeleteDialogOpen(true)
+  }
+
+  const confirmDelete = () => {
+    if (supplierToDelete) {
+      setSuppliers((prev) => prev.filter(s => s.id !== supplierToDelete.id))
+      toast.success('Supplier deleted successfully')
+      setDeleteDialogOpen(false)
+      setSupplierToDelete(null)
     }
   }
 
@@ -164,7 +175,7 @@ export default function SuppliersPage({ suppliers, setSuppliers, isLocked = fals
                       variant="ghost" 
                       size="sm"
                       className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
-                      onClick={() => handleDelete(supplier.id)}
+                      onClick={() => handleDeleteClick(supplier)}
                     >
                       <Trash size={14} />
                     </Button>
@@ -220,6 +231,26 @@ export default function SuppliersPage({ suppliers, setSuppliers, isLocked = fals
           ))
         )}
       </div>
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Warning className="h-5 w-5 text-destructive" weight="fill" />
+              Delete Supplier
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete <strong>{supplierToDelete?.name}</strong>? This action cannot be undone and will affect all related invoices, payments, and reports.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

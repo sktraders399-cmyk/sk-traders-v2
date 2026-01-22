@@ -3,11 +3,12 @@ import { SalesInvoice, Customer, Item, InvoiceItem } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Plus, Receipt, Trash, X, Info, PencilSimple, FunnelSimple } from '@phosphor-icons/react'
+import { Plus, Receipt, Trash, X, Info, PencilSimple, FunnelSimple, Warning } from '@phosphor-icons/react'
 import { formatCurrency, formatMT, getFYMonths, getFYDateRange, formatDateForInput, isDateInFY } from '@/lib/calculations'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
@@ -27,6 +28,8 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
   const [open, setOpen] = useState(false)
   const [invoiceItems, setInvoiceItems] = useState<InvoiceItem[]>([])
   const [editingInvoice, setEditingInvoice] = useState<SalesInvoice | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [invoiceToDelete, setInvoiceToDelete] = useState<SalesInvoice | null>(null)
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'))
   const [selectedCustomer, setSelectedCustomer] = useState<string>('all')
   
@@ -196,15 +199,23 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
     setOpen(true)
   }
 
-  const deleteInvoice = (id: string) => {
+  const handleDeleteClick = (invoice: SalesInvoice) => {
     if (isLocked) {
       toast.error('Cannot delete in locked mode', {
         description: 'Unlock the data in Settings to make changes'
       })
       return
     }
-    if (confirm('Are you sure you want to delete this sales invoice?')) {
-      setSalesInvoices((prev) => prev.filter((inv) => inv.id !== id))
+    setInvoiceToDelete(invoice)
+    setDeleteDialogOpen(true)
+  }
+
+  const confirmDelete = () => {
+    if (invoiceToDelete) {
+      setSalesInvoices((prev) => prev.filter((inv) => inv.id !== invoiceToDelete.id))
+      toast.success('Sales invoice deleted successfully')
+      setDeleteDialogOpen(false)
+      setInvoiceToDelete(null)
     }
   }
 
@@ -593,7 +604,7 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => deleteInvoice(invoice.id)}
+                              onClick={() => handleDeleteClick(invoice)}
                               className="text-destructive hover:text-destructive hover:bg-destructive/10"
                             >
                               <Trash size={16} weight="bold" />
@@ -609,6 +620,28 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
           )}
         </CardContent>
       </Card>
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Warning className="h-5 w-5 text-destructive" weight="fill" />
+              Delete Sales Invoice
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete sales invoice <strong>{invoiceToDelete?.invoiceNo}</strong> for <strong>{getCustomerName(invoiceToDelete?.customerId || '')}</strong>? 
+              <br /><br />
+              This action cannot be undone and will affect all related calculations and reports.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
