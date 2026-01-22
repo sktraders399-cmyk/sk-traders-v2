@@ -970,96 +970,6 @@ function App() {
                 </DialogContent>
               </Dialog>
             </motion.div>
-            
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  className="w-full gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                  disabled={totalDataCount === 0}
-                >
-                  <Database className="h-4 w-4" />
-                  <span className="text-responsive-xs">Clear All Data</span>
-                  {totalDataCount > 0 && (
-                    <Badge variant="secondary" className="ml-auto text-responsive-xs px-1.5 py-0 h-5">
-                      {totalDataCount}
-                    </Badge>
-                  )}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle className="flex items-center gap-2">
-                    <Trash className="h-5 w-5 text-destructive" />
-                    Clear All Data
-                  </AlertDialogTitle>
-                  <AlertDialogDescription className="space-y-3">
-                    <p>
-                      This will permanently delete all data from your system. This action cannot be undone.
-                    </p>
-                    <div className="text-xs bg-muted p-3 rounded-md">
-                      <div className="flex justify-between">
-                        <span>Suppliers:</span>
-                        <span className="font-mono font-semibold">{dataCounts.suppliers}</span>
-                      </div>
-                        <div className="flex justify-between">
-                          <span>Customers:</span>
-                          <span className="font-mono font-semibold">{dataCounts.customers}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Items:</span>
-                          <span className="font-mono font-semibold">{dataCounts.items}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Purchase Invoices:</span>
-                          <span className="font-mono font-semibold">{dataCounts.purchaseInvoices}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Sales Invoices:</span>
-                          <span className="font-mono font-semibold">{dataCounts.salesInvoices}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Payments:</span>
-                          <span className="font-mono font-semibold">{dataCounts.payments}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Cust. Payments:</span>
-                          <span className="font-mono font-semibold">{dataCounts.customerPayments}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Expense Types:</span>
-                          <span className="font-mono font-semibold">{dataCounts.expenseTypes}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Expense Entries:</span>
-                          <span className="font-mono font-semibold">{dataCounts.expenseEntries}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Received Discounts:</span>
-                          <span className="font-mono font-semibold">{dataCounts.receivedDiscounts}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Fixed Schemes:</span>
-                          <span className="font-mono font-semibold">{dataCounts.fixedSchemes}</span>
-                        </div>
-                      </div>
-                      <p className="text-destructive font-semibold">
-                        This action cannot be undone!
-                      </p>
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={handleClearAllData}
-                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                    >
-                      Clear All Data
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
           </motion.div>
         )}
       </motion.aside>
@@ -1174,7 +1084,7 @@ function App() {
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-border">
+                <div className="pt-4 border-t border-border space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="space-y-1">
                       <Label className="font-semibold">Data Lock</Label>
@@ -1201,6 +1111,107 @@ function App() {
                         </>
                       )}
                     </Button>
+                  </div>
+
+                  <div className="pt-4 border-t border-border">
+                    <div className="space-y-3">
+                      <div className="space-y-1">
+                        <Label className="font-semibold text-destructive">Clear All Data</Label>
+                        <p className="text-xs text-muted-foreground">
+                          Permanently delete all data from your system. This action cannot be undone.
+                        </p>
+                      </div>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button 
+                            type="button"
+                            variant="outline" 
+                            size="sm"
+                            className="w-full gap-2 justify-start border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            disabled={totalDataCount === 0}
+                          >
+                            <Trash className="h-4 w-4" />
+                            Clear All Data
+                            {totalDataCount > 0 && (
+                              <Badge variant="secondary" className="ml-auto text-xs px-2 py-0 h-5">
+                                {totalDataCount}
+                              </Badge>
+                            )}
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle className="flex items-center gap-2">
+                              <Trash className="h-5 w-5 text-destructive" />
+                              Clear All Data
+                            </AlertDialogTitle>
+                            <AlertDialogDescription className="space-y-3">
+                              <p>
+                                This will permanently delete all data from your system. This action cannot be undone.
+                              </p>
+                              <div className="text-xs bg-muted p-3 rounded-md space-y-1">
+                                <div className="flex justify-between">
+                                  <span>Suppliers:</span>
+                                  <span className="font-mono font-semibold">{dataCounts.suppliers}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span>Customers:</span>
+                                  <span className="font-mono font-semibold">{dataCounts.customers}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span>Items:</span>
+                                  <span className="font-mono font-semibold">{dataCounts.items}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span>Purchase Invoices:</span>
+                                  <span className="font-mono font-semibold">{dataCounts.purchaseInvoices}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span>Sales Invoices:</span>
+                                  <span className="font-mono font-semibold">{dataCounts.salesInvoices}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span>Payments:</span>
+                                  <span className="font-mono font-semibold">{dataCounts.payments}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span>Cust. Payments:</span>
+                                  <span className="font-mono font-semibold">{dataCounts.customerPayments}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span>Expense Types:</span>
+                                  <span className="font-mono font-semibold">{dataCounts.expenseTypes}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span>Expense Entries:</span>
+                                  <span className="font-mono font-semibold">{dataCounts.expenseEntries}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span>Received Discounts:</span>
+                                  <span className="font-mono font-semibold">{dataCounts.receivedDiscounts}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span>Fixed Schemes:</span>
+                                  <span className="font-mono font-semibold">{dataCounts.fixedSchemes}</span>
+                                </div>
+                              </div>
+                              <p className="text-destructive font-semibold">
+                                This action cannot be undone!
+                              </p>
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={handleClearAllData}
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            >
+                              Clear All Data
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
                   </div>
                 </div>
               </TabsContent>
