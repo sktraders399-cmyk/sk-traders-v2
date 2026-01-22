@@ -1245,3 +1245,35 @@ function App() {
 }
 
 export default App
+                </div>
+              </TabsContent>
+            </Tabs>
+            
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setSettingsDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleSettingsSave}>
+                Save Changes
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <div className="flex-1 overflow-auto">
+          <motion.div 
+            className="px-responsive-xl py-responsive-lg"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.2, delay: 0.1 }}
+          >
+            {renderContent()}
+          </motion.div>
+        </div>
+      </main>
+    </div>
+    </>
+  )
+}
+
+export default App
