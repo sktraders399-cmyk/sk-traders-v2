@@ -642,9 +642,54 @@ function App() {
     )
   }
 
+  useEffect(() => {
+    const handleGlobalEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (settingsDialogOpen) {
+          setSettingsDialogOpen(false)
+          event.preventDefault()
+        } else if (restoreDialogOpen) {
+          setRestoreDialogOpen(false)
+          event.preventDefault()
+        }
+      }
+    }
+
+    document.addEventListener('keydown', handleGlobalEscape)
+    return () => document.removeEventListener('keydown', handleGlobalEscape)
+  }, [settingsDialogOpen, restoreDialogOpen])
+
+  useEffect(() => {
+    const hasSeenEscHint = localStorage.getItem('esc-hint-seen')
+    if (!hasSeenEscHint && (settingsDialogOpen || restoreDialogOpen)) {
+      setTimeout(() => {
+        toast.info('Press ESC to close dialogs', {
+          duration: 3000,
+        })
+        localStorage.setItem('esc-hint-seen', 'true')
+      }, 500)
+    }
+  }, [settingsDialogOpen, restoreDialogOpen])
+
   return (
     <>
       <Toaster position="top-right" richColors />
+      
+      {(settingsDialogOpen || restoreDialogOpen) && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 20 }}
+          transition={{ duration: 0.3 }}
+          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[100] pointer-events-none"
+        >
+          <div className="bg-popover/95 backdrop-blur-sm border border-border rounded-lg px-4 py-2 shadow-lg flex items-center gap-2">
+            <kbd className="px-2 py-1 bg-muted rounded text-xs font-mono font-semibold">ESC</kbd>
+            <span className="text-xs text-muted-foreground">Press to close</span>
+          </div>
+        </motion.div>
+      )}
+      
       <div className="flex h-screen bg-background overflow-hidden">
         <motion.aside 
           initial={false}
