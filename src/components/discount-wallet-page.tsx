@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { ReceivedDiscount, Supplier, PurchaseInvoice, Payment, DiscountCategory, FixedScheme } from '@/lib/types'
+import { ReceivedDiscount, Supplier, PurchaseInvoice, Payment, DiscountCategory, FixedScheme, PendingDiscount } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -210,6 +210,58 @@ export default function DiscountWalletPage({
 
   const supplierMap = new Map(suppliers.map(s => [s.id, s]))
 
+  const groupedPendingByScheme = useMemo(() => {
+    const groups = new Map<string, PendingDiscount & {
+      invoiceCount: number
+      invoices: string[]
+    }>()
+
+    for (const pd of filteredPending) {
+      const key = `${pd.supplierId}-${pd.type}-${pd.schemeName || 'Payment/Invoice CD'}`
+      
+      if (!groups.has(key)) {
+        groups.set(key, {
+          ...pd,
+          id: key,
+          expectedAmount: 0,
+          receivedAmount: 0,
+          pendingAmount: 0,
+          invoiceCount: 0,
+          invoices: [],
+          schemeName: pd.schemeName || (pd.type === 'paymentCD' ? 'Payment CD' : 'Invoice Close CD'),
+          eligibleQuantityMT: 0,
+          ratePerMT: 0
+        })
+      }
+
+      const group = groups.get(key)!
+      group.expectedAmount += pd.expectedAmount
+      group.receivedAmount += pd.receivedAmount
+      group.pendingAmount += pd.pendingAmount
+      group.eligibleQuantityMT += pd.eligibleQuantityMT
+      group.invoiceCount += 1
+      if (pd.invoiceNo) {
+        group.invoices.push(pd.invoiceNo)
+      }
+      
+      if (new Date(pd.earnedDate) < new Date(group.earnedDate)) {
+        group.earnedDate = pd.earnedDate
+      }
+      
+      group.status = group.receivedAmount === 0 ? 'Pending' : 
+                     group.receivedAmount >= group.expectedAmount ? 'Received' : 
+                     'Partially Received'
+      
+      if (group.eligibleQuantityMT > 0 && group.expectedAmount > 0) {
+        group.ratePerMT = group.expectedAmount / group.eligibleQuantityMT
+      }
+    }
+
+    return Array.from(groups.values()).sort((a, b) => 
+      new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime()
+    )
+  }, [filteredPending])
+
   const fyDateRange = getFYDateRange(currentFY)
   const minDate = fyDateRange ? formatDateForInput(fyDateRange.startDate) : undefined
   const maxDate = fyDateRange ? formatDateForInput(fyDateRange.endDate) : undefined
@@ -220,11 +272,11 @@ export default function DiscountWalletPage({
     const monthLabel = selectedMonth === 'all' ? 'All Months' : fyMonths.find(m => m.value === selectedMonth)?.label || 'All Months'
     
     exportDiscountWalletPDF(
-      filteredPending,
+      groupedPendingByScheme,
       filteredReceived,
       suppliers,
       {
-        title: 'Discount Wallet Report',
+        title: 'Discount Wallet Report (Scheme Wise)',
         fy: currentFY,
         generatedDate: new Date().toLocaleString('en-IN'),
         businessName,
@@ -242,10 +294,10 @@ export default function DiscountWalletPage({
     
     exportPendingStatementPDF(
       'wallet',
-      filteredPending,
+      groupedPendingByScheme,
       suppliers,
       {
-        title: 'Pending Discounts Statement',
+        title: 'Pending Discounts Statement (Scheme Wise)',
         fy: currentFY,
         generatedDate: new Date().toLocaleString('en-IN'),
         businessName,
@@ -262,7 +314,7 @@ export default function DiscountWalletPage({
     const monthLabel = selectedMonth === 'all' ? 'All Months' : fyMonths.find(m => m.value === selectedMonth)?.label || 'All Months'
     
     exportDiscountWalletToExcel(
-      filteredPending,
+      groupedPendingByScheme,
       filteredReceived,
       suppliers,
       currentFY,
@@ -466,8 +518,8 @@ export default function DiscountWalletPage({
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold mb-3">Pending Discounts</h3>
-        {filteredPending.length === 0 ? (
+        <h3 className="text-lg font-semibold mb-3">Pending Discounts (Scheme Wise)</h3>
+        {groupedPendingByScheme.length === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-8">
               <TrendUp size={40} className="text-muted-foreground mb-3" />
@@ -483,9 +535,10 @@ export default function DiscountWalletPage({
                 <TableHeader>
                   <TableRow>
                     <TableHead>Supplier</TableHead>
-                    <TableHead>Invoice / Scheme</TableHead>
+                    <TableHead>Scheme Name</TableHead>
                     <TableHead>Type</TableHead>
-                    <TableHead>Earned Date</TableHead>
+                    <TableHead>Invoice Count</TableHead>
+                    <TableHead>Earliest Date</TableHead>
                     <TableHead className="text-right">Expected</TableHead>
                     <TableHead className="text-right">Received</TableHead>
                     <TableHead className="text-right">Pending</TableHead>
@@ -493,32 +546,34 @@ export default function DiscountWalletPage({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredPending
-                    .sort((a, b) => new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime())
-                    .map(pd => {
-                      const supplier = supplierMap.get(pd.supplierId)
-                      const typeLabel = pd.type === 'paymentCD' ? 'Payment CD' : 
-                                       pd.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
-                                       'Fixed Scheme'
-                      
-                      return (
-                        <TableRow key={pd.id}>
-                          <TableCell>{supplier?.name || 'Unknown'}</TableCell>
-                          <TableCell>{pd.invoiceNo || pd.schemeName || '-'}</TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className="text-xs">{typeLabel}</Badge>
-                          </TableCell>
-                          <TableCell>{new Date(pd.earnedDate).toLocaleDateString('en-IN')}</TableCell>
-                          <TableCell className="text-right font-mono">{formatCurrency(pd.expectedAmount)}</TableCell>
-                          <TableCell className="text-right font-mono text-success">{formatCurrency(pd.receivedAmount)}</TableCell>
-                          <TableCell className="text-right font-mono text-warning">{formatCurrency(pd.pendingAmount)}</TableCell>
-                          <TableCell>
-                            {pd.status === 'Pending' && <Badge variant="outline" className="border-warning text-warning">Pending</Badge>}
-                            {pd.status === 'Partially Received' && <Badge className="bg-warning text-warning-foreground">Partial</Badge>}
-                          </TableCell>
-                        </TableRow>
-                      )
-                    })}
+                  {groupedPendingByScheme.map((group, index) => {
+                    const supplier = supplierMap.get(group.supplierId)
+                    const typeLabel = group.type === 'paymentCD' ? 'Payment CD' : 
+                                     group.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                                     'Fixed Scheme'
+                    
+                    return (
+                      <TableRow key={`${group.supplierId}-${group.type}-${group.schemeName}-${index}`}>
+                        <TableCell>{supplier?.name || 'Unknown'}</TableCell>
+                        <TableCell className="font-medium">{group.schemeName}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="text-xs">{typeLabel}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="secondary" className="text-xs font-mono">{group.invoiceCount} inv</Badge>
+                        </TableCell>
+                        <TableCell>{new Date(group.earnedDate).toLocaleDateString('en-IN')}</TableCell>
+                        <TableCell className="text-right font-mono">{formatCurrency(group.expectedAmount)}</TableCell>
+                        <TableCell className="text-right font-mono text-success">{formatCurrency(group.receivedAmount)}</TableCell>
+                        <TableCell className="text-right font-mono text-warning">{formatCurrency(group.pendingAmount)}</TableCell>
+                        <TableCell>
+                          {group.status === 'Pending' && <Badge variant="outline" className="border-warning text-warning">Pending</Badge>}
+                          {group.status === 'Partially Received' && <Badge className="bg-warning text-warning-foreground">Partial</Badge>}
+                          {group.status === 'Received' && <Badge className="bg-success text-success-foreground">Received</Badge>}
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
                 </TableBody>
               </Table>
             </CardContent>
