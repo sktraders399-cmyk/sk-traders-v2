@@ -57,7 +57,7 @@ export default function DiscountWalletPage({
   const [open, setOpen] = useState(false)
   const [dialogType, setDialogType] = useState<'wallet' | 'annual'>('wallet')
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
-  const [selectedCategories, setSelectedCategories] = useState<Set<DiscountCategory>>(
+  const [selectedCategories, setSelectedCategories] = useState<Set<DiscountCategory>>(() => 
     new Set(['paymentCD', 'invoiceCloseCD', 'fixedScheme', 'annual'])
   )
   const [selectedMonth, setSelectedMonth] = useState<string>('all')
@@ -354,19 +354,24 @@ export default function DiscountWalletPage({
     }>()
 
     for (const pd of filteredPending) {
-      const key = `${pd.supplierId}-${pd.type}-${pd.schemeName || 'Payment/Invoice CD'}`
+      const schemeName = pd.schemeName || 
+                        (pd.type === 'paymentCD' ? 'Payment CD' : 
+                         pd.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                         pd.type === 'annual' ? 'Annual Target' : 'Unknown')
+      
+      const key = `${pd.supplierId}-${pd.type}-${schemeName}`
       
       if (!groups.has(key)) {
         groups.set(key, {
           ...pd,
           id: key,
+          schemeName,
           expectedAmount: 0,
           receivedAmount: 0,
           pendingAmount: 0,
           invoiceCount: 0,
           invoices: [],
           invoiceDetails: [],
-          schemeName: pd.schemeName || (pd.type === 'paymentCD' ? 'Payment CD' : pd.type === 'invoiceCloseCD' ? 'Invoice Close CD' : pd.type === 'annual' ? 'Annual Target' : 'Unknown'),
           eligibleQuantityMT: 0,
           ratePerMT: 0,
           isAnnual: pd.isAnnual
@@ -400,9 +405,13 @@ export default function DiscountWalletPage({
       }
     }
 
-    return Array.from(groups.values()).sort((a, b) => 
-      new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime()
-    )
+    return Array.from(groups.values()).sort((a, b) => {
+      const typeOrder = { 'paymentCD': 1, 'invoiceCloseCD': 2, 'fixedScheme': 3, 'annual': 4 }
+      const aOrder = typeOrder[a.type] || 99
+      const bOrder = typeOrder[b.type] || 99
+      if (aOrder !== bOrder) return aOrder - bOrder
+      return new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime()
+    })
   }, [filteredPending])
 
   const fyDateRange = getFYDateRange(currentFY)
@@ -667,7 +676,12 @@ export default function DiscountWalletPage({
           </div>
           
           <div>
-            <Label className="text-xs mb-2 block">Discount Types</Label>
+            <div className="flex items-center justify-between mb-2">
+              <Label className="text-xs">Discount Types</Label>
+              <div className="text-xs text-muted-foreground font-mono">
+                {selectedCategories.size} of 4 selected
+              </div>
+            </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <div className="flex items-center space-x-2">
                 <Checkbox
@@ -786,6 +800,21 @@ export default function DiscountWalletPage({
           <CardContent className="pt-6">
             <div className="text-sm text-muted-foreground mb-1">Expected Discounts</div>
             <div className="text-2xl font-mono font-semibold text-foreground">{formatCurrency(totalExpected)}</div>
+            <div className="flex flex-wrap gap-1 mt-2">
+              {['paymentCD', 'invoiceCloseCD', 'fixedScheme', 'annual'].map(type => {
+                const typeExpected = filteredExpected.filter(e => e.type === type).reduce((sum, e) => sum + e.expectedAmount, 0) +
+                                    (type === 'annual' ? filteredExpectedAnnual.reduce((sum, e) => sum + e.expectedAmount, 0) : 0)
+                const label = type === 'paymentCD' ? 'Pmt CD' : 
+                             type === 'invoiceCloseCD' ? 'Inv CD' : 
+                             type === 'fixedScheme' ? 'Scheme' : 
+                             'Annual'
+                return typeExpected > 0 ? (
+                  <Badge key={type} variant="outline" className="text-[10px] px-1.5 py-0">
+                    {label}: {formatCurrency(typeExpected)}
+                  </Badge>
+                ) : null
+              })}
+            </div>
             <p className="text-xs text-muted-foreground mt-1">
               {selectedMonth === 'all' ? 'All months' : `${fyMonths.find(m => m.value === selectedMonth)?.label}`}
             </p>
@@ -808,14 +837,41 @@ export default function DiscountWalletPage({
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold mb-3">Earned Discounts (Scheme Wise)</h3>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-lg font-semibold">Earned Discounts (Scheme Wise)</h3>
+          <div className="flex gap-2 text-xs">
+            {Array.from(selectedCategories).map(cat => {
+              const count = filteredPending.filter(pd => pd.type === cat).length
+              const label = cat === 'paymentCD' ? 'Payment CD' : 
+                           cat === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                           cat === 'fixedScheme' ? 'Fixed Scheme' : 
+                           cat === 'annual' ? 'Annual' : cat
+              return count > 0 ? (
+                <Badge key={cat} variant="secondary" className="text-xs font-mono">
+                  {label}: {count}
+                </Badge>
+              ) : null
+            })}
+          </div>
+        </div>
         {groupedPendingByScheme.length === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-8">
               <TrendUp size={40} className="text-muted-foreground mb-3" />
-              <p className="text-muted-foreground text-center text-sm">
+              <p className="text-muted-foreground text-center text-sm mb-2">
                 No earned discounts found for the selected filters.
               </p>
+              {selectedCategories.size < 4 && (
+                <p className="text-xs text-muted-foreground text-center">
+                  Try enabling more discount types in the filters above.
+                </p>
+              )}
+              {selectedMonth !== 'all' && (
+                <p className="text-xs text-muted-foreground text-center">
+                  No CDs were earned in {fyMonths.find(m => m.value === selectedMonth)?.label}.
+                  Payment CD and Invoice Close CD are earned when payments are made.
+                </p>
+              )}
             </CardContent>
           </Card>
         ) : (
