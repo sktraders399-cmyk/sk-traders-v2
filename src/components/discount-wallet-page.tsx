@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { ReceivedDiscount, Supplier, PurchaseInvoice, Payment, DiscountCategory, FixedScheme, PendingDiscount } from '@/lib/types'
+import { ReceivedDiscount, Supplier, PurchaseInvoice, Payment, DiscountCategory, FixedScheme, PendingDiscount, ExpectedAnnualDiscount, PendingAnnualDiscount } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -9,15 +9,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Plus, TrendUp, Trash, FunnelSimple, FilePdf, FileText, FileXls, CaretDown, CaretRight } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
 import { 
   formatCurrency, 
+  formatMT,
   calculatePaymentAllocations,
   calculateExpectedDiscounts,
+  calculateExpectedAnnualDiscounts,
   calculateDiscountAllocations,
+  calculateAnnualDiscountAllocations,
   calculatePendingDiscounts,
+  calculatePendingAnnualDiscounts,
   getFYDateRange,
   formatDateForInput,
   isDateInFY,
@@ -51,13 +56,16 @@ export default function DiscountWalletPage({
 }: DiscountWalletPageProps) {
   const [open, setOpen] = useState(false)
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
-  const [selectedCategory, setSelectedCategory] = useState<DiscountCategory>('all')
+  const [selectedCategories, setSelectedCategories] = useState<Set<DiscountCategory>>(
+    new Set(['paymentCD', 'invoiceCloseCD', 'fixedScheme', 'annual'])
+  )
   const [selectedMonth, setSelectedMonth] = useState<string>('all')
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
 
   const fyInvoices = invoices.filter(inv => inv.fy === currentFY)
   const fyPayments = payments.filter(p => p.fy === currentFY)
   const fyReceivedDiscounts = receivedDiscounts.filter(rd => rd.fy === currentFY && rd.type === 'wallet')
+  const fyReceivedAnnual = receivedDiscounts.filter(rd => rd.fy === currentFY && rd.type === 'annual')
 
   const paymentAllocations = useMemo(() => 
     calculatePaymentAllocations(fyPayments, fyInvoices),
@@ -69,9 +77,19 @@ export default function DiscountWalletPage({
     [fyInvoices, fyPayments, paymentAllocations, suppliers, fixedSchemes]
   )
 
+  const expectedAnnual = useMemo(() => 
+    calculateExpectedAnnualDiscounts(fyInvoices, suppliers),
+    [fyInvoices, suppliers]
+  )
+
   const { allocations: discountAllocations, receivedStatus } = useMemo(() => 
     calculateDiscountAllocations(fyReceivedDiscounts, expectedDiscounts),
     [fyReceivedDiscounts, expectedDiscounts]
+  )
+
+  const { allocations: annualAllocations, receivedStatus: annualReceivedStatus } = useMemo(() => 
+    calculateAnnualDiscountAllocations(fyReceivedAnnual, expectedAnnual),
+    [fyReceivedAnnual, expectedAnnual]
   )
 
   const pendingDiscounts = useMemo(() => 
@@ -79,9 +97,36 @@ export default function DiscountWalletPage({
     [expectedDiscounts, discountAllocations, suppliers]
   )
 
+  const pendingAnnual = useMemo(() => 
+    calculatePendingAnnualDiscounts(expectedAnnual, annualAllocations),
+    [expectedAnnual, annualAllocations]
+  )
+
+  const combinedPending = useMemo(() => {
+    const regular = pendingDiscounts.map(pd => ({ ...pd, isAnnual: false }))
+    const annual = pendingAnnual.map(pa => ({
+      id: pa.id,
+      supplierId: pa.supplierId,
+      invoiceId: undefined,
+      schemeId: undefined,
+      type: 'annual' as const,
+      earnedDate: new Date().toISOString().split('T')[0],
+      eligibleQuantityMT: pa.achievedMT,
+      ratePerMT: pa.ratePerMT,
+      expectedAmount: pa.expectedAmount,
+      invoiceNo: undefined,
+      schemeName: 'Annual Target',
+      receivedAmount: pa.receivedAmount,
+      pendingAmount: pa.pendingAmount,
+      status: pa.status,
+      isAnnual: true
+    }))
+    return [...regular, ...annual]
+  }, [pendingDiscounts, pendingAnnual])
+
   const filteredExpected = expectedDiscounts.filter(exp => {
     if (selectedSupplier !== 'all' && exp.supplierId !== selectedSupplier) return false
-    if (selectedCategory !== 'all' && exp.type !== selectedCategory) return false
+    if (!selectedCategories.has(exp.type)) return false
     if (selectedMonth !== 'all') {
       const earnedDate = new Date(exp.earnedDate)
       const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
@@ -90,10 +135,10 @@ export default function DiscountWalletPage({
     return true
   })
 
-  const filteredPending = pendingDiscounts.filter(pd => {
+  const filteredPending = combinedPending.filter(pd => {
     if (selectedSupplier !== 'all' && pd.supplierId !== selectedSupplier) return false
-    if (selectedCategory !== 'all' && pd.type !== selectedCategory) return false
-    if (selectedMonth !== 'all') {
+    if (!selectedCategories.has(pd.type)) return false
+    if (selectedMonth !== 'all' && !pd.isAnnual) {
       const earnedDate = new Date(pd.earnedDate)
       const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
       if (earnedMonth !== selectedMonth) return false
@@ -101,7 +146,10 @@ export default function DiscountWalletPage({
     return true
   })
 
-  const filteredReceived = fyReceivedDiscounts.filter(rd => {
+  const allReceivedDiscounts = [...fyReceivedDiscounts, ...fyReceivedAnnual]
+  const combinedReceivedStatus = new Map([...receivedStatus, ...annualReceivedStatus])
+
+  const filteredReceived = allReceivedDiscounts.filter(rd => {
     if (selectedSupplier !== 'all' && rd.supplierId !== selectedSupplier) return false
     if (selectedMonth !== 'all') {
       const receivedDate = new Date(rd.discountReceivedDate)
@@ -217,6 +265,7 @@ export default function DiscountWalletPage({
       invoiceCount: number
       invoices: string[]
       invoiceDetails: PendingDiscount[]
+      isAnnual?: boolean
     }>()
 
     for (const pd of filteredPending) {
@@ -232,9 +281,10 @@ export default function DiscountWalletPage({
           invoiceCount: 0,
           invoices: [],
           invoiceDetails: [],
-          schemeName: pd.schemeName || (pd.type === 'paymentCD' ? 'Payment CD' : 'Invoice Close CD'),
+          schemeName: pd.schemeName || (pd.type === 'paymentCD' ? 'Payment CD' : pd.type === 'invoiceCloseCD' ? 'Invoice Close CD' : pd.type === 'annual' ? 'Annual Target' : 'Unknown'),
           eligibleQuantityMT: 0,
-          ratePerMT: 0
+          ratePerMT: 0,
+          isAnnual: pd.isAnnual
         })
       }
 
@@ -243,11 +293,14 @@ export default function DiscountWalletPage({
       group.receivedAmount += pd.receivedAmount
       group.pendingAmount += pd.pendingAmount
       group.eligibleQuantityMT += pd.eligibleQuantityMT
-      group.invoiceCount += 1
-      if (pd.invoiceNo) {
-        group.invoices.push(pd.invoiceNo)
+      
+      if (!pd.isAnnual) {
+        group.invoiceCount += 1
+        if (pd.invoiceNo) {
+          group.invoices.push(pd.invoiceNo)
+        }
+        group.invoiceDetails.push(pd)
       }
-      group.invoiceDetails.push(pd)
       
       if (new Date(pd.earnedDate) < new Date(group.earnedDate)) {
         group.earnedDate = pd.earnedDate
@@ -275,6 +328,13 @@ export default function DiscountWalletPage({
 
   const handleExportFullReport = () => {
     const monthLabel = selectedMonth === 'all' ? 'All Months' : fyMonths.find(m => m.value === selectedMonth)?.label || 'All Months'
+    const categoryLabel = Array.from(selectedCategories).map(cat => {
+      if (cat === 'paymentCD') return 'Payment CD'
+      if (cat === 'invoiceCloseCD') return 'Invoice Close CD'
+      if (cat === 'fixedScheme') return 'Fixed Scheme'
+      if (cat === 'annual') return 'Annual Target'
+      return 'All'
+    }).join(', ')
     
     exportDiscountWalletPDF(
       groupedPendingByScheme,
@@ -287,7 +347,7 @@ export default function DiscountWalletPage({
         businessName,
         filters: {
           supplier: selectedSupplier,
-          category: selectedCategory,
+          category: categoryLabel,
           month: monthLabel
         }
       }
@@ -296,6 +356,13 @@ export default function DiscountWalletPage({
 
   const handleExportPendingOnly = () => {
     const monthLabel = selectedMonth === 'all' ? 'All Months' : fyMonths.find(m => m.value === selectedMonth)?.label || 'All Months'
+    const categoryLabel = Array.from(selectedCategories).map(cat => {
+      if (cat === 'paymentCD') return 'Payment CD'
+      if (cat === 'invoiceCloseCD') return 'Invoice Close CD'
+      if (cat === 'fixedScheme') return 'Fixed Scheme'
+      if (cat === 'annual') return 'Annual Target'
+      return 'All'
+    }).join(', ')
     
     exportPendingStatementPDF(
       'wallet',
@@ -308,7 +375,7 @@ export default function DiscountWalletPage({
         businessName,
         filters: {
           supplier: selectedSupplier,
-          category: selectedCategory,
+          category: categoryLabel,
           month: monthLabel
         }
       }
@@ -317,6 +384,13 @@ export default function DiscountWalletPage({
 
   const handleExportExcel = () => {
     const monthLabel = selectedMonth === 'all' ? 'All Months' : fyMonths.find(m => m.value === selectedMonth)?.label || 'All Months'
+    const categoryLabel = Array.from(selectedCategories).map(cat => {
+      if (cat === 'paymentCD') return 'Payment CD'
+      if (cat === 'invoiceCloseCD') return 'Invoice Close CD'
+      if (cat === 'fixedScheme') return 'Fixed Scheme'
+      if (cat === 'annual') return 'Annual Target'
+      return 'All'
+    }).join(', ')
     
     exportDiscountWalletToExcel(
       groupedPendingByScheme,
@@ -325,7 +399,7 @@ export default function DiscountWalletPage({
       currentFY,
       businessName || 'Steel Trading ERP',
       selectedSupplier,
-      selectedCategory,
+      categoryLabel,
       monthLabel
     )
     toast.success('Excel exported successfully')
@@ -457,52 +531,141 @@ export default function DiscountWalletPage({
             Filters
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex gap-4">
-          <div className="flex-1">
-            <Label className="text-xs mb-2 block">Supplier</Label>
-            <Select value={selectedSupplier} onValueChange={setSelectedSupplier}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Suppliers</SelectItem>
-                {suppliers.map(supplier => (
-                  <SelectItem key={supplier.id} value={supplier.id}>
-                    {supplier.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex-1">
+              <Label className="text-xs mb-2 block">Supplier</Label>
+              <Select value={selectedSupplier} onValueChange={setSelectedSupplier}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Suppliers</SelectItem>
+                  {suppliers.map(supplier => (
+                    <SelectItem key={supplier.id} value={supplier.id}>
+                      {supplier.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex-1">
+              <Label className="text-xs mb-2 block">Month</Label>
+              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Months</SelectItem>
+                  {fyMonths.map(month => (
+                    <SelectItem key={month.value} value={month.value}>
+                      {month.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          <div className="flex-1">
-            <Label className="text-xs mb-2 block">Discount Category</Label>
-            <Select value={selectedCategory} onValueChange={(v) => setSelectedCategory(v as DiscountCategory)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
-                <SelectItem value="paymentCD">Payment CD</SelectItem>
-                <SelectItem value="invoiceCloseCD">Invoice Close CD</SelectItem>
-                <SelectItem value="fixedScheme">Fixed Scheme</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex-1">
-            <Label className="text-xs mb-2 block">Month</Label>
-            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Months</SelectItem>
-                {fyMonths.map(month => (
-                  <SelectItem key={month.value} value={month.value}>
-                    {month.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          
+          <div>
+            <Label className="text-xs mb-2 block">Discount Types</Label>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="filter-paymentCD"
+                  checked={selectedCategories.has('paymentCD')}
+                  onCheckedChange={(checked) => {
+                    setSelectedCategories(prev => {
+                      const newSet = new Set(prev)
+                      if (checked) {
+                        newSet.add('paymentCD')
+                      } else {
+                        newSet.delete('paymentCD')
+                      }
+                      return newSet
+                    })
+                  }}
+                />
+                <label
+                  htmlFor="filter-paymentCD"
+                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                >
+                  Payment CD
+                </label>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="filter-invoiceCloseCD"
+                  checked={selectedCategories.has('invoiceCloseCD')}
+                  onCheckedChange={(checked) => {
+                    setSelectedCategories(prev => {
+                      const newSet = new Set(prev)
+                      if (checked) {
+                        newSet.add('invoiceCloseCD')
+                      } else {
+                        newSet.delete('invoiceCloseCD')
+                      }
+                      return newSet
+                    })
+                  }}
+                />
+                <label
+                  htmlFor="filter-invoiceCloseCD"
+                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                >
+                  Invoice Close CD
+                </label>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="filter-fixedScheme"
+                  checked={selectedCategories.has('fixedScheme')}
+                  onCheckedChange={(checked) => {
+                    setSelectedCategories(prev => {
+                      const newSet = new Set(prev)
+                      if (checked) {
+                        newSet.add('fixedScheme')
+                      } else {
+                        newSet.delete('fixedScheme')
+                      }
+                      return newSet
+                    })
+                  }}
+                />
+                <label
+                  htmlFor="filter-fixedScheme"
+                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                >
+                  Fixed Scheme
+                </label>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="filter-annual"
+                  checked={selectedCategories.has('annual')}
+                  onCheckedChange={(checked) => {
+                    setSelectedCategories(prev => {
+                      const newSet = new Set(prev)
+                      if (checked) {
+                        newSet.add('annual')
+                      } else {
+                        newSet.delete('annual')
+                      }
+                      return newSet
+                    })
+                  }}
+                />
+                <label
+                  htmlFor="filter-annual"
+                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                >
+                  Annual Target
+                </label>
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -568,35 +731,39 @@ export default function DiscountWalletPage({
                     const supplier = supplierMap.get(group.supplierId)
                     const typeLabel = group.type === 'paymentCD' ? 'Payment CD' : 
                                      group.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                                     group.type === 'annual' ? 'Annual Target' :
                                      'Fixed Scheme'
                     const groupId = `${group.supplierId}-${group.type}-${group.schemeName}-${index}`
                     const isExpanded = expandedGroups.has(groupId)
+                    const canExpand = !group.isAnnual && group.invoiceCount > 0
                     
                     return (
                       <>
                         <TableRow 
                           key={groupId}
-                          className="cursor-pointer hover:bg-muted/50 transition-colors"
-                          onClick={() => toggleGroup(groupId)}
+                          className={canExpand ? "cursor-pointer hover:bg-muted/50 transition-colors" : ""}
+                          onClick={canExpand ? () => toggleGroup(groupId) : undefined}
                         >
                           <TableCell>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-6 w-6 p-0"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                toggleGroup(groupId)
-                              }}
-                            >
-                              <motion.div
-                                initial={false}
-                                animate={{ rotate: isExpanded ? 90 : 0 }}
-                                transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+                            {canExpand ? (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 w-6 p-0"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  toggleGroup(groupId)
+                                }}
                               >
-                                <CaretRight size={16} weight="bold" />
-                              </motion.div>
-                            </Button>
+                                <motion.div
+                                  initial={false}
+                                  animate={{ rotate: isExpanded ? 90 : 0 }}
+                                  transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+                                >
+                                  <CaretRight size={16} weight="bold" />
+                                </motion.div>
+                              </Button>
+                            ) : null}
                           </TableCell>
                           <TableCell>{supplier?.name || 'Unknown'}</TableCell>
                           <TableCell className="font-medium">{group.schemeName}</TableCell>
@@ -604,9 +771,13 @@ export default function DiscountWalletPage({
                             <Badge variant="outline" className="text-xs">{typeLabel}</Badge>
                           </TableCell>
                           <TableCell>
-                            <Badge variant="secondary" className="text-xs font-mono">{group.invoiceCount} inv</Badge>
+                            {group.isAnnual ? (
+                              <Badge variant="secondary" className="text-xs font-mono">{formatMT(group.eligibleQuantityMT)} MT</Badge>
+                            ) : (
+                              <Badge variant="secondary" className="text-xs font-mono">{group.invoiceCount} inv</Badge>
+                            )}
                           </TableCell>
-                          <TableCell>{new Date(group.earnedDate).toLocaleDateString('en-IN')}</TableCell>
+                          <TableCell>{group.isAnnual ? '-' : new Date(group.earnedDate).toLocaleDateString('en-IN')}</TableCell>
                           <TableCell className="text-right font-mono">{formatCurrency(group.expectedAmount)}</TableCell>
                           <TableCell className="text-right font-mono text-success">{formatCurrency(group.receivedAmount)}</TableCell>
                           <TableCell className="text-right font-mono text-warning">{formatCurrency(group.pendingAmount)}</TableCell>
@@ -617,7 +788,7 @@ export default function DiscountWalletPage({
                           </TableCell>
                         </TableRow>
                         <AnimatePresence initial={false}>
-                          {isExpanded && (
+                          {isExpanded && canExpand && (
                             <TableRow key={`${groupId}-expanded`}>
                               <TableCell colSpan={10} className="p-0 border-0">
                                 <motion.div
@@ -739,7 +910,7 @@ export default function DiscountWalletPage({
                     .sort((a, b) => new Date(b.discountReceivedDate).getTime() - new Date(a.discountReceivedDate).getTime())
                     .map(rd => {
                       const supplier = supplierMap.get(rd.supplierId)
-                      const status = receivedStatus.get(rd.id)
+                      const status = combinedReceivedStatus.get(rd.id)
                       const allocatedAmt = status?.allocated || 0
                       const advanceAmt = status?.advance || 0
                       

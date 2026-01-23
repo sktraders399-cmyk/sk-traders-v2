@@ -116,7 +116,7 @@ export interface ExpectedDiscount {
   supplierId: string
   invoiceId?: string
   schemeId?: string
-  type: 'paymentCD' | 'invoiceCloseCD' | 'fixedScheme'
+  type: 'paymentCD' | 'invoiceCloseCD' | 'fixedScheme' | 'annual'
   earnedDate: string
   eligibleQuantityMT: number
   ratePerMT: number
@@ -147,7 +147,7 @@ export interface PendingAnnualDiscount extends ExpectedAnnualDiscount {
   status: 'Pending' | 'Partially Received' | 'Received'
 }
 
-export type DiscountCategory = 'paymentCD' | 'invoiceCloseCD' | 'fixedScheme' | 'all'
+export type DiscountCategory = 'paymentCD' | 'invoiceCloseCD' | 'fixedScheme' | 'annual' | 'all'
 
 export interface SalesInvoice {
   id: string

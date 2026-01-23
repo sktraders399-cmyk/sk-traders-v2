@@ -530,11 +530,8 @@ function App() {
             <AnnualDiscountPage
               suppliers={safeSuppliers}
               invoices={safeInvoices}
-              receivedDiscounts={safeReceivedDiscounts}
-              setReceivedDiscounts={setReceivedDiscounts}
               currentFY={safeCurrentFY}
               businessName={safeBusinessName}
-              isLocked={safeIsLocked}
             />
           )
         case 'supplier-ledger':
