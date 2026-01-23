@@ -1068,6 +1068,7 @@ export default function DiscountWalletPage({
                   <TableRow>
                     <TableHead>Supplier</TableHead>
                     <TableHead>Discount Received Date</TableHead>
+                    <TableHead>Allocate Type</TableHead>
                     <TableHead>Notes</TableHead>
                     <TableHead className="text-right">Total Amount</TableHead>
                     <TableHead className="text-right">Allocated</TableHead>
@@ -1098,6 +1099,14 @@ export default function DiscountWalletPage({
                         <TableRow key={rd.id}>
                           <TableCell>{supplier?.name || 'Unknown'}</TableCell>
                           <TableCell>{new Date(rd.discountReceivedDate).toLocaleDateString('en-IN')}</TableCell>
+                          <TableCell>
+                            <Badge 
+                              variant={rd.type === 'annual' ? 'default' : 'secondary'}
+                              className={rd.type === 'annual' ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground'}
+                            >
+                              {rd.type === 'annual' ? 'Annual' : 'Other'}
+                            </Badge>
+                          </TableCell>
                           <TableCell className="max-w-xs truncate text-muted-foreground text-sm">{rd.notes || '-'}</TableCell>
                           <TableCell className="text-right font-mono font-semibold">{formatCurrency(rd.amount)}</TableCell>
                           <TableCell className="text-right font-mono text-success">{formatCurrency(allocatedAmt)}</TableCell>
