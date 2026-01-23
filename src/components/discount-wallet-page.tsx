@@ -136,6 +136,55 @@ export default function DiscountWalletPage({
     return true
   })
 
+  const filteredExpectedAnnual = expectedAnnual.filter(exp => {
+    if (selectedSupplier !== 'all' && exp.supplierId !== selectedSupplier) return false
+    if (!selectedCategories.has('annual')) return false
+    if (selectedMonth !== 'all') {
+      return false
+    }
+    return true
+  })
+
+  const filteredExpectedIds = new Set([
+    ...filteredExpected.map(e => e.id),
+    ...filteredExpectedAnnual.map(e => e.id)
+  ])
+
+  const totalExpected = filteredExpected.reduce((sum, exp) => sum + exp.expectedAmount, 0) + 
+                        filteredExpectedAnnual.reduce((sum, exp) => sum + exp.expectedAmount, 0)
+
+  const allReceivedDiscounts = [...fyReceivedDiscounts, ...fyReceivedAnnual]
+  const combinedReceivedStatus = new Map([...receivedStatus, ...annualReceivedStatus])
+
+  const totalReceived = allReceivedDiscounts
+    .reduce((sum, rd) => {
+      if (selectedSupplier !== 'all' && rd.supplierId !== selectedSupplier) return sum
+      
+      const allocationsForRd = rd.type === 'annual' 
+        ? annualAllocations.filter(a => a.receivedDiscountId === rd.id)
+        : discountAllocations.filter(a => a.receivedDiscountId === rd.id)
+      
+      const allocatedToFilteredExpected = allocationsForRd
+        .filter(a => filteredExpectedIds.has(a.expectedDiscountId))
+        .reduce((s, a) => s + a.allocatedAmount, 0)
+      
+      return sum + allocatedToFilteredExpected
+    }, 0)
+
+  const filteredReceived = allReceivedDiscounts.filter(rd => {
+    if (selectedSupplier !== 'all' && rd.supplierId !== selectedSupplier) return false
+    
+    const allocationsForRd = rd.type === 'annual' 
+      ? annualAllocations.filter(a => a.receivedDiscountId === rd.id)
+      : discountAllocations.filter(a => a.receivedDiscountId === rd.id)
+    
+    const hasAllocationToFilteredExpected = allocationsForRd.some(a => 
+      filteredExpectedIds.has(a.expectedDiscountId)
+    )
+    
+    return hasAllocationToFilteredExpected
+  })
+
   const filteredPending = combinedPending.filter(pd => {
     if (selectedSupplier !== 'all' && pd.supplierId !== selectedSupplier) return false
     if (!selectedCategories.has(pd.type)) return false
@@ -147,64 +196,27 @@ export default function DiscountWalletPage({
     }
     return true
   })
-
-  const allReceivedDiscounts = [...fyReceivedDiscounts, ...fyReceivedAnnual]
-  const combinedReceivedStatus = new Map([...receivedStatus, ...annualReceivedStatus])
-
-  const filteredReceived = allReceivedDiscounts.filter(rd => {
-    if (selectedSupplier !== 'all' && rd.supplierId !== selectedSupplier) return false
-    if (selectedMonth !== 'all') {
-      const receivedDate = new Date(rd.discountReceivedDate)
-      const receivedMonth = `${receivedDate.getFullYear()}-${String(receivedDate.getMonth() + 1).padStart(2, '0')}`
-      if (receivedMonth !== selectedMonth) return false
-    }
-    return true
-  })
-
-  const filteredExpectedAnnual = expectedAnnual.filter(exp => {
-    if (selectedSupplier !== 'all' && exp.supplierId !== selectedSupplier) return false
-    if (!selectedCategories.has('annual')) return false
-    return true
-  })
-
-  const totalExpected = filteredExpected.reduce((sum, exp) => sum + exp.expectedAmount, 0) + 
-                        filteredExpectedAnnual.reduce((sum, exp) => sum + exp.expectedAmount, 0)
   
-  const filteredExpectedIds = new Set([
-    ...filteredExpected.map(e => e.id),
-    ...filteredExpectedAnnual.map(e => e.id)
-  ])
-  
-  const totalReceived = allReceivedDiscounts
-    .filter(rd => {
-      if (selectedSupplier !== 'all' && rd.supplierId !== selectedSupplier) return false
-      if (selectedMonth !== 'all') {
-        const receivedDate = new Date(rd.discountReceivedDate)
-        const receivedMonth = `${receivedDate.getFullYear()}-${String(receivedDate.getMonth() + 1).padStart(2, '0')}`
-        if (receivedMonth !== selectedMonth) return false
-      }
-      return true
-    })
-    .reduce((sum, rd) => {
-      const allocationsForRd = rd.type === 'annual' 
-        ? annualAllocations.filter(a => a.receivedDiscountId === rd.id)
-        : discountAllocations.filter(a => a.receivedDiscountId === rd.id)
-      
-      const allocatedToFilteredExpected = allocationsForRd
-        .filter(a => filteredExpectedIds.has(a.expectedDiscountId))
-        .reduce((s, a) => s + a.allocatedAmount, 0)
-      
-      return sum + allocatedToFilteredExpected
-    }, 0)
-  
-  const totalAllocated = filteredReceived.reduce((sum, rd) => {
-    const status = combinedReceivedStatus.get(rd.id)
-    return sum + (status?.allocated || 0)
-  }, 0)
+  const totalAllocated = totalReceived
   
   const totalAdvance = filteredReceived.reduce((sum, rd) => {
     const status = combinedReceivedStatus.get(rd.id)
-    return sum + (status?.advance || 0)
+    const allocated = status?.allocated || 0
+    const advance = status?.advance || 0
+    
+    const allocationsForRd = rd.type === 'annual' 
+      ? annualAllocations.filter(a => a.receivedDiscountId === rd.id)
+      : discountAllocations.filter(a => a.receivedDiscountId === rd.id)
+    
+    const allocatedToFilteredExpected = allocationsForRd
+      .filter(a => filteredExpectedIds.has(a.expectedDiscountId))
+      .reduce((s, a) => s + a.allocatedAmount, 0)
+    
+    const totalAllocatedForThisRd = allocatedToFilteredExpected
+    const totalAmountForThisRd = rd.amount
+    const advanceForFiltered = Math.max(0, totalAmountForThisRd - totalAllocatedForThisRd)
+    
+    return sum + advanceForFiltered
   }, 0)
   
   const totalPending = totalExpected - totalReceived
@@ -975,8 +987,17 @@ export default function DiscountWalletPage({
                     .map(rd => {
                       const supplier = supplierMap.get(rd.supplierId)
                       const status = combinedReceivedStatus.get(rd.id)
-                      const allocatedAmt = status?.allocated || 0
-                      const advanceAmt = status?.advance || 0
+                      
+                      const allocationsForRd = rd.type === 'annual' 
+                        ? annualAllocations.filter(a => a.receivedDiscountId === rd.id)
+                        : discountAllocations.filter(a => a.receivedDiscountId === rd.id)
+                      
+                      const allocatedToFilteredExpected = allocationsForRd
+                        .filter(a => filteredExpectedIds.has(a.expectedDiscountId))
+                        .reduce((s, a) => s + a.allocatedAmount, 0)
+                      
+                      const allocatedAmt = allocatedToFilteredExpected
+                      const advanceAmt = Math.max(0, rd.amount - (status?.allocated || 0))
                       
                       return (
                         <TableRow key={rd.id}>
