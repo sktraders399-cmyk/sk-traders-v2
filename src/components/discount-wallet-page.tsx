@@ -125,39 +125,54 @@ export default function DiscountWalletPage({
     return [...regular, ...annual]
   }, [pendingDiscounts, pendingAnnual])
 
-  const filteredExpected = expectedDiscounts.filter(exp => {
-    if (selectedSupplier !== 'all' && exp.supplierId !== selectedSupplier) return false
-    if (!selectedCategories.has(exp.type)) return false
-    if (selectedMonth !== 'all') {
-      const earnedDate = new Date(exp.earnedDate)
-      const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
-      if (earnedMonth !== selectedMonth) return false
-    }
-    return true
-  })
+  const filteredExpected = useMemo(() => {
+    return expectedDiscounts.filter(exp => {
+      if (selectedSupplier !== 'all' && exp.supplierId !== selectedSupplier) return false
+      if (!selectedCategories.has(exp.type)) return false
+      if (selectedMonth !== 'all') {
+        const earnedDate = new Date(exp.earnedDate)
+        const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
+        if (earnedMonth !== selectedMonth) return false
+      }
+      return true
+    })
+  }, [expectedDiscounts, selectedSupplier, selectedCategories, selectedMonth])
 
-  const filteredExpectedAnnual = expectedAnnual.filter(exp => {
-    if (selectedSupplier !== 'all' && exp.supplierId !== selectedSupplier) return false
-    if (!selectedCategories.has('annual')) return false
-    if (selectedMonth !== 'all') {
-      return false
-    }
-    return true
-  })
+  const filteredExpectedAnnual = useMemo(() => {
+    return expectedAnnual.filter(exp => {
+      if (selectedSupplier !== 'all' && exp.supplierId !== selectedSupplier) return false
+      if (!selectedCategories.has('annual')) return false
+      if (selectedMonth !== 'all') {
+        return false
+      }
+      return true
+    })
+  }, [expectedAnnual, selectedSupplier, selectedCategories, selectedMonth])
 
-  const filteredExpectedIds = new Set([
-    ...filteredExpected.map(e => e.id),
-    ...filteredExpectedAnnual.map(e => e.id)
-  ])
+  const filteredExpectedIds = useMemo(() => {
+    return new Set([
+      ...filteredExpected.map(e => e.id),
+      ...filteredExpectedAnnual.map(e => e.id)
+    ])
+  }, [filteredExpected, filteredExpectedAnnual])
 
-  const totalExpected = filteredExpected.reduce((sum, exp) => sum + exp.expectedAmount, 0) + 
-                        filteredExpectedAnnual.reduce((sum, exp) => sum + exp.expectedAmount, 0)
+  const totalExpected = useMemo(() => {
+    return filteredExpected.reduce((sum, exp) => sum + exp.expectedAmount, 0) + 
+           filteredExpectedAnnual.reduce((sum, exp) => sum + exp.expectedAmount, 0)
+  }, [filteredExpected, filteredExpectedAnnual])
 
-  const allReceivedDiscounts = [...fyReceivedDiscounts, ...fyReceivedAnnual]
-  const combinedReceivedStatus = new Map([...receivedStatus, ...annualReceivedStatus])
+  const allReceivedDiscounts = useMemo(() => 
+    [...fyReceivedDiscounts, ...fyReceivedAnnual],
+    [fyReceivedDiscounts, fyReceivedAnnual]
+  )
 
-  const totalReceived = allReceivedDiscounts
-    .reduce((sum, rd) => {
+  const combinedReceivedStatus = useMemo(() => 
+    new Map([...receivedStatus, ...annualReceivedStatus]),
+    [receivedStatus, annualReceivedStatus]
+  )
+
+  const totalReceived = useMemo(() => {
+    return allReceivedDiscounts.reduce((sum, rd) => {
       if (selectedSupplier !== 'all' && rd.supplierId !== selectedSupplier) return sum
       
       const allocationsForRd = rd.type === 'annual' 
@@ -170,56 +185,63 @@ export default function DiscountWalletPage({
       
       return sum + allocatedToFilteredExpected
     }, 0)
+  }, [allReceivedDiscounts, selectedSupplier, annualAllocations, discountAllocations, filteredExpectedIds])
 
-  const filteredReceived = allReceivedDiscounts.filter(rd => {
-    if (selectedSupplier !== 'all' && rd.supplierId !== selectedSupplier) return false
-    
-    const allocationsForRd = rd.type === 'annual' 
-      ? annualAllocations.filter(a => a.receivedDiscountId === rd.id)
-      : discountAllocations.filter(a => a.receivedDiscountId === rd.id)
-    
-    const hasAllocationToFilteredExpected = allocationsForRd.some(a => 
-      filteredExpectedIds.has(a.expectedDiscountId)
-    )
-    
-    return hasAllocationToFilteredExpected
-  })
+  const filteredReceived = useMemo(() => {
+    return allReceivedDiscounts.filter(rd => {
+      if (selectedSupplier !== 'all' && rd.supplierId !== selectedSupplier) return false
+      
+      const allocationsForRd = rd.type === 'annual' 
+        ? annualAllocations.filter(a => a.receivedDiscountId === rd.id)
+        : discountAllocations.filter(a => a.receivedDiscountId === rd.id)
+      
+      const hasAllocationToFilteredExpected = allocationsForRd.some(a => 
+        filteredExpectedIds.has(a.expectedDiscountId)
+      )
+      
+      return hasAllocationToFilteredExpected
+    })
+  }, [allReceivedDiscounts, selectedSupplier, annualAllocations, discountAllocations, filteredExpectedIds])
 
-  const filteredPending = combinedPending.filter(pd => {
-    if (selectedSupplier !== 'all' && pd.supplierId !== selectedSupplier) return false
-    if (!selectedCategories.has(pd.type)) return false
-    if (selectedMonth !== 'all') {
-      if (pd.isAnnual) return false
-      const earnedDate = new Date(pd.earnedDate)
-      const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
-      if (earnedMonth !== selectedMonth) return false
-    }
-    return true
-  })
+  const filteredPending = useMemo(() => {
+    return combinedPending.filter(pd => {
+      if (selectedSupplier !== 'all' && pd.supplierId !== selectedSupplier) return false
+      if (!selectedCategories.has(pd.type)) return false
+      if (selectedMonth !== 'all') {
+        if (pd.isAnnual) return false
+        const earnedDate = new Date(pd.earnedDate)
+        const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
+        if (earnedMonth !== selectedMonth) return false
+      }
+      return true
+    })
+  }, [combinedPending, selectedSupplier, selectedCategories, selectedMonth])
   
   const totalAllocated = totalReceived
   
-  const totalAdvance = filteredReceived.reduce((sum, rd) => {
-    const status = combinedReceivedStatus.get(rd.id)
-    const allocated = status?.allocated || 0
-    const advance = status?.advance || 0
-    
-    const allocationsForRd = rd.type === 'annual' 
-      ? annualAllocations.filter(a => a.receivedDiscountId === rd.id)
-      : discountAllocations.filter(a => a.receivedDiscountId === rd.id)
-    
-    const allocatedToFilteredExpected = allocationsForRd
-      .filter(a => filteredExpectedIds.has(a.expectedDiscountId))
-      .reduce((s, a) => s + a.allocatedAmount, 0)
-    
-    const totalAllocatedForThisRd = allocatedToFilteredExpected
-    const totalAmountForThisRd = rd.amount
-    const advanceForFiltered = Math.max(0, totalAmountForThisRd - totalAllocatedForThisRd)
-    
-    return sum + advanceForFiltered
-  }, 0)
+  const totalAdvance = useMemo(() => {
+    return filteredReceived.reduce((sum, rd) => {
+      const status = combinedReceivedStatus.get(rd.id)
+      const allocated = status?.allocated || 0
+      const advance = status?.advance || 0
+      
+      const allocationsForRd = rd.type === 'annual' 
+        ? annualAllocations.filter(a => a.receivedDiscountId === rd.id)
+        : discountAllocations.filter(a => a.receivedDiscountId === rd.id)
+      
+      const allocatedToFilteredExpected = allocationsForRd
+        .filter(a => filteredExpectedIds.has(a.expectedDiscountId))
+        .reduce((s, a) => s + a.allocatedAmount, 0)
+      
+      const totalAllocatedForThisRd = allocatedToFilteredExpected
+      const totalAmountForThisRd = rd.amount
+      const advanceForFiltered = Math.max(0, totalAmountForThisRd - totalAllocatedForThisRd)
+      
+      return sum + advanceForFiltered
+    }, 0)
+  }, [filteredReceived, combinedReceivedStatus, annualAllocations, discountAllocations, filteredExpectedIds])
   
-  const totalPending = totalExpected - totalReceived
+  const totalPending = useMemo(() => totalExpected - totalReceived, [totalExpected, totalReceived])
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>, discountType: 'wallet' | 'annual') => {
     e.preventDefault()
