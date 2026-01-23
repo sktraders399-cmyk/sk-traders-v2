@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react'
 import { ReceivedDiscount, Supplier, PurchaseInvoice, Payment, DiscountCategory, FixedScheme, PendingDiscount, ExpectedAnnualDiscount, PendingAnnualDiscount } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -55,6 +55,7 @@ export default function DiscountWalletPage({
   isLocked = false
 }: DiscountWalletPageProps) {
   const [open, setOpen] = useState(false)
+  const [dialogType, setDialogType] = useState<'wallet' | 'annual'>('wallet')
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
   const [selectedCategories, setSelectedCategories] = useState<Set<DiscountCategory>>(
     new Set(['paymentCD', 'invoiceCloseCD', 'fixedScheme', 'annual'])
@@ -138,7 +139,8 @@ export default function DiscountWalletPage({
   const filteredPending = combinedPending.filter(pd => {
     if (selectedSupplier !== 'all' && pd.supplierId !== selectedSupplier) return false
     if (!selectedCategories.has(pd.type)) return false
-    if (selectedMonth !== 'all' && !pd.isAnnual) {
+    if (selectedMonth !== 'all') {
+      if (pd.isAnnual) return false
       const earnedDate = new Date(pd.earnedDate)
       const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
       if (earnedMonth !== selectedMonth) return false
@@ -174,7 +176,7 @@ export default function DiscountWalletPage({
   
   const totalPending = filteredPending.reduce((sum, pd) => sum + pd.pendingAmount, 0)
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>, discountType: 'wallet' | 'annual') => {
     e.preventDefault()
     
     if (isLocked) {
@@ -201,23 +203,38 @@ export default function DiscountWalletPage({
       amount: parseFloat(formData.get('amount') as string),
       notes: formData.get('notes') as string,
       status: 'Allocated',
-      type: 'wallet',
+      type: discountType,
       fy: currentFY
     }
 
     setReceivedDiscounts((prev) => {
       const updated = [...prev, newReceived]
-      const { receivedStatus: newStatus } = calculateDiscountAllocations(
-        updated.filter(rd => rd.type === 'wallet'),
-        expectedDiscounts
-      )
       
-      return updated.map(rd => {
-        if (rd.id !== newReceived.id) return rd
-        const status = newStatus.get(rd.id)
-        if (!status) return { ...rd, status: 'Advance' }
-        return { ...rd, status: status.advance > 0 ? 'Advance' : 'Allocated' }
-      })
+      if (discountType === 'wallet') {
+        const { receivedStatus: newStatus } = calculateDiscountAllocations(
+          updated.filter(rd => rd.type === 'wallet'),
+          expectedDiscounts
+        )
+        
+        return updated.map(rd => {
+          if (rd.id !== newReceived.id) return rd
+          const status = newStatus.get(rd.id)
+          if (!status) return { ...rd, status: 'Advance' }
+          return { ...rd, status: status.advance > 0 ? 'Advance' : 'Allocated' }
+        })
+      } else {
+        const { receivedStatus: newStatus } = calculateAnnualDiscountAllocations(
+          updated.filter(rd => rd.type === 'annual'),
+          expectedAnnual
+        )
+        
+        return updated.map(rd => {
+          if (rd.id !== newReceived.id) return rd
+          const status = newStatus.get(rd.id)
+          if (!status) return { ...rd, status: 'Advance' }
+          return { ...rd, status: status.advance > 0 ? 'Advance' : 'Allocated' }
+        })
+      }
     })
 
     setOpen(false)
@@ -248,13 +265,14 @@ export default function DiscountWalletPage({
     }
   }
 
-  const handleAdd = () => {
+  const handleAdd = (type: 'wallet' | 'annual') => {
     if (isLocked) {
       toast.error('Cannot add in locked mode', {
         description: 'Unlock the data in Settings to make changes'
       })
       return
     }
+    setDialogType(type)
     setOpen(true)
   }
 
@@ -456,16 +474,30 @@ export default function DiscountWalletPage({
           </Button>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" onClick={handleAdd} disabled={suppliers.length === 0}>
+              <Button size="sm" onClick={() => handleAdd('wallet')} disabled={suppliers.length === 0}>
                 <Plus className="mr-2" size={16} />
-                Receive Discount
+                Receive Other Discounts
+              </Button>
+            </DialogTrigger>
+            <DialogTrigger asChild>
+              <Button size="sm" variant="secondary" onClick={() => handleAdd('annual')} disabled={suppliers.length === 0}>
+                <Plus className="mr-2" size={16} />
+                Receive Annual Discount
               </Button>
             </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Record Received Discount</DialogTitle>
+              <DialogTitle>
+                {dialogType === 'wallet' ? 'Record Other Discounts' : 'Record Annual Discount'}
+              </DialogTitle>
+              <DialogDescription>
+                {dialogType === 'wallet' 
+                  ? 'This will allocate to Payment CD, Fixed Scheme, Invoice Close CD, etc. (NOT Annual Discount)'
+                  : 'This will allocate ONLY to Annual Discount'
+                }
+              </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={(e) => handleSubmit(e, dialogType)} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="supplierId">Supplier</Label>
                 <Select name="supplierId" required>
@@ -670,29 +702,28 @@ export default function DiscountWalletPage({
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-3 gap-4">
         <Card>
           <CardContent className="pt-6">
             <div className="text-sm text-muted-foreground mb-1">Expected Discounts</div>
             <div className="text-2xl font-mono font-semibold text-foreground">{formatCurrency(totalExpected)}</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              {selectedMonth === 'all' ? 'All months' : `${fyMonths.find(m => m.value === selectedMonth)?.label}`}
+            </p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-sm text-muted-foreground mb-1">Received (Allocated)</div>
+            <div className="text-sm text-muted-foreground mb-1">Received Amount</div>
             <div className="text-2xl font-mono font-semibold text-success">{formatCurrency(totalAllocated)}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="text-sm text-muted-foreground mb-1">Advance (Unallocated)</div>
-            <div className="text-2xl font-mono font-semibold text-accent">{formatCurrency(totalAdvance)}</div>
+            <p className="text-xs text-muted-foreground mt-1">Against earned discounts</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
             <div className="text-sm text-muted-foreground mb-1">Pending Balance</div>
             <div className="text-2xl font-mono font-semibold text-warning">{formatCurrency(totalPending)}</div>
+            <p className="text-xs text-muted-foreground mt-1">Yet to receive</p>
           </CardContent>
         </Card>
       </div>
