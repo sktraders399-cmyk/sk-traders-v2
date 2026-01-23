@@ -161,20 +161,53 @@ export default function DiscountWalletPage({
     return true
   })
 
-  const totalExpected = filteredExpected.reduce((sum, exp) => sum + exp.expectedAmount, 0)
-  const totalReceived = filteredReceived.reduce((sum, rd) => sum + rd.amount, 0)
+  const filteredExpectedAnnual = expectedAnnual.filter(exp => {
+    if (selectedSupplier !== 'all' && exp.supplierId !== selectedSupplier) return false
+    if (!selectedCategories.has('annual')) return false
+    return true
+  })
+
+  const totalExpected = filteredExpected.reduce((sum, exp) => sum + exp.expectedAmount, 0) + 
+                        filteredExpectedAnnual.reduce((sum, exp) => sum + exp.expectedAmount, 0)
+  
+  const filteredExpectedIds = new Set([
+    ...filteredExpected.map(e => e.id),
+    ...filteredExpectedAnnual.map(e => e.id)
+  ])
+  
+  const totalReceived = allReceivedDiscounts
+    .filter(rd => {
+      if (selectedSupplier !== 'all' && rd.supplierId !== selectedSupplier) return false
+      if (selectedMonth !== 'all') {
+        const receivedDate = new Date(rd.discountReceivedDate)
+        const receivedMonth = `${receivedDate.getFullYear()}-${String(receivedDate.getMonth() + 1).padStart(2, '0')}`
+        if (receivedMonth !== selectedMonth) return false
+      }
+      return true
+    })
+    .reduce((sum, rd) => {
+      const allocationsForRd = rd.type === 'annual' 
+        ? annualAllocations.filter(a => a.receivedDiscountId === rd.id)
+        : discountAllocations.filter(a => a.receivedDiscountId === rd.id)
+      
+      const allocatedToFilteredExpected = allocationsForRd
+        .filter(a => filteredExpectedIds.has(a.expectedDiscountId))
+        .reduce((s, a) => s + a.allocatedAmount, 0)
+      
+      return sum + allocatedToFilteredExpected
+    }, 0)
   
   const totalAllocated = filteredReceived.reduce((sum, rd) => {
-    const status = receivedStatus.get(rd.id)
+    const status = combinedReceivedStatus.get(rd.id)
     return sum + (status?.allocated || 0)
   }, 0)
   
   const totalAdvance = filteredReceived.reduce((sum, rd) => {
-    const status = receivedStatus.get(rd.id)
+    const status = combinedReceivedStatus.get(rd.id)
     return sum + (status?.advance || 0)
   }, 0)
   
-  const totalPending = filteredPending.reduce((sum, pd) => sum + pd.pendingAmount, 0)
+  const totalPending = totalExpected - totalReceived
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>, discountType: 'wallet' | 'annual') => {
     e.preventDefault()
