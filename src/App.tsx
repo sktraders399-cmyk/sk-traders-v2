@@ -186,6 +186,8 @@ function App() {
   const [tempGstPercentage, setTempGstPercentage] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [sidebarExpanded, setSidebarExpanded] = useState(true)
+  const [isHoveringsidebar, setIsHoveringsidebar] = useState(false)
+  const sidebarRef = useRef<HTMLElement>(null)
 
   const safeSuppliers = suppliers || []
   const safeCustomers = customers || []
@@ -671,6 +673,27 @@ function App() {
     }
   }, [settingsDialogOpen, restoreDialogOpen])
 
+  useEffect(() => {
+    const handleMouseEnter = () => {
+      setIsHoveringsidebar(true)
+    }
+
+    const handleMouseLeave = () => {
+      setIsHoveringsidebar(false)
+    }
+
+    const sidebar = sidebarRef.current
+    if (sidebar) {
+      sidebar.addEventListener('mouseenter', handleMouseEnter)
+      sidebar.addEventListener('mouseleave', handleMouseLeave)
+      
+      return () => {
+        sidebar.removeEventListener('mouseenter', handleMouseEnter)
+        sidebar.removeEventListener('mouseleave', handleMouseLeave)
+      }
+    }
+  }, [])
+
   return (
     <>
       <Toaster position="top-right" richColors />
@@ -692,9 +715,10 @@ function App() {
       
       <div className="flex h-screen bg-background overflow-hidden">
         <motion.aside 
+          ref={sidebarRef}
           initial={false}
           animate={{ 
-            width: sidebarExpanded ? 256 : 64
+            width: (sidebarExpanded || isHoveringsidebar) ? 256 : 64
           }}
           transition={{ 
             duration: 0.3,
@@ -703,12 +727,12 @@ function App() {
           className="bg-sidebar border-r border-sidebar-border flex flex-col shadow-lg overflow-hidden relative"
         >
         <div className="px-responsive-lg py-responsive-md border-b border-sidebar-border flex-shrink-0">
-          <div className="flex items-center gap-responsive-sm mb-1 group cursor-pointer" onClick={sidebarExpanded ? handleSettingsOpen : undefined}>
+          <div className="flex items-center gap-responsive-sm mb-1 group cursor-pointer" onClick={(sidebarExpanded || isHoveringsidebar) ? handleSettingsOpen : undefined}>
             <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-gradient-to-br from-sidebar-primary via-accent to-sidebar-primary/80 flex items-center justify-center shadow-md ring-1 ring-sidebar-border/20">
               <Buildings className="h-6 w-6 text-primary-foreground drop-shadow-sm" weight="duotone" />
             </div>
             <AnimatePresence mode="wait">
-              {sidebarExpanded && (
+              {(sidebarExpanded || isHoveringsidebar) && (
                 <motion.div
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
@@ -724,7 +748,7 @@ function App() {
               )}
             </AnimatePresence>
             <AnimatePresence mode="wait">
-              {sidebarExpanded && (
+              {(sidebarExpanded || isHoveringsidebar) && (
                 <motion.div
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 0, scale: 1 }}
@@ -759,11 +783,11 @@ function App() {
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   transition={{ duration: 0.15 }}
-                  title={!sidebarExpanded ? 'Dashboard' : undefined}
+                  title={!(sidebarExpanded || isHoveringsidebar) ? 'Dashboard' : undefined}
                 >
                   <SquaresFour className="h-5 w-5 flex-shrink-0" weight="duotone" />
                   <AnimatePresence mode="wait">
-                    {sidebarExpanded && (
+                    {(sidebarExpanded || isHoveringsidebar) && (
                       <motion.span
                         initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
@@ -782,7 +806,7 @@ function App() {
               </div>
 
               <AnimatePresence mode="wait">
-                {sidebarExpanded ? (
+                {(sidebarExpanded || isHoveringsidebar) ? (
                   <motion.div
                     key="expanded-nav"
                     initial={{ opacity: 0, x: -20 }}
@@ -930,7 +954,7 @@ function App() {
           </div>
         </ScrollArea>
 
-        {sidebarExpanded && (
+        {(sidebarExpanded || isHoveringsidebar) && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
