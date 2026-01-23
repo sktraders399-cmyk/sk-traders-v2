@@ -351,6 +351,7 @@ export default function DiscountWalletPage({
       invoices: string[]
       invoiceDetails: PendingDiscount[]
       isAnnual?: boolean
+      earnedMonthDisplay?: string
     }>()
 
     for (const pd of filteredPending) {
@@ -374,7 +375,8 @@ export default function DiscountWalletPage({
           invoiceDetails: [],
           eligibleQuantityMT: 0,
           ratePerMT: 0,
-          isAnnual: pd.isAnnual
+          isAnnual: pd.isAnnual,
+          earnedMonthDisplay: selectedMonth !== 'all' ? selectedMonth : undefined
         })
       }
 
@@ -412,7 +414,7 @@ export default function DiscountWalletPage({
       if (aOrder !== bOrder) return aOrder - bOrder
       return new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime()
     })
-  }, [filteredPending])
+  }, [filteredPending, selectedMonth])
 
   const fyDateRange = getFYDateRange(currentFY)
   const minDate = fyDateRange ? formatDateForInput(fyDateRange.startDate) : undefined
@@ -945,6 +947,10 @@ export default function DiscountWalletPage({
                           </TableCell>
                           <TableCell>
                             {group.isAnnual ? '-' : (() => {
+                              if (selectedMonth !== 'all' && group.earnedMonthDisplay) {
+                                const monthLabel = fyMonths.find(m => m.value === group.earnedMonthDisplay)?.label
+                                return monthLabel || '-'
+                              }
                               const date = new Date(group.earnedDate)
                               return date.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
                             })()}

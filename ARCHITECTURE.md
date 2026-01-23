@@ -107,7 +107,9 @@ Algorithm Overview:
 - Find applicable rule and calculate based on quantity
 
 ### Fixed Scheme Calculation
-- Check if invoice date falls within scheme date range
+- Check if order date (or invoice date if order date is missing) falls within scheme date range
+- Eligibility is determined by Order Date
+- Discount is earned and reported using Invoice Date
 - Calculate based on quantity and scheme rate
 
 ### Annual Discount Calculation
