@@ -98,7 +98,7 @@ export default function DiscountWalletPage({
       const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
       if (earnedMonth !== selectedMonth) return false
     }
-    return pd.status !== 'Received'
+    return true
   })
 
   const filteredReceived = fyReceivedDiscounts.filter(rd => {
@@ -302,7 +302,7 @@ export default function DiscountWalletPage({
       groupedPendingByScheme,
       suppliers,
       {
-        title: 'Pending Discounts Statement (Scheme Wise)',
+        title: 'Earned Discounts Statement (Scheme Wise)',
         fy: currentFY,
         generatedDate: new Date().toLocaleString('en-IN'),
         businessName,
@@ -360,7 +360,7 @@ export default function DiscountWalletPage({
             disabled={filteredPending.length === 0}
           >
             <FileText className="mr-2" size={16} />
-            Pending PDF
+            Earned PDF
           </Button>
           <Button 
             variant="outline" 
@@ -535,13 +535,13 @@ export default function DiscountWalletPage({
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold mb-3">Pending Discounts (Scheme Wise)</h3>
+        <h3 className="text-lg font-semibold mb-3">Earned Discounts (Scheme Wise)</h3>
         {groupedPendingByScheme.length === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-8">
               <TrendUp size={40} className="text-muted-foreground mb-3" />
               <p className="text-muted-foreground text-center text-sm">
-                No pending discounts. All expected discounts have been received.
+                No earned discounts found for the selected filters.
               </p>
             </CardContent>
           </Card>

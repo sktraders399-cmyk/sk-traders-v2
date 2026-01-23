@@ -77,15 +77,14 @@ export function exportDiscountWalletToExcel(
   csv += `Advance (Unallocated),${formatCurrency(totalAdvance)}\n`
   csv += `Pending Balance,${formatCurrency(totalPending)}\n`
   
-  csv += `\nPENDING DISCOUNTS\n`
+  csv += `\nEARNED DISCOUNTS\n`
   csv += `Supplier,Invoice/Scheme,Type,Earned Date,Expected,Received,Pending,Status\n`
   
   const pendingData = pendingDiscounts
-    .filter(pd => pd.status !== 'Received')
     .sort((a, b) => new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime())
   
   if (pendingData.length === 0) {
-    csv += `No pending discounts\n`
+    csv += `No earned discounts\n`
   } else {
     pendingData.forEach(pd => {
       const supplier = supplierMap.get(pd.supplierId)
@@ -157,13 +156,13 @@ export function exportAnnualDiscountToExcel(
   csv += `Advance (Unallocated),${formatCurrency(totalAdvance)}\n`
   csv += `Pending Balance,${formatCurrency(totalPending)}\n`
   
-  csv += `\nPENDING ANNUAL DISCOUNTS\n`
+  csv += `\nEARNED ANNUAL DISCOUNTS\n`
   csv += `Supplier,Target MT,Achieved MT,Rate/MT,Expected,Received,Pending,Status\n`
   
-  const pendingData = pendingAnnual.filter(pd => pd.status !== 'Received')
+  const pendingData = pendingAnnual
   
   if (pendingData.length === 0) {
-    csv += `No pending annual discounts\n`
+    csv += `No earned annual discounts\n`
   } else {
     pendingData.forEach(pd => {
       csv += `${escapeCSV(pd.supplierName)},`

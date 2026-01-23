@@ -71,7 +71,7 @@ export default function AnnualDiscountPage({
 
   const filteredPending = pendingAnnual.filter(pd => {
     if (selectedSupplier !== 'all' && pd.supplierId !== selectedSupplier) return false
-    return pd.status !== 'Received'
+    return true
   })
 
   const filteredReceived = fyReceivedAnnual.filter(rd => {
@@ -208,7 +208,7 @@ export default function AnnualDiscountPage({
       filteredPending,
       suppliers,
       {
-        title: 'Pending Annual Discounts Statement',
+        title: 'Earned Annual Discounts Statement',
         fy: currentFY,
         generatedDate: new Date().toLocaleString('en-IN'),
         businessName,
@@ -248,7 +248,7 @@ export default function AnnualDiscountPage({
             disabled={filteredPending.length === 0}
           >
             <FileText className="mr-2" size={16} />
-            Pending PDF
+            Earned PDF
           </Button>
           <Button 
             variant="outline" 
@@ -400,13 +400,13 @@ export default function AnnualDiscountPage({
       ) : (
         <>
           <div>
-            <h3 className="text-lg font-semibold mb-3">Pending Annual Discounts</h3>
+            <h3 className="text-lg font-semibold mb-3">Earned Annual Discounts</h3>
             {filteredPending.length === 0 ? (
               <Card>
                 <CardContent className="flex flex-col items-center justify-center py-8">
                   <Target size={40} className="text-muted-foreground mb-3" />
                   <p className="text-muted-foreground text-center text-sm">
-                    No pending annual discounts. All expected amounts have been received.
+                    No earned annual discounts found for the selected filters.
                   </p>
                 </CardContent>
               </Card>
@@ -439,6 +439,7 @@ export default function AnnualDiscountPage({
                           <TableCell>
                             {pd.status === 'Pending' && <Badge variant="outline" className="border-warning text-warning">Pending</Badge>}
                             {pd.status === 'Partially Received' && <Badge className="bg-warning text-warning-foreground">Partial</Badge>}
+                            {pd.status === 'Received' && <Badge className="bg-success text-success-foreground">Received</Badge>}
                           </TableCell>
                         </TableRow>
                       ))}

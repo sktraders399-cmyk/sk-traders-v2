@@ -101,11 +101,10 @@ export function exportDiscountWalletPDF(
 
   doc.setFontSize(11)
   doc.setFont('helvetica', 'bold')
-  doc.text('Pending Discounts', 14, yPos)
+  doc.text('Earned Discounts', 14, yPos)
   yPos += 2
 
   const pendingTableData = pendingDiscounts
-    .filter(pd => pd.status !== 'Received')
     .sort((a, b) => new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime())
     .map(pd => {
       const supplier = supplierMap.get(pd.supplierId)
@@ -128,7 +127,7 @@ export function exportDiscountWalletPDF(
   autoTable(doc, {
     startY: yPos,
     head: [['Supplier', 'Invoice/Scheme', 'Type', 'Earned Date', 'Expected', 'Received', 'Pending', 'Status']],
-    body: pendingTableData.length > 0 ? pendingTableData : [['No pending discounts', '', '', '', '', '', '', '']],
+    body: pendingTableData.length > 0 ? pendingTableData : [['No earned discounts', '', '', '', '', '', '', '']],
     theme: 'grid',
     headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
     bodyStyles: { fontSize: 8 },
@@ -251,11 +250,10 @@ export function exportAnnualDiscountPDF(
 
   doc.setFontSize(11)
   doc.setFont('helvetica', 'bold')
-  doc.text('Pending Annual Discounts', 14, tableYPos)
+  doc.text('Earned Annual Discounts', 14, tableYPos)
   tableYPos += 2
 
   const pendingTableData = pendingAnnual
-    .filter(pd => pd.status !== 'Received')
     .map(pd => [
       pd.supplierName,
       formatMT(pd.targetMT),
@@ -270,7 +268,7 @@ export function exportAnnualDiscountPDF(
   autoTable(doc, {
     startY: tableYPos,
     head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate/MT', 'Expected', 'Received', 'Pending', 'Status']],
-    body: pendingTableData.length > 0 ? pendingTableData : [['No pending annual discounts', '', '', '', '', '', '', '']],
+    body: pendingTableData.length > 0 ? pendingTableData : [['No earned annual discounts', '', '', '', '', '', '', '']],
     theme: 'grid',
     headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
     bodyStyles: { fontSize: 8 },
@@ -382,7 +380,6 @@ export function exportPendingStatementPDF(
     doc.text(formatCurrency(totalPending), 200, yPos + 8)
 
     const tableData = walletPending
-      .filter(pd => pd.status !== 'Received')
       .sort((a, b) => new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime())
       .map(pd => {
         const supplier = supplierMap.get(pd.supplierId)
@@ -405,7 +402,7 @@ export function exportPendingStatementPDF(
     autoTable(doc, {
       startY: yPos + 15,
       head: [['Supplier', 'Invoice/Scheme', 'Type', 'Earned Date', 'Expected', 'Received', 'Pending', 'Status']],
-      body: tableData.length > 0 ? tableData : [['No pending discounts', '', '', '', '', '', '', '']],
+      body: tableData.length > 0 ? tableData : [['No earned discounts', '', '', '', '', '', '', '']],
       theme: 'grid',
       headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
       bodyStyles: { fontSize: 8 },
@@ -430,7 +427,6 @@ export function exportPendingStatementPDF(
     doc.text(formatCurrency(totalPending), 200, yPos + 8)
 
     const tableData = annualPending
-      .filter(pd => pd.status !== 'Received')
       .map(pd => [
         pd.supplierName,
         formatMT(pd.targetMT),
@@ -445,7 +441,7 @@ export function exportPendingStatementPDF(
     autoTable(doc, {
       startY: yPos + 15,
       head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate/MT', 'Expected', 'Received', 'Pending', 'Status']],
-      body: tableData.length > 0 ? tableData : [['No pending annual discounts', '', '', '', '', '', '', '']],
+      body: tableData.length > 0 ? tableData : [['No earned annual discounts', '', '', '', '', '', '', '']],
       theme: 'grid',
       headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
       bodyStyles: { fontSize: 8 },
