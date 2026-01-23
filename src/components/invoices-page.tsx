@@ -37,6 +37,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
   const [additionalCostBasicRate, setAdditionalCostBasicRate] = useState<number>(0)
   const [additionalCostFinal, setAdditionalCostFinal] = useState<number>(0)
+  const [roundOffAdjustment, setRoundOffAdjustment] = useState<number>(0)
   
   const fyInvoices = invoices.filter(inv => inv.fy === currentFY)
   const fyMonths = getFYMonths(currentFY)
@@ -123,6 +124,15 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
     setAdditionalCostFinal(finalCost)
   }
 
+  const handleRoundOff = () => {
+    const totalAmt = invoiceItems.reduce((sum, item) => sum + item.amount, 0)
+    const currentTotal = totalAmt + additionalCostFinal
+    const roundedTotal = Math.round(currentTotal)
+    const adjustment = parseFloat((roundedTotal - currentTotal).toFixed(2))
+    setRoundOffAdjustment(adjustment)
+    toast.success(`Round-off adjustment: ${adjustment >= 0 ? '+' : ''}${formatCurrency(adjustment)}`)
+  }
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     
@@ -179,7 +189,8 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
       ? parseFloat((additionalCostBasicRate * (1 + gstPercentage / 100)).toFixed(2))
       : parseFloat(formData.get('additionalCost') as string) || 0
     const additionalCostRemarks = (formData.get('additionalCostRemarks') as string) || ''
-    const finalInvoiceAmount = parseFloat((totalAmt + additionalCost).toFixed(2))
+    const roundOffAdjustment = parseFloat(formData.get('roundOffAdjustment') as string) || 0
+    const finalInvoiceAmount = parseFloat((totalAmt + additionalCost + roundOffAdjustment).toFixed(2))
 
     if (editingInvoice) {
       const updated: PurchaseInvoice = {
@@ -194,6 +205,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         additionalCost: additionalCost,
         additionalCostBasicRate: additionalCostBasicRate || undefined,
         additionalCostRemarks: additionalCostRemarks || undefined,
+        roundOffAdjustment: roundOffAdjustment || undefined,
       }
       setInvoices((prev) => prev.map(inv => inv.id === editingInvoice.id ? updated : inv))
     } else {
@@ -209,6 +221,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         additionalCost: additionalCost,
         additionalCostBasicRate: additionalCostBasicRate || undefined,
         additionalCostRemarks: additionalCostRemarks || undefined,
+        roundOffAdjustment: roundOffAdjustment || undefined,
         fy: currentFY
       }
       setInvoices((prev) => [...prev, invoice])
@@ -235,11 +248,13 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
       }
       setAdditionalCostBasicRate(0)
       setAdditionalCostFinal(0)
+      setRoundOffAdjustment(0)
     } else if (!newOpen) {
       setInvoiceItems([])
       setEditingInvoice(null)
       setAdditionalCostBasicRate(0)
       setAdditionalCostFinal(0)
+      setRoundOffAdjustment(0)
     }
   }
 
@@ -254,6 +269,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
     setInvoiceItems(invoice.items || [])
     setAdditionalCostBasicRate(invoice.additionalCostBasicRate || 0)
     setAdditionalCostFinal(invoice.additionalCost || 0)
+    setRoundOffAdjustment(invoice.roundOffAdjustment || 0)
     setOpen(true)
   }
 
@@ -617,23 +633,35 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                                   <span className="font-mono font-semibold text-foreground">{formatCurrency(additionalCostFinal)}</span>
                                 </div>
                               </div>
-                              <div className="h-px bg-border"></div>
-                              <div className="flex items-center justify-between text-xs">
-                                <div className="flex items-center gap-2">
-                                  <span className="text-muted-foreground font-medium">Final Invoice Amount:</span>
-                                  <span className="font-mono font-bold text-base text-primary">{formatCurrency(totalInvoiceAmount + additionalCostFinal)}</span>
-                                </div>
-                              </div>
                             </>
                           )}
-                          {!(additionalCostBasicRate > 0 || additionalCostFinal > 0) && (
-                            <div className="flex items-center justify-between text-xs pt-1">
+                          {roundOffAdjustment !== 0 && (
+                            <div className="flex items-center justify-between text-xs">
                               <div className="flex items-center gap-2">
-                                <span className="text-muted-foreground font-medium">Final Invoice Amount:</span>
-                                <span className="font-mono font-bold text-base text-primary">{formatCurrency(totalInvoiceAmount)}</span>
+                                <span className="text-muted-foreground">Round-off:</span>
+                                <span className="font-mono font-semibold text-foreground">{roundOffAdjustment >= 0 ? '+' : ''}{formatCurrency(roundOffAdjustment)}</span>
                               </div>
                             </div>
                           )}
+                          <div className="h-px bg-border"></div>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs text-muted-foreground font-medium">Final Invoice Amount:</span>
+                                <span className="font-mono font-bold text-base text-primary">{formatCurrency(totalInvoiceAmount + additionalCostFinal + roundOffAdjustment)}</span>
+                              </div>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 text-xs px-2.5 gap-1.5"
+                                onClick={handleRoundOff}
+                              >
+                                Round Off
+                              </Button>
+                            </div>
+                          </div>
+                          <input type="hidden" name="roundOffAdjustment" value={roundOffAdjustment} />
                         </div>
                       </div>
                     </div>

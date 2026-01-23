@@ -71,6 +71,7 @@ export interface PurchaseInvoice {
   additionalCost?: number
   additionalCostBasicRate?: number
   additionalCostRemarks?: string
+  roundOffAdjustment?: number
   fy: string
 }
 

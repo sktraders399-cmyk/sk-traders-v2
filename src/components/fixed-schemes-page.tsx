@@ -22,6 +22,29 @@ interface FixedSchemesPageProps {
 
 type SchemeStatus = 'all' | 'active' | 'expired' | 'upcoming'
 
+const generateMonthOptions = (): { value: string; label: string }[] => {
+  const months: { value: string; label: string }[] = [{ value: 'all', label: 'All Months' }]
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  
+  const now = new Date()
+  const currentYear = now.getFullYear()
+  const currentMonth = now.getMonth()
+  
+  for (let yearOffset = 0; yearOffset >= -2; yearOffset--) {
+    const year = currentYear + yearOffset
+    const startMonth = yearOffset === 0 ? currentMonth : 11
+    const endMonth = yearOffset === -2 ? currentMonth : 0
+    
+    for (let m = startMonth; m >= endMonth; m--) {
+      const monthValue = `${year}-${String(m + 1).padStart(2, '0')}`
+      const monthLabel = `${monthNames[m]} ${year}`
+      months.push({ value: monthValue, label: monthLabel })
+    }
+  }
+  
+  return months
+}
+
 export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppliers, isLocked = false }: FixedSchemesPageProps) {
   const [open, setOpen] = useState(false)
   const [editingScheme, setEditingScheme] = useState<FixedScheme | null>(null)
@@ -29,7 +52,10 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
   const [schemeToDelete, setSchemeToDelete] = useState<FixedScheme | null>(null)
   const [statusFilter, setStatusFilter] = useState<SchemeStatus>('all')
   const [supplierFilter, setSupplierFilter] = useState<string>('all')
-  const [monthFilter, setMonthFilter] = useState<string>('all')
+  const [monthFilter, setMonthFilter] = useState<string>(() => {
+    const now = new Date()
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  })
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -335,13 +361,18 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
 
             <div className="space-y-2">
               <Label htmlFor="month-filter">Month</Label>
-              <Input 
-                id="month-filter"
-                type="month"
-                value={monthFilter === 'all' ? '' : monthFilter}
-                onChange={(e) => setMonthFilter(e.target.value || 'all')}
-                placeholder="All Months"
-              />
+              <Select value={monthFilter} onValueChange={setMonthFilter}>
+                <SelectTrigger id="month-filter">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {generateMonthOptions().map((month) => (
+                    <SelectItem key={month.value} value={month.value}>
+                      {month.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </CardHeader>
