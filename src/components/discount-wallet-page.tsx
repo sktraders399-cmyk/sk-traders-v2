@@ -9,8 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
-import { Plus, TrendUp, Trash, FunnelSimple, FilePdf, FileText, FileXls } from '@phosphor-icons/react'
+import { Plus, TrendUp, Trash, FunnelSimple, FilePdf, FileText, FileXls, CaretDown, CaretRight } from '@phosphor-icons/react'
 import { toast } from 'sonner'
+import { motion, AnimatePresence } from 'framer-motion'
 import { 
   formatCurrency, 
   calculatePaymentAllocations,
@@ -52,6 +53,7 @@ export default function DiscountWalletPage({
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
   const [selectedCategory, setSelectedCategory] = useState<DiscountCategory>('all')
   const [selectedMonth, setSelectedMonth] = useState<string>('all')
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
 
   const fyInvoices = invoices.filter(inv => inv.fy === currentFY)
   const fyPayments = payments.filter(p => p.fy === currentFY)
@@ -214,6 +216,7 @@ export default function DiscountWalletPage({
     const groups = new Map<string, PendingDiscount & {
       invoiceCount: number
       invoices: string[]
+      invoiceDetails: PendingDiscount[]
     }>()
 
     for (const pd of filteredPending) {
@@ -228,6 +231,7 @@ export default function DiscountWalletPage({
           pendingAmount: 0,
           invoiceCount: 0,
           invoices: [],
+          invoiceDetails: [],
           schemeName: pd.schemeName || (pd.type === 'paymentCD' ? 'Payment CD' : 'Invoice Close CD'),
           eligibleQuantityMT: 0,
           ratePerMT: 0
@@ -243,6 +247,7 @@ export default function DiscountWalletPage({
       if (pd.invoiceNo) {
         group.invoices.push(pd.invoiceNo)
       }
+      group.invoiceDetails.push(pd)
       
       if (new Date(pd.earnedDate) < new Date(group.earnedDate)) {
         group.earnedDate = pd.earnedDate
@@ -324,6 +329,18 @@ export default function DiscountWalletPage({
       monthLabel
     )
     toast.success('Excel exported successfully')
+  }
+
+  const toggleGroup = (groupId: string) => {
+    setExpandedGroups(prev => {
+      const newSet = new Set(prev)
+      if (newSet.has(groupId)) {
+        newSet.delete(groupId)
+      } else {
+        newSet.add(groupId)
+      }
+      return newSet
+    })
   }
 
   return (
@@ -534,6 +551,7 @@ export default function DiscountWalletPage({
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-[50px]"></TableHead>
                     <TableHead>Supplier</TableHead>
                     <TableHead>Scheme Name</TableHead>
                     <TableHead>Type</TableHead>
@@ -551,27 +569,135 @@ export default function DiscountWalletPage({
                     const typeLabel = group.type === 'paymentCD' ? 'Payment CD' : 
                                      group.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
                                      'Fixed Scheme'
+                    const groupId = `${group.supplierId}-${group.type}-${group.schemeName}-${index}`
+                    const isExpanded = expandedGroups.has(groupId)
                     
                     return (
-                      <TableRow key={`${group.supplierId}-${group.type}-${group.schemeName}-${index}`}>
-                        <TableCell>{supplier?.name || 'Unknown'}</TableCell>
-                        <TableCell className="font-medium">{group.schemeName}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="text-xs">{typeLabel}</Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="secondary" className="text-xs font-mono">{group.invoiceCount} inv</Badge>
-                        </TableCell>
-                        <TableCell>{new Date(group.earnedDate).toLocaleDateString('en-IN')}</TableCell>
-                        <TableCell className="text-right font-mono">{formatCurrency(group.expectedAmount)}</TableCell>
-                        <TableCell className="text-right font-mono text-success">{formatCurrency(group.receivedAmount)}</TableCell>
-                        <TableCell className="text-right font-mono text-warning">{formatCurrency(group.pendingAmount)}</TableCell>
-                        <TableCell>
-                          {group.status === 'Pending' && <Badge variant="outline" className="border-warning text-warning">Pending</Badge>}
-                          {group.status === 'Partially Received' && <Badge className="bg-warning text-warning-foreground">Partial</Badge>}
-                          {group.status === 'Received' && <Badge className="bg-success text-success-foreground">Received</Badge>}
-                        </TableCell>
-                      </TableRow>
+                      <>
+                        <TableRow 
+                          key={groupId}
+                          className="cursor-pointer hover:bg-muted/50 transition-colors"
+                          onClick={() => toggleGroup(groupId)}
+                        >
+                          <TableCell>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                toggleGroup(groupId)
+                              }}
+                            >
+                              <motion.div
+                                initial={false}
+                                animate={{ rotate: isExpanded ? 90 : 0 }}
+                                transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+                              >
+                                <CaretRight size={16} weight="bold" />
+                              </motion.div>
+                            </Button>
+                          </TableCell>
+                          <TableCell>{supplier?.name || 'Unknown'}</TableCell>
+                          <TableCell className="font-medium">{group.schemeName}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="text-xs">{typeLabel}</Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="secondary" className="text-xs font-mono">{group.invoiceCount} inv</Badge>
+                          </TableCell>
+                          <TableCell>{new Date(group.earnedDate).toLocaleDateString('en-IN')}</TableCell>
+                          <TableCell className="text-right font-mono">{formatCurrency(group.expectedAmount)}</TableCell>
+                          <TableCell className="text-right font-mono text-success">{formatCurrency(group.receivedAmount)}</TableCell>
+                          <TableCell className="text-right font-mono text-warning">{formatCurrency(group.pendingAmount)}</TableCell>
+                          <TableCell>
+                            {group.status === 'Pending' && <Badge variant="outline" className="border-warning text-warning">Pending</Badge>}
+                            {group.status === 'Partially Received' && <Badge className="bg-warning text-warning-foreground">Partial</Badge>}
+                            {group.status === 'Received' && <Badge className="bg-success text-success-foreground">Received</Badge>}
+                          </TableCell>
+                        </TableRow>
+                        <AnimatePresence initial={false}>
+                          {isExpanded && (
+                            <TableRow key={`${groupId}-expanded`}>
+                              <TableCell colSpan={10} className="p-0 border-0">
+                                <motion.div
+                                  initial={{ height: 0, opacity: 0 }}
+                                  animate={{ 
+                                    height: "auto", 
+                                    opacity: 1,
+                                    transition: {
+                                      height: { duration: 0.3, ease: [0.4, 0, 0.2, 1] },
+                                      opacity: { duration: 0.25, ease: "easeOut", delay: 0.05 }
+                                    }
+                                  }}
+                                  exit={{ 
+                                    height: 0, 
+                                    opacity: 0,
+                                    transition: {
+                                      height: { duration: 0.25, ease: [0.4, 0, 0.2, 1] },
+                                      opacity: { duration: 0.15, ease: "easeIn" }
+                                    }
+                                  }}
+                                  className="overflow-hidden bg-muted/30"
+                                >
+                                  <div className="p-4">
+                                    <div className="text-xs font-semibold text-muted-foreground mb-3 uppercase tracking-wider">
+                                      Individual Invoices ({group.invoiceCount})
+                                    </div>
+                                    <div className="bg-card rounded-lg border overflow-hidden">
+                                      <Table>
+                                        <TableHeader>
+                                          <TableRow>
+                                            <TableHead className="text-xs">Invoice No</TableHead>
+                                            <TableHead className="text-xs">Invoice Date</TableHead>
+                                            <TableHead className="text-xs text-right">Qty (MT)</TableHead>
+                                            <TableHead className="text-xs text-right">Expected</TableHead>
+                                            <TableHead className="text-xs text-right">Received</TableHead>
+                                            <TableHead className="text-xs text-right">Pending</TableHead>
+                                            <TableHead className="text-xs">Status</TableHead>
+                                          </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                          {group.invoiceDetails
+                                            .sort((a, b) => new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime())
+                                            .map((invoice, idx) => (
+                                            <motion.tr
+                                              key={`${invoice.invoiceNo}-${idx}`}
+                                              initial={{ opacity: 0, x: -10 }}
+                                              animate={{ 
+                                                opacity: 1, 
+                                                x: 0,
+                                                transition: {
+                                                  delay: idx * 0.03,
+                                                  duration: 0.2,
+                                                  ease: "easeOut"
+                                                }
+                                              }}
+                                              className="border-b border-border last:border-0"
+                                            >
+                                              <TableCell className="text-sm font-mono">{invoice.invoiceNo}</TableCell>
+                                              <TableCell className="text-sm">{new Date(invoice.earnedDate).toLocaleDateString('en-IN')}</TableCell>
+                                              <TableCell className="text-sm text-right font-mono">{invoice.eligibleQuantityMT.toFixed(3)}</TableCell>
+                                              <TableCell className="text-sm text-right font-mono">{formatCurrency(invoice.expectedAmount)}</TableCell>
+                                              <TableCell className="text-sm text-right font-mono text-success">{formatCurrency(invoice.receivedAmount)}</TableCell>
+                                              <TableCell className="text-sm text-right font-mono text-warning">{formatCurrency(invoice.pendingAmount)}</TableCell>
+                                              <TableCell className="text-sm">
+                                                {invoice.status === 'Pending' && <Badge variant="outline" className="text-xs border-warning text-warning">Pending</Badge>}
+                                                {invoice.status === 'Partially Received' && <Badge className="text-xs bg-warning text-warning-foreground">Partial</Badge>}
+                                                {invoice.status === 'Received' && <Badge className="text-xs bg-success text-success-foreground">Received</Badge>}
+                                              </TableCell>
+                                            </motion.tr>
+                                          ))}
+                                        </TableBody>
+                                      </Table>
+                                    </div>
+                                  </div>
+                                </motion.div>
+                              </TableCell>
+                            </TableRow>
+                          )}
+                        </AnimatePresence>
+                      </>
                     )
                   })}
                 </TableBody>
