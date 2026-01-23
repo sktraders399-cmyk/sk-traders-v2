@@ -365,7 +365,7 @@ export default function DiscountWalletPage({
         group.invoiceDetails.push(pd)
       }
       
-      if (new Date(pd.earnedDate) < new Date(group.earnedDate)) {
+      if (!group.earnedDate || new Date(pd.earnedDate) < new Date(group.earnedDate)) {
         group.earnedDate = pd.earnedDate
       }
       
@@ -747,6 +747,18 @@ export default function DiscountWalletPage({
         </CardContent>
       </Card>
 
+      {selectedMonth !== 'all' && (
+        <Card className="border-primary/20 bg-primary/5">
+          <CardContent className="pt-6">
+            <div className="text-sm text-muted-foreground mb-1">Total Expected CD (Selected Month)</div>
+            <div className="text-3xl font-mono font-bold text-primary">{formatCurrency(totalExpected)}</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              {fyMonths.find(m => m.value === selectedMonth)?.label} - Calculated LIVE from earned discounts
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
       <div className="grid grid-cols-3 gap-4">
         <Card>
           <CardContent className="pt-6">
@@ -795,7 +807,7 @@ export default function DiscountWalletPage({
                     <TableHead>Scheme Name</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead>Invoice Count</TableHead>
-                    <TableHead>Earliest Date</TableHead>
+                    <TableHead>Earned Month</TableHead>
                     <TableHead className="text-right">Expected</TableHead>
                     <TableHead className="text-right">Received</TableHead>
                     <TableHead className="text-right">Pending</TableHead>
@@ -853,7 +865,12 @@ export default function DiscountWalletPage({
                               <Badge variant="secondary" className="text-xs font-mono">{group.invoiceCount} inv</Badge>
                             )}
                           </TableCell>
-                          <TableCell>{group.isAnnual ? '-' : new Date(group.earnedDate).toLocaleDateString('en-IN')}</TableCell>
+                          <TableCell>
+                            {group.isAnnual ? '-' : (() => {
+                              const date = new Date(group.earnedDate)
+                              return date.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+                            })()}
+                          </TableCell>
                           <TableCell className="text-right font-mono">{formatCurrency(group.expectedAmount)}</TableCell>
                           <TableCell className="text-right font-mono text-success">{formatCurrency(group.receivedAmount)}</TableCell>
                           <TableCell className="text-right font-mono text-warning">{formatCurrency(group.pendingAmount)}</TableCell>
