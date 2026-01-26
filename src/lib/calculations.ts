@@ -242,7 +242,11 @@ export function calculateExpectedDiscounts(
     const applicableSchemes = fixedSchemes.filter(scheme => scheme.supplierId === supplier.id)
     
     for (const scheme of applicableSchemes) {
-      const dateForSchemeEligibility = invoice.orderDate || invoice.invoiceDate
+      const dateBasis = scheme.dateBasis || 'orderDate'
+      const dateForSchemeEligibility = dateBasis === 'invoiceDate' 
+        ? invoice.invoiceDate 
+        : (invoice.orderDate || invoice.invoiceDate)
+      
       const checkDate = new Date(dateForSchemeEligibility)
       const fromDate = new Date(scheme.fromDate)
       const toDate = new Date(scheme.toDate)

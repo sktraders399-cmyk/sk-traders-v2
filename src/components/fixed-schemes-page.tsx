@@ -7,6 +7,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Plus, Trash, Tag, FunnelSimple, Warning } from '@phosphor-icons/react'
@@ -52,6 +53,7 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
     const ratePerMT = parseFloat(formData.get('ratePerMT') as string)
     const fromDate = formData.get('fromDate') as string
     const toDate = formData.get('toDate') as string
+    const dateBasis = (formData.get('dateBasis') as 'orderDate' | 'invoiceDate') || 'orderDate'
 
     if (!supplierId || !schemeName || !ratePerMT || !fromDate || !toDate) {
       toast.error('Please fill all required fields')
@@ -69,7 +71,8 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
       schemeName,
       ratePerMT,
       fromDate,
-      toDate
+      toDate,
+      dateBasis
     }
 
     if (editingScheme) {
@@ -282,6 +285,31 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
                 />
               </div>
 
+              <div className="space-y-3">
+                <Label className="text-sm font-semibold">Apply Fixed Scheme Based On:</Label>
+                <RadioGroup 
+                  name="dateBasis" 
+                  defaultValue={editingScheme?.dateBasis || 'orderDate'}
+                  className="flex flex-col space-y-2"
+                >
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="orderDate" id="orderDate" />
+                    <Label htmlFor="orderDate" className="font-normal cursor-pointer">
+                      Order Date <span className="text-muted-foreground text-xs">(default)</span>
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="invoiceDate" id="invoiceDate" />
+                    <Label htmlFor="invoiceDate" className="font-normal cursor-pointer">
+                      Invoice Date
+                    </Label>
+                  </div>
+                </RadioGroup>
+                <p className="text-xs text-muted-foreground">
+                  This determines which date is used for calculating scheme eligibility and month-wise reports.
+                </p>
+              </div>
+
               <div className="flex gap-2 justify-end pt-4">
                 <Button type="button" variant="outline" onClick={() => {
                   setOpen(false)
@@ -376,6 +404,7 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
                     <TableHead>From Date</TableHead>
                     <TableHead>To Date</TableHead>
                     <TableHead className="text-right">Rate/MT</TableHead>
+                    <TableHead>Date Basis</TableHead>
                     <TableHead className="w-[100px]">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -393,6 +422,11 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
                       <TableCell>{scheme.toDate}</TableCell>
                       <TableCell className="text-right font-mono">
                         {formatCurrency(scheme.ratePerMT)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="text-xs">
+                          {scheme.dateBasis === 'invoiceDate' ? 'Invoice Date' : 'Order Date'}
+                        </Badge>
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-2">
