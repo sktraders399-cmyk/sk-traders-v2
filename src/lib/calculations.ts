@@ -252,7 +252,7 @@ export function calculateExpectedDiscounts(
           invoiceId: invoice.id,
           schemeId: scheme.id,
           type: 'fixedScheme',
-          earnedDate: invoice.invoiceDate,
+          earnedDate: dateForSchemeEligibility,
           eligibleQuantityMT: invoice.quantityMT,
           ratePerMT: scheme.ratePerMT,
           expectedAmount: invoice.quantityMT * scheme.ratePerMT,
