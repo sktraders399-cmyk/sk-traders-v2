@@ -10,42 +10,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Plus, Trash, Tag, FunnelSimple, Warning } from '@phosphor-icons/react'
-import { formatCurrency } from '@/lib/calculations'
+import { formatCurrency, getFYMonths } from '@/lib/calculations'
 import { toast } from 'sonner'
 
 interface FixedSchemesPageProps {
   fixedSchemes: FixedScheme[]
   setFixedSchemes: (updater: (prev: FixedScheme[]) => FixedScheme[]) => void
   suppliers: Supplier[]
+  currentFY: string
   isLocked?: boolean
 }
 
 type SchemeStatus = 'all' | 'active' | 'expired' | 'upcoming'
 
-const generateMonthOptions = (): { value: string; label: string }[] => {
-  const months: { value: string; label: string }[] = [{ value: 'all', label: 'All Months' }]
-  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  
-  const now = new Date()
-  const currentYear = now.getFullYear()
-  const currentMonth = now.getMonth()
-  
-  for (let yearOffset = 0; yearOffset >= -2; yearOffset--) {
-    const year = currentYear + yearOffset
-    const startMonth = yearOffset === 0 ? currentMonth : 11
-    const endMonth = yearOffset === -2 ? currentMonth : 0
-    
-    for (let m = startMonth; m >= endMonth; m--) {
-      const monthValue = `${year}-${String(m + 1).padStart(2, '0')}`
-      const monthLabel = `${monthNames[m]} ${year}`
-      months.push({ value: monthValue, label: monthLabel })
-    }
-  }
-  
-  return months
-}
-
-export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppliers, isLocked = false }: FixedSchemesPageProps) {
+export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppliers, currentFY, isLocked = false }: FixedSchemesPageProps) {
   const [open, setOpen] = useState(false)
   const [editingScheme, setEditingScheme] = useState<FixedScheme | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
@@ -366,7 +344,8 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {generateMonthOptions().map((month) => (
+                  <SelectItem value="all">All Months</SelectItem>
+                  {getFYMonths(currentFY).map((month) => (
                     <SelectItem key={month.value} value={month.value}>
                       {month.label}
                     </SelectItem>

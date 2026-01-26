@@ -510,7 +510,8 @@ export function getFYMonths(fy: string): { value: string; label: string }[] {
     const monthIndex = m % 12
     const year = m < 12 ? startYear : endYear
     const monthValue = `${year}-${String(monthIndex + 1).padStart(2, '0')}`
-    const monthLabel = `${monthNames[monthIndex]} ${year}`
+    const shortYear = year.toString().slice(2)
+    const monthLabel = `${monthNames[monthIndex]} ${shortYear}`
     months.push({ value: monthValue, label: monthLabel })
   }
   

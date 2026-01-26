@@ -508,6 +508,7 @@ function App() {
               fixedSchemes={safeFixedSchemes}
               setFixedSchemes={setFixedSchemes}
               suppliers={safeSuppliers}
+              currentFY={safeCurrentFY}
               isLocked={safeIsLocked}
             />
           )
