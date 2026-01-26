@@ -251,6 +251,14 @@ export default function MasterDashboardPage({
     return totalExpected - allocatedReceived
   }, [expectedAnnual, receivedDiscounts])
 
+  const totalPendingDiscounts = useMemo(() => {
+    return totalDiscountsPending + totalAnnualDiscountPending
+  }, [totalDiscountsPending, totalAnnualDiscountPending])
+
+  const totalSalesRevenue = useMemo(() => {
+    return salesInvoices.reduce((sum, inv) => sum + inv.invoiceAmount, 0)
+  }, [salesInvoices])
+
   const profitMargin = useMemo(() => {
     const totalSalesRevenue = salesInvoices.reduce((sum, inv) => sum + inv.invoiceAmount, 0)
     if (totalSalesRevenue === 0) return 0
@@ -453,13 +461,13 @@ export default function MasterDashboardPage({
         <AnimatedCard className="border-l-4 border-l-warning bg-gradient-to-br from-warning/8 to-transparent rounded-lg border border-border/60 bg-card text-card-foreground shadow-md hover:shadow-lg transition-shadow">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-responsive-sm font-semibold text-muted-foreground tracking-tight">Discounts Pending</CardTitle>
+              <CardTitle className="text-responsive-sm font-semibold text-muted-foreground tracking-tight">Total Pending Discounts</CardTitle>
               <Wallet className="h-5 w-5 text-warning" weight="duotone" />
             </div>
           </CardHeader>
           <CardContent>
             <AnimatedValue 
-              value={totalDiscountsPending} 
+              value={totalPendingDiscounts} 
               formatFn={formatCurrency}
               className="text-responsive-2xl font-bold text-foreground tracking-tight"
             />
@@ -475,26 +483,27 @@ export default function MasterDashboardPage({
           </CardContent>
         </AnimatedCard>
 
-        <AnimatedCard className="border-l-4 border-l-primary bg-gradient-to-br from-primary/8 to-transparent rounded-lg border border-border/60 bg-card text-card-foreground shadow-md hover:shadow-lg transition-shadow">
+        <AnimatedCard className="border-l-4 border-l-accent bg-gradient-to-br from-accent/8 to-transparent rounded-lg border border-border/60 bg-card text-card-foreground shadow-md hover:shadow-lg transition-shadow">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-responsive-sm font-semibold text-muted-foreground tracking-tight">Annual Discount</CardTitle>
-              <Percent className="h-5 w-5 text-primary" weight="duotone" />
+              <CardTitle className="text-responsive-sm font-semibold text-muted-foreground tracking-tight">Total Sales Revenue</CardTitle>
+              <CurrencyDollar className="h-5 w-5 text-accent" weight="duotone" />
             </div>
           </CardHeader>
           <CardContent>
             <AnimatedValue 
-              value={totalAnnualDiscountPending} 
+              value={totalSalesRevenue} 
               formatFn={formatCurrency}
               className="text-responsive-2xl font-bold text-foreground tracking-tight"
             />
             <motion.p 
               className="text-responsive-xs text-muted-foreground mt-1 font-medium"
+              key={salesInvoices.length}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3 }}
             >
-              Pending from target achievement
+              {salesInvoices.length} invoices • {formatMT(totalSalesVolume)}
             </motion.p>
           </CardContent>
         </AnimatedCard>
