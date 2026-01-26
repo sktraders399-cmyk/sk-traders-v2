@@ -7,6 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import {
   Collapsible,
   CollapsibleContent,
@@ -24,7 +26,7 @@ import {
   ExpenseType
 } from '@/lib/types'
 import { formatCurrency, formatMT, calculatePaymentAllocations, calculateExpectedDiscounts, getFYMonths } from '@/lib/calculations'
-import { FileText, Calendar, Package, CurrencyDollar, CreditCard, TrendDown, Calculator, CaretDown } from '@phosphor-icons/react'
+import { FileText, Calendar, Package, CurrencyDollar, CreditCard, TrendDown, Calculator, CaretDown, Check } from '@phosphor-icons/react'
 import { format } from 'date-fns'
 import { cn } from '@/lib/utils'
 
@@ -98,7 +100,7 @@ export default function PurchaseInvoiceDetailsPage({
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
   const [selectedStatus, setSelectedStatus] = useState<string>('all')
   const [searchInvoiceNo, setSearchInvoiceNo] = useState('')
-  const [selectedMonth, setSelectedMonth] = useState<string>('all')
+  const [selectedMonths, setSelectedMonths] = useState<Set<string>>(new Set(['all']))
   const [includeAnnualDiscount, setIncludeAnnualDiscount] = useState(false)
   const [collapsedSections, setCollapsedSections] = useState<Record<string, Record<string, boolean>>>({})
 
@@ -245,13 +247,13 @@ export default function PurchaseInvoiceDetailsPage({
       if (selectedSupplier !== 'all' && detail.invoice.supplierId !== selectedSupplier) return false
       if (selectedStatus !== 'all' && detail.status !== selectedStatus) return false
       if (searchInvoiceNo && !detail.invoice.invoiceNo.toLowerCase().includes(searchInvoiceNo.toLowerCase())) return false
-      if (selectedMonth !== 'all') {
+      if (!selectedMonths.has('all')) {
         const invoiceMonth = detail.invoice.invoiceDate.substring(0, 7)
-        if (invoiceMonth !== selectedMonth) return false
+        if (!selectedMonths.has(invoiceMonth)) return false
       }
       return true
     })
-  }, [invoiceDetails, selectedSupplier, selectedStatus, searchInvoiceNo, selectedMonth])
+  }, [invoiceDetails, selectedSupplier, selectedStatus, searchInvoiceNo, selectedMonths])
 
   const summaryStats = useMemo(() => {
     const totalInvoices = filteredInvoiceDetails.length
@@ -343,19 +345,80 @@ export default function PurchaseInvoiceDetailsPage({
 
             <div>
               <Label>Month</Label>
-              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Months</SelectItem>
-                  {getFYMonths(currentFY).map(month => (
-                    <SelectItem key={month.value} value={month.value}>
-                      {month.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full justify-between"
+                  >
+                    <span className="truncate">
+                      {selectedMonths.has('all') 
+                        ? 'All Months' 
+                        : `${selectedMonths.size} of ${getFYMonths(currentFY).length} selected`}
+                    </span>
+                    <CaretDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[300px] p-0" align="start">
+                  <Command>
+                    <CommandInput placeholder="Search months..." />
+                    <CommandList>
+                      <CommandEmpty>No month found.</CommandEmpty>
+                      <CommandGroup>
+                        <CommandItem
+                          key="all"
+                          onSelect={() => {
+                            setSelectedMonths(new Set(['all']))
+                          }}
+                          className="cursor-pointer"
+                        >
+                          <div className={cn(
+                            "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
+                            selectedMonths.has('all')
+                              ? "bg-primary text-primary-foreground"
+                              : "opacity-50 [&_svg]:invisible"
+                          )}>
+                            <Check className="h-4 w-4" />
+                          </div>
+                          <span>All Months</span>
+                        </CommandItem>
+                        {getFYMonths(currentFY).map((month) => (
+                          <CommandItem
+                            key={month.value}
+                            onSelect={() => {
+                              setSelectedMonths(prev => {
+                                const newSet = new Set(prev)
+                                newSet.delete('all')
+                                if (newSet.has(month.value)) {
+                                  newSet.delete(month.value)
+                                } else {
+                                  newSet.add(month.value)
+                                }
+                                if (newSet.size === 0) {
+                                  return new Set(['all'])
+                                }
+                                return newSet
+                              })
+                            }}
+                            className="cursor-pointer"
+                          >
+                            <div className={cn(
+                              "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
+                              selectedMonths.has(month.value)
+                                ? "bg-primary text-primary-foreground"
+                                : "opacity-50 [&_svg]:invisible"
+                            )}>
+                              <Check className="h-4 w-4" />
+                            </div>
+                            <span>{month.label}</span>
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
 
             <div className="md:col-span-2">
@@ -375,7 +438,7 @@ export default function PurchaseInvoiceDetailsPage({
                   setSelectedSupplier('all')
                   setSelectedStatus('all')
                   setSearchInvoiceNo('')
-                  setSelectedMonth('all')
+                  setSelectedMonths(new Set(['all']))
                 }}
               >
                 Clear Filters
