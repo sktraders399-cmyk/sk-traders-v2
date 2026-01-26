@@ -10,7 +10,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Plus, TrendUp, Trash, FunnelSimple, FilePdf, FileText, FileXls, CaretDown, CaretRight } from '@phosphor-icons/react'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
+import { Plus, TrendUp, Trash, FunnelSimple, FilePdf, FileText, FileXls, CaretDown, CaretRight, Check } from '@phosphor-icons/react'
+import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
 import { 
@@ -671,60 +674,81 @@ export default function DiscountWalletPage({
               </Select>
             </div>
             <div className="flex-1">
-              <div className="flex items-center justify-between mb-2">
-                <Label className="text-xs">Month</Label>
-                <div className="text-xs text-muted-foreground font-mono">
-                  {selectedMonths.has('all') ? 'All Months' : `${selectedMonths.size} selected`}
-                </div>
-              </div>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="filter-month-all"
-                    checked={selectedMonths.has('all')}
-                    onCheckedChange={(checked) => {
-                      if (checked) {
-                        setSelectedMonths(new Set(['all']))
-                      }
-                    }}
-                  />
-                  <label
-                    htmlFor="filter-month-all"
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+              <Label className="text-xs mb-2 block">Month</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full justify-between"
                   >
-                    All Months
-                  </label>
-                </div>
-                {fyMonths.map(month => (
-                  <div key={month.value} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`filter-month-${month.value}`}
-                      checked={selectedMonths.has(month.value)}
-                      onCheckedChange={(checked) => {
-                        setSelectedMonths(prev => {
-                          const newSet = new Set(prev)
-                          newSet.delete('all')
-                          if (checked) {
-                            newSet.add(month.value)
-                          } else {
-                            newSet.delete(month.value)
-                          }
-                          if (newSet.size === 0) {
-                            return new Set(['all'])
-                          }
-                          return newSet
-                        })
-                      }}
-                    />
-                    <label
-                      htmlFor={`filter-month-${month.value}`}
-                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-                    >
-                      {month.label}
-                    </label>
-                  </div>
-                ))}
-              </div>
+                    <span className="truncate">
+                      {selectedMonths.has('all') 
+                        ? 'All Months' 
+                        : `${selectedMonths.size} of ${fyMonths.length} selected`}
+                    </span>
+                    <CaretDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[300px] p-0" align="start">
+                  <Command>
+                    <CommandInput placeholder="Search months..." />
+                    <CommandList>
+                      <CommandEmpty>No month found.</CommandEmpty>
+                      <CommandGroup>
+                        <CommandItem
+                          key="all"
+                          onSelect={() => {
+                            setSelectedMonths(new Set(['all']))
+                          }}
+                          className="cursor-pointer"
+                        >
+                          <div className={cn(
+                            "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
+                            selectedMonths.has('all')
+                              ? "bg-primary text-primary-foreground"
+                              : "opacity-50 [&_svg]:invisible"
+                          )}>
+                            <Check className="h-4 w-4" />
+                          </div>
+                          <span>All Months</span>
+                        </CommandItem>
+                        {fyMonths.map((month) => (
+                          <CommandItem
+                            key={month.value}
+                            onSelect={() => {
+                              setSelectedMonths(prev => {
+                                const newSet = new Set(prev)
+                                newSet.delete('all')
+                                if (newSet.has(month.value)) {
+                                  newSet.delete(month.value)
+                                } else {
+                                  newSet.add(month.value)
+                                }
+                                if (newSet.size === 0) {
+                                  return new Set(['all'])
+                                }
+                                return newSet
+                              })
+                            }}
+                            className="cursor-pointer"
+                          >
+                            <div className={cn(
+                              "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
+                              selectedMonths.has(month.value)
+                                ? "bg-primary text-primary-foreground"
+                                : "opacity-50 [&_svg]:invisible"
+                            )}>
+                              <Check className="h-4 w-4" />
+                            </div>
+                            <span>{month.label}</span>
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
           </div>
           
