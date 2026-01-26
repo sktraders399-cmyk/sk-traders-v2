@@ -60,7 +60,7 @@ export default function DiscountWalletPage({
   const [selectedCategories, setSelectedCategories] = useState<Set<DiscountCategory>>(() => 
     new Set(['paymentCD', 'invoiceCloseCD', 'fixedScheme', 'annual'])
   )
-  const [selectedMonth, setSelectedMonth] = useState<string>('all')
+  const [selectedMonths, setSelectedMonths] = useState<Set<string>>(new Set(['all']))
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
   const [receivedTypeFilter, setReceivedTypeFilter] = useState<Set<'annual' | 'wallet'>>(() => 
     new Set(['annual', 'wallet'])
@@ -132,25 +132,25 @@ export default function DiscountWalletPage({
     return expectedDiscounts.filter(exp => {
       if (selectedSupplier !== 'all' && exp.supplierId !== selectedSupplier) return false
       if (!selectedCategories.has(exp.type)) return false
-      if (selectedMonth !== 'all') {
+      if (!selectedMonths.has('all')) {
         const earnedDate = new Date(exp.earnedDate)
         const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
-        if (earnedMonth !== selectedMonth) return false
+        if (!selectedMonths.has(earnedMonth)) return false
       }
       return true
     })
-  }, [expectedDiscounts, selectedSupplier, selectedCategories, selectedMonth])
+  }, [expectedDiscounts, selectedSupplier, selectedCategories, selectedMonths])
 
   const filteredExpectedAnnual = useMemo(() => {
     return expectedAnnual.filter(exp => {
       if (selectedSupplier !== 'all' && exp.supplierId !== selectedSupplier) return false
       if (!selectedCategories.has('annual')) return false
-      if (selectedMonth !== 'all') {
+      if (!selectedMonths.has('all')) {
         return false
       }
       return true
     })
-  }, [expectedAnnual, selectedSupplier, selectedCategories, selectedMonth])
+  }, [expectedAnnual, selectedSupplier, selectedCategories, selectedMonths])
 
   const filteredExpectedIds = useMemo(() => {
     return new Set([
@@ -212,15 +212,15 @@ export default function DiscountWalletPage({
     return combinedPending.filter(pd => {
       if (selectedSupplier !== 'all' && pd.supplierId !== selectedSupplier) return false
       if (!selectedCategories.has(pd.type)) return false
-      if (selectedMonth !== 'all') {
+      if (!selectedMonths.has('all')) {
         if (pd.isAnnual) return false
         const earnedDate = new Date(pd.earnedDate)
         const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
-        if (earnedMonth !== selectedMonth) return false
+        if (!selectedMonths.has(earnedMonth)) return false
       }
       return true
     })
-  }, [combinedPending, selectedSupplier, selectedCategories, selectedMonth])
+  }, [combinedPending, selectedSupplier, selectedCategories, selectedMonths])
   
   const totalAllocated = totalReceived
   
@@ -381,7 +381,7 @@ export default function DiscountWalletPage({
           eligibleQuantityMT: 0,
           ratePerMT: 0,
           isAnnual: pd.isAnnual,
-          earnedMonthDisplay: selectedMonth !== 'all' ? selectedMonth : undefined
+          earnedMonthDisplay: !selectedMonths.has('all') ? Array.from(selectedMonths).join(', ') : undefined
         })
       }
 
@@ -419,7 +419,7 @@ export default function DiscountWalletPage({
       if (aOrder !== bOrder) return aOrder - bOrder
       return new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime()
     })
-  }, [filteredPending, selectedMonth])
+  }, [filteredPending, selectedMonths])
 
   const fyDateRange = getFYDateRange(currentFY)
   const minDate = fyDateRange ? formatDateForInput(fyDateRange.startDate) : undefined
@@ -428,7 +428,9 @@ export default function DiscountWalletPage({
   const fyMonths = getFYMonths(currentFY)
 
   const handleExportFullReport = () => {
-    const monthLabel = selectedMonth === 'all' ? 'All Months' : fyMonths.find(m => m.value === selectedMonth)?.label || 'All Months'
+    const monthLabel = selectedMonths.has('all') 
+      ? 'All Months' 
+      : Array.from(selectedMonths).map(m => fyMonths.find(fm => fm.value === m)?.label || m).join(', ')
     const categoryLabel = Array.from(selectedCategories).map(cat => {
       if (cat === 'paymentCD') return 'Payment CD'
       if (cat === 'invoiceCloseCD') return 'Invoice Close CD'
@@ -456,7 +458,9 @@ export default function DiscountWalletPage({
   }
 
   const handleExportPendingOnly = () => {
-    const monthLabel = selectedMonth === 'all' ? 'All Months' : fyMonths.find(m => m.value === selectedMonth)?.label || 'All Months'
+    const monthLabel = selectedMonths.has('all') 
+      ? 'All Months' 
+      : Array.from(selectedMonths).map(m => fyMonths.find(fm => fm.value === m)?.label || m).join(', ')
     const categoryLabel = Array.from(selectedCategories).map(cat => {
       if (cat === 'paymentCD') return 'Payment CD'
       if (cat === 'invoiceCloseCD') return 'Invoice Close CD'
@@ -484,7 +488,9 @@ export default function DiscountWalletPage({
   }
 
   const handleExportExcel = () => {
-    const monthLabel = selectedMonth === 'all' ? 'All Months' : fyMonths.find(m => m.value === selectedMonth)?.label || 'All Months'
+    const monthLabel = selectedMonths.has('all') 
+      ? 'All Months' 
+      : Array.from(selectedMonths).map(m => fyMonths.find(fm => fm.value === m)?.label || m).join(', ')
     const categoryLabel = Array.from(selectedCategories).map(cat => {
       if (cat === 'paymentCD') return 'Payment CD'
       if (cat === 'invoiceCloseCD') return 'Invoice Close CD'
@@ -665,20 +671,60 @@ export default function DiscountWalletPage({
               </Select>
             </div>
             <div className="flex-1">
-              <Label className="text-xs mb-2 block">Month</Label>
-              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Months</SelectItem>
-                  {fyMonths.map(month => (
-                    <SelectItem key={month.value} value={month.value}>
+              <div className="flex items-center justify-between mb-2">
+                <Label className="text-xs">Month</Label>
+                <div className="text-xs text-muted-foreground font-mono">
+                  {selectedMonths.has('all') ? 'All Months' : `${selectedMonths.size} selected`}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="filter-month-all"
+                    checked={selectedMonths.has('all')}
+                    onCheckedChange={(checked) => {
+                      if (checked) {
+                        setSelectedMonths(new Set(['all']))
+                      }
+                    }}
+                  />
+                  <label
+                    htmlFor="filter-month-all"
+                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                  >
+                    All Months
+                  </label>
+                </div>
+                {fyMonths.map(month => (
+                  <div key={month.value} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={`filter-month-${month.value}`}
+                      checked={selectedMonths.has(month.value)}
+                      onCheckedChange={(checked) => {
+                        setSelectedMonths(prev => {
+                          const newSet = new Set(prev)
+                          newSet.delete('all')
+                          if (checked) {
+                            newSet.add(month.value)
+                          } else {
+                            newSet.delete(month.value)
+                          }
+                          if (newSet.size === 0) {
+                            return new Set(['all'])
+                          }
+                          return newSet
+                        })
+                      }}
+                    />
+                    <label
+                      htmlFor={`filter-month-${month.value}`}
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                    >
                       {month.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                    </label>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
           
@@ -790,13 +836,13 @@ export default function DiscountWalletPage({
         </CardContent>
       </Card>
 
-      {selectedMonth !== 'all' && (
+      {!selectedMonths.has('all') && (
         <Card className="border-primary/20 bg-primary/5">
           <CardContent className="pt-6">
-            <div className="text-sm text-muted-foreground mb-1">Total Expected CD (Selected Month)</div>
+            <div className="text-sm text-muted-foreground mb-1">Total Expected CD (Selected Months)</div>
             <div className="text-3xl font-mono font-bold text-primary">{formatCurrency(totalExpected)}</div>
             <p className="text-xs text-muted-foreground mt-1">
-              {fyMonths.find(m => m.value === selectedMonth)?.label} - Calculated LIVE from earned discounts
+              {Array.from(selectedMonths).map(m => fyMonths.find(fm => fm.value === m)?.label || m).join(', ')} - Calculated LIVE from earned discounts
             </p>
           </CardContent>
         </Card>
@@ -823,7 +869,7 @@ export default function DiscountWalletPage({
               })}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              {selectedMonth === 'all' ? 'All months' : `${fyMonths.find(m => m.value === selectedMonth)?.label}`}
+              {selectedMonths.has('all') ? 'All months' : `${Array.from(selectedMonths).map(m => fyMonths.find(fm => fm.value === m)?.label || m).join(', ')}`}
             </p>
           </CardContent>
         </Card>
@@ -873,9 +919,9 @@ export default function DiscountWalletPage({
                   Try enabling more discount types in the filters above.
                 </p>
               )}
-              {selectedMonth !== 'all' && (
+              {!selectedMonths.has('all') && (
                 <p className="text-xs text-muted-foreground text-center">
-                  No CDs were earned in {fyMonths.find(m => m.value === selectedMonth)?.label}.
+                  No CDs were earned in {Array.from(selectedMonths).map(m => fyMonths.find(fm => fm.value === m)?.label || m).join(', ')}.
                   Payment CD and Invoice Close CD are earned when payments are made.
                 </p>
               )}
@@ -952,9 +998,8 @@ export default function DiscountWalletPage({
                           </TableCell>
                           <TableCell>
                             {group.isAnnual ? '-' : (() => {
-                              if (selectedMonth !== 'all' && group.earnedMonthDisplay) {
-                                const monthLabel = fyMonths.find(m => m.value === group.earnedMonthDisplay)?.label
-                                return monthLabel || '-'
+                              if (!selectedMonths.has('all') && group.earnedMonthDisplay) {
+                                return group.earnedMonthDisplay
                               }
                               const date = new Date(group.earnedDate)
                               return date.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
