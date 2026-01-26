@@ -144,8 +144,25 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
     }
     
     const formData = new FormData(e.currentTarget)
+    const supplierId = formData.get('supplierId') as string
+    const invoiceNo = formData.get('invoiceNo') as string
     const invoiceDate = formData.get('invoiceDate') as string
     const orderDate = formData.get('orderDate') as string
+
+    const isDuplicate = invoices.some(inv => 
+      inv.supplierId === supplierId && 
+      inv.invoiceNo.trim().toLowerCase() === invoiceNo.trim().toLowerCase() && 
+      inv.id !== editingInvoice?.id
+    )
+
+    if (isDuplicate) {
+      const supplierName = suppliers.find(s => s.id === supplierId)?.name || 'this supplier'
+      toast.error('Duplicate Invoice Number', {
+        description: `Invoice number "${invoiceNo}" already exists for ${supplierName}. Please use a different invoice number.`,
+        duration: 5000
+      })
+      return
+    }
 
     if (!isDateInFY(invoiceDate, currentFY)) {
       toast.error('Invalid invoice date', {
@@ -195,9 +212,9 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
     if (editingInvoice) {
       const updated: PurchaseInvoice = {
         ...editingInvoice,
-        supplierId: formData.get('supplierId') as string,
-        invoiceNo: formData.get('invoiceNo') as string,
-        invoiceDate: formData.get('invoiceDate') as string,
+        supplierId: supplierId,
+        invoiceNo: invoiceNo,
+        invoiceDate: invoiceDate,
         orderDate: orderDate || undefined,
         items: invoiceItems,
         quantityMT: totalQty,
@@ -208,12 +225,13 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         roundOffAdjustment: roundOffAdjustment || undefined,
       }
       setInvoices((prev) => prev.map(inv => inv.id === editingInvoice.id ? updated : inv))
+      toast.success('Invoice updated successfully')
     } else {
       const invoice: PurchaseInvoice = {
         id: `invoice-${Date.now()}`,
-        supplierId: formData.get('supplierId') as string,
-        invoiceNo: formData.get('invoiceNo') as string,
-        invoiceDate: formData.get('invoiceDate') as string,
+        supplierId: supplierId,
+        invoiceNo: invoiceNo,
+        invoiceDate: invoiceDate,
         orderDate: orderDate || undefined,
         items: invoiceItems,
         quantityMT: totalQty,
@@ -225,6 +243,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         fy: currentFY
       }
       setInvoices((prev) => [...prev, invoice])
+      toast.success('Invoice added successfully')
     }
 
     setOpen(false)
