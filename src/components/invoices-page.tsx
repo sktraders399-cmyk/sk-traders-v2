@@ -400,7 +400,13 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                         min={minDate}
                         max={maxDate}
                         className="h-9 bg-background text-sm"
-                        required 
+                        required
+                        onChange={(e) => {
+                          const orderDateInput = document.getElementById('orderDate') as HTMLInputElement
+                          if (orderDateInput && !orderDateInput.value) {
+                            orderDateInput.value = e.target.value
+                          }
+                        }}
                       />
                       <p className="text-[10px] text-muted-foreground">For payments, reports, ageing</p>
                     </div>
