@@ -62,6 +62,9 @@ export default function DiscountWalletPage({
   )
   const [selectedMonth, setSelectedMonth] = useState<string>('all')
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
+  const [receivedTypeFilter, setReceivedTypeFilter] = useState<Set<'annual' | 'wallet'>>(() => 
+    new Set(['annual', 'wallet'])
+  )
 
   const fyInvoices = invoices.filter(inv => inv.fy === currentFY)
   const fyPayments = payments.filter(p => p.fy === currentFY)
@@ -191,6 +194,8 @@ export default function DiscountWalletPage({
     return allReceivedDiscounts.filter(rd => {
       if (selectedSupplier !== 'all' && rd.supplierId !== selectedSupplier) return false
       
+      if (!receivedTypeFilter.has(rd.type)) return false
+      
       const allocationsForRd = rd.type === 'annual' 
         ? annualAllocations.filter(a => a.receivedDiscountId === rd.id)
         : discountAllocations.filter(a => a.receivedDiscountId === rd.id)
@@ -201,7 +206,7 @@ export default function DiscountWalletPage({
       
       return hasAllocationToFilteredExpected
     })
-  }, [allReceivedDiscounts, selectedSupplier, annualAllocations, discountAllocations, filteredExpectedIds])
+  }, [allReceivedDiscounts, selectedSupplier, receivedTypeFilter, annualAllocations, discountAllocations, filteredExpectedIds])
 
   const filteredPending = useMemo(() => {
     return combinedPending.filter(pd => {
@@ -1056,7 +1061,64 @@ export default function DiscountWalletPage({
       </div>
 
       <div>
-        <h3 className="text-lg font-semibold mb-3">Received Discounts</h3>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-lg font-semibold">Received Discounts</h3>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
+              <Label className="text-xs text-muted-foreground">Show:</Label>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="filter-received-other"
+                  checked={receivedTypeFilter.has('wallet')}
+                  onCheckedChange={(checked) => {
+                    setReceivedTypeFilter(prev => {
+                      const newSet = new Set(prev)
+                      if (checked) {
+                        newSet.add('wallet')
+                      } else {
+                        newSet.delete('wallet')
+                      }
+                      return newSet
+                    })
+                  }}
+                />
+                <label
+                  htmlFor="filter-received-other"
+                  className="text-sm font-medium leading-none cursor-pointer"
+                >
+                  Other
+                </label>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="filter-received-annual"
+                  checked={receivedTypeFilter.has('annual')}
+                  onCheckedChange={(checked) => {
+                    setReceivedTypeFilter(prev => {
+                      const newSet = new Set(prev)
+                      if (checked) {
+                        newSet.add('annual')
+                      } else {
+                        newSet.delete('annual')
+                      }
+                      return newSet
+                    })
+                  }}
+                />
+                <label
+                  htmlFor="filter-received-annual"
+                  className="text-sm font-medium leading-none cursor-pointer"
+                >
+                  Annual
+                </label>
+              </div>
+            </div>
+            <Badge variant="secondary" className="text-xs font-mono">
+              {filteredReceived.length} of {allReceivedDiscounts.length}
+            </Badge>
+          </div>
+        </div>
         {filteredReceived.length === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-8">
