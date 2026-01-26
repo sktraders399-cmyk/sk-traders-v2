@@ -1029,7 +1029,7 @@ export default function DiscountWalletPage({
                                               className="border-b border-border last:border-0"
                                             >
                                               <TableCell className="text-sm font-mono">{invoice.invoiceNo}</TableCell>
-                                              <TableCell className="text-sm">{new Date(invoice.earnedDate).toLocaleDateString('en-IN')}</TableCell>
+                                              <TableCell className="text-sm">{invoice.invoiceDate ? new Date(invoice.invoiceDate).toLocaleDateString('en-IN') : '-'}</TableCell>
                                               <TableCell className="text-sm text-right font-mono">{invoice.eligibleQuantityMT.toFixed(3)}</TableCell>
                                               <TableCell className="text-sm text-right font-mono">{formatCurrency(invoice.expectedAmount)}</TableCell>
                                               <TableCell className="text-sm text-right font-mono text-success">{formatCurrency(invoice.receivedAmount)}</TableCell>

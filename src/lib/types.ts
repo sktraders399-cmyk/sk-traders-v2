@@ -118,6 +118,7 @@ export interface ExpectedDiscount {
   schemeId?: string
   type: 'paymentCD' | 'invoiceCloseCD' | 'fixedScheme' | 'annual'
   earnedDate: string
+  invoiceDate?: string
   eligibleQuantityMT: number
   ratePerMT: number
   expectedAmount: number
