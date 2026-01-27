@@ -462,9 +462,8 @@ export default function CDAtRiskReportPage({
             <TableBody>
               {eligibleInvoices.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="text-center text-muted-foreground py-8">
                     No eligible invoices - all invoices paid or no CD available
-                  </TableCell>
+                    No eligible invoices - all invoices paid or no CD available
                 </TableRow>
               ) : (
                 eligibleInvoices.map((data) => (
@@ -504,7 +503,6 @@ export default function CDAtRiskReportPage({
                     <TableCell className="text-right">
                       {data.nextSlabDays > 0 ? (
                         <Badge variant="outline" className="font-mono">
-                          {data.nextSlabDays}d
                         </Badge>
                       ) : (
                         <span className="text-xs text-muted-foreground">Max</span>
@@ -517,14 +515,14 @@ export default function CDAtRiskReportPage({
                         </span>
                       ) : (
                         <span className="text-xs text-muted-foreground">-</span>
+                      ) : (
+                    </TableCell>
                       )}
                     </TableCell>
                   </TableRow>
                 ))
               )}
             </TableBody>
-          </Table>
-        </CardContent>
       </Card>
 
       <Collapsible open={ineligibleOpen} onOpenChange={setIneligibleOpen}>
