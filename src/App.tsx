@@ -1,3 +1,41 @@
+/*
+ * SK TRADERS - Source-Driven Financial Management System
+ * 
+ * ARCHITECTURE PRINCIPLE: SOURCE-DRIVEN REPORTS
+ * =============================================
+ * 
+ * This application follows a strict source-driven architecture:
+ * 
+ * 1. SOURCE DATA (Persisted via useKV):
+ *    - Suppliers, Customers, Items
+ *    - Purchase Invoices (with orderDate and invoiceDate preserved exactly as entered)
+ *    - Sales Invoices
+ *    - Payments
+ *    - Received Discounts
+ *    - Expense Types & Entries
+ *    - Fixed Schemes
+ * 
+ * 2. COMPUTED DATA (Live calculation via useMemo):
+ *    - Payment Allocations (FIFO)
+ *    - Expected Discounts
+ *    - Pending Discounts
+ *    - All Reports
+ * 
+ * 3. DATA INTEGRITY RULES:
+ *    ✓ Source data is NEVER auto-modified after save
+ *    ✓ Source data is preserved EXACTLY during restore/refresh
+ *    ✓ All dates (orderDate, invoiceDate, paymentDate) are stored as entered
+ *    ✓ No automatic recalculation that modifies stored data
+ *    ✓ Reports always calculate fresh from source data
+ *    ✓ User edits are the ONLY way to modify source data
+ * 
+ * 4. DISCOUNT CALCULATION RULES:
+ *    - Fixed Scheme CD: Uses orderDate (or invoiceDate per scheme config)
+ *    - Payment CD: Uses paymentDate
+ *    - Invoice Close CD: Uses invoice close date (FIFO)
+ *    - Annual Discount: Uses orderDate for MT calculation
+ */
+
 import { useState, useRef, useEffect } from 'react'
 import { useKV } from '@github/spark/hooks'
 import { Badge } from '@/components/ui/badge'

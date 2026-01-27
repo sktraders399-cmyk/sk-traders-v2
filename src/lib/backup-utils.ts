@@ -1,3 +1,22 @@
+/*
+ * BACKUP & RESTORE UTILITIES
+ * ==========================
+ * 
+ * CRITICAL PRINCIPLE: SOURCE DATA PRESERVATION
+ * 
+ * These utilities handle backup and restore operations with ZERO transformation.
+ * All source data must be preserved EXACTLY as stored:
+ * 
+ * ✓ orderDate preserved as entered (not auto-changed to invoiceDate)
+ * ✓ invoiceDate preserved as entered
+ * ✓ All numeric values preserved with exact precision
+ * ✓ All string values preserved without trimming/formatting
+ * ✓ All arrays preserved with original order
+ * 
+ * The backup/restore process is a pure save/load operation with no business logic.
+ * Reports and calculations happen AFTER data is loaded, never during restore.
+ */
+
 export interface BackupData {
   version: string
   timestamp: string

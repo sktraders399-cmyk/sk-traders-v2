@@ -1,3 +1,34 @@
+/*
+ * CALCULATION ENGINE
+ * ==================
+ * 
+ * SOURCE-DRIVEN CALCULATION PRINCIPLE
+ * 
+ * All functions in this file calculate from source data in real-time.
+ * These calculations NEVER modify source data - they only read and compute.
+ * 
+ * Source Data (Read-Only):
+ *   - Invoices (orderDate, invoiceDate, items, amounts)
+ *   - Payments (paymentDate, amounts, doNotApplyCD flag)
+ *   - Suppliers (CD rules, annual targets)
+ *   - Fixed Schemes (discount rules, date basis)
+ * 
+ * Computed Data (Live Calculation):
+ *   - Payment allocations (FIFO)
+ *   - Expected discounts (by type)
+ *   - Pending discounts
+ *   - Month-wise aggregations
+ * 
+ * Date Usage Rules:
+ *   - Fixed Scheme CD: Uses orderDate (or invoiceDate per scheme.dateCalculationBasis)
+ *   - Payment CD: Uses paymentDate
+ *   - Invoice Close CD: Uses date when invoice is fully paid (FIFO)
+ *   - Annual Discount: Uses orderDate for MT aggregation
+ * 
+ * All calculations respect month filters by filtering source data first,
+ * then calculating. No pre-computed values are stored.
+ */
+
 import {
   PurchaseInvoice,
   Payment,

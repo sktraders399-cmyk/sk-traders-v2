@@ -1,185 +1,289 @@
-# Steel Trading ERP - Architecture Implementation
+# SK TRADERS - Architecture Documentation
 
-## System Principle
-✅ **Source-driven ERP**: No reports are stored. All reports are LIVE calculated from source tables. Only Received Discounts and Payments are stored.
+## Source-Driven Financial Management System
 
-## Frontend Architecture (Web UI)
+### Core Principle: Source-Driven Reports
 
-| UI Layer | Purpose | Implementation Status |
-|----------|---------|----------------------|
-| Login + FY Selector | Auto-load current FY on login | ✅ Implemented in App.tsx |
-| Supplier Master | Payment CD %, Invoice Close CD, Fixed Scheme, Annual Target | ✅ Implemented in suppliers-page.tsx |
-| Item Master | Items for multi-item invoices | ❌ Not needed per requirements ("NO item-level stock tracking") |
-| Invoice Entry | Multiple items, delete/edit | ✅ Implemented in invoices-page.tsx (amount/MT based) |
-| Payment Entry | Auto FIFO + Auto Advance (0-day CD) | ✅ Implemented in payments-page.tsx |
-| Discount Wallet | Expected LIVE, Received STORED | ✅ Implemented in discount-wallet-page.tsx |
-| Annual Discount | Expected LIVE, Received STORED | ✅ Implemented in annual-discount-page.tsx |
-| Reports | LIVE only, no storage | ✅ All calculations in calculations.ts |
+This application follows a **strict source-driven architecture** where all reports and calculations are computed in real-time from source data, and source data is **never automatically modified** after save, restore, or refresh operations.
 
-## Data Storage (Source Tables)
+---
 
-### Stored in KV Store (useKV hook)
-1. **Suppliers** - Master data with discount rules
-2. **Customers** - Basic ledger support (prepared but not actively used)
-3. **Purchase Invoices** - Supplier, Invoice No, Date, Quantity MT, Amount
-4. **Payments** - Supplier, Date, Amount, Mode
-5. **Received Discounts** - Supplier, Date, Amount, Notes, Status (Allocated/Advance), Type (wallet/annual)
+## Data Architecture
 
-### LIVE Calculated (Never Stored)
-1. **Payment Allocations** - FIFO allocation from payments to invoices
-2. **Expected Discounts** - From Payment CD, Invoice Close CD, Fixed Schemes
-3. **Discount Allocations** - FIFO allocation from received to expected discounts
-4. **Pending Discounts** - Expected - Allocated Received
-5. **Expected Annual Discounts** - Achieved MT × Rate/MT
-6. **Pending Annual Discounts** - Expected Annual - Allocated Received Annual
+### 1. Source Data (Persisted via `useKV`)
 
-## Key Features
+Source data is the **single source of truth** and is stored exactly as entered by the user:
 
-### ✅ Automatic Advance Detection
-- Payment Entry does NOT have a manual "Advance Payment" checkbox
-- System automatically detects advance when payment has unallocated amount after FIFO processing
-- Advance payments automatically use **0 Days for Payment CD calculation**
-- Advance payments auto-allocate to future invoices when added (complete recalculation)
+- **Suppliers** - Basic supplier information and CD rules
+- **Customers** - Customer information
+- **Items** - Product/material catalog
+- **Purchase Invoices** - Including:
+  - `invoiceDate` - For FIFO, payments, ageing, reports
+  - `orderDate` - For Fixed Scheme eligibility ONLY
+  - `items[]` - Line items with quantities and rates
+  - `additionalCost` - Transport/other costs
+  - `roundOffAdjustment` - Paisa rounding
+- **Sales Invoices** - Customer sales records
+- **Payments** - Supplier payments with `doNotApplyCD` flag
+- **Customer Payments** - Customer payment records
+- **Received Discounts** - CD actually received from suppliers
+- **Expense Types** - Expense categories
+- **Expense Entries** - Actual expenses incurred
+- **Fixed Schemes** - Discount scheme definitions with `dateCalculationBasis`
 
-### ✅ Complete Chronological FIFO Allocation System
-- **Payment → Invoice allocation**: Processes ALL entries chronologically regardless of entry order
-- **Algorithm**: 
-  1. Combines all payments and invoices into single list
-  2. Sorts by date (invoices before payments on same date)
-  3. Maintains per-supplier queues of pending invoices and advance payments
-  4. Processes chronologically: advances allocate to future invoices, payments allocate to pending invoices
-- **Recalculation**: Every new payment/invoice triggers complete recalculation from scratch
-- **Received Discount → Expected Discount allocation**: Oldest expected first
-- **Partial allocations allowed**: Payment/receipt can partially cover invoice/expected discount
+### 2. Computed Data (Live Calculation via `useMemo`)
 
-### ✅ Source-Driven Delete Behavior
-- Deleting any source entry (invoice, payment, received discount) immediately:
-  - Recalculates all FIFO allocations
-  - Updates all pending balances
-  - Reopens affected expected discounts
-  - Reflects instantly across all UI components
+Computed data is **calculated on every render** from source data:
 
-### ✅ Data Persistence
-- All data stored in Spark KV store via `useKV` hook
-- Survives browser refresh, cache clear, logout
-- NO localStorage or sessionStorage dependency
-- NO server/backend needed beyond Spark's KV infrastructure
+- **Payment Allocations** - FIFO-based allocation of payments to invoices
+- **Expected Discounts** - CD earned but not yet received
+  - Payment CD
+  - Invoice Close CD
+  - Fixed Scheme CD
+  - Annual Discount
+- **Pending Discounts** - Expected minus Received
+- **All Reports** - Dashboard, Ledgers, Inventory, etc.
+- **Month-wise Aggregations** - Filtered calculations by month
 
-### ✅ PDF Export
-- Export full discount reports
-- Export pending-only statements
-- Professionally formatted with summary totals
-- Timestamped filenames
+---
 
-## Calculation Engines
+## Data Integrity Rules
 
-### FIFO Payment Allocation Algorithm
+### ✅ DO - Source Data
 
-The core of the system is the chronological FIFO allocation engine in `calculatePaymentAllocations()`:
+1. **Store exactly what user enters**
+   - All dates (`orderDate`, `invoiceDate`, `paymentDate`) preserved as entered
+   - All numeric values preserved with exact precision
+   - No automatic formatting, trimming, or transformation
+
+2. **Preserve data through operations**
+   - **Save** - Store exactly what user entered
+   - **Edit** - Update only fields user changed
+   - **Restore** - Load backup data without transformation
+   - **Refresh** - Reload from storage without recalculation
+
+3. **User edits are the ONLY way to modify source data**
+   - No background processes modify source data
+   - No automatic date synchronization
+   - No automatic recalculation of stored amounts
+
+### ❌ DON'T - Source Data
+
+1. **Never auto-modify after save**
+   ```typescript
+   // ❌ WRONG - Auto-changing orderDate
+   if (!invoice.orderDate) {
+     invoice.orderDate = invoice.invoiceDate
+   }
+   
+   // ✅ CORRECT - Preserve as-is
+   orderDate: orderDate !== undefined ? orderDate : editingInvoice.orderDate
+   ```
+
+2. **Never recalculate stored values**
+   ```typescript
+   // ❌ WRONG - Recalculating invoice amount on load
+   invoice.invoiceAmount = recalculateTotal(invoice.items)
+   
+   // ✅ CORRECT - Use stored value
+   invoice.invoiceAmount // Use as-is from storage
+   ```
+
+3. **Never sync dates automatically**
+   ```typescript
+   // ❌ WRONG - Auto-syncing dates
+   if (invoice.invoiceDate !== invoice.orderDate) {
+     invoice.orderDate = invoice.invoiceDate
+   }
+   
+   // ✅ CORRECT - Keep independent
+   // Both dates serve different purposes
+   ```
+
+---
+
+## Calculation Rules
+
+### Date Usage by Feature
+
+| Feature | Date Used | Purpose |
+|---------|-----------|---------|
+| **FIFO Allocation** | `invoiceDate` | Chronological payment allocation |
+| **Payment Ageing** | `invoiceDate` | Outstanding calculation |
+| **Fixed Scheme CD** | `orderDate` OR `invoiceDate` | Per scheme's `dateCalculationBasis` |
+| **Payment CD** | `paymentDate` | When payment is made |
+| **Invoice Close CD** | Invoice close date (FIFO) | When invoice fully paid |
+| **Annual Discount** | `orderDate` | MT aggregation for target |
+| **Reports (General)** | `invoiceDate` | Display and filtering |
+
+### Fixed Scheme Date Basis
+
+Each Fixed Scheme has a `dateCalculationBasis` field:
 
 ```typescript
-Algorithm Overview:
-1. Combine all payments and invoices into a single chronological list
-2. Sort by date (with invoices before payments on same date)
-3. Process each entry in order:
-   - For invoices: Allocate from advance payment queue, add remainder to pending invoice queue
-   - For payments: Allocate to pending invoice queue, add remainder to advance payment queue
-4. Maintain separate queues per supplier
-5. Generate allocation records for all successful matches
+type DateCalculationBasis = 'orderDate' | 'invoiceDate'
 ```
 
-**Key Characteristics:**
-- **Stateless**: Always calculates from scratch, never stores intermediate state
-- **Complete Recalculation**: Every new entry triggers full reprocessing
-- **Per-Supplier**: Each supplier has independent FIFO queues
-- **Partial Allocations**: Supports splitting payments/invoices across multiple allocations
-- **Chronological**: Processes strictly by date regardless of entry order
+- **Order Date basis** - Uses `invoice.orderDate` for scheme eligibility
+- **Invoice Date basis** - Uses `invoice.invoiceDate` for scheme eligibility
 
-### Payment CD Calculation
-- For advance payments (auto-detected): paymentDays = 0
-- For normal payments: Calculate days between payment date and invoice date
-- Find applicable CD rule based on days
-- Calculate expected discount as percentage on payment amount
+This allows schemes like "Early Bird" to use order date while others use invoice date.
 
-### Invoice Close CD Calculation
-- Only applies when invoice is fully paid
-- Calculate days from invoice date to last payment date
-- Find applicable rule and calculate based on quantity
+### Month-wise Filtering
 
-### Fixed Scheme Calculation
-- Check if order date (or invoice date if order date is missing) falls within scheme date range
-- Eligibility is determined by Order Date
-- Discount is earned and reported using Invoice Date
-- Calculate based on quantity and scheme rate
+When a month filter is applied:
 
-### Annual Discount Calculation
-- Sum total quantity from all invoices for supplier
-- Calculate based on achieved quantity and target rate
+1. **Filter source data first** by the relevant date field
+2. **Calculate from filtered data** - no pre-aggregation
+3. **Expected Discount** = Sum of CDs earned in selected month
+4. **Received Amount** = Allocations against those CDs
+5. **Pending** = Expected - Received (live calculation)
 
-## UI Structure
+Example:
+```typescript
+// ✅ CORRECT - Filter then calculate
+const filteredInvoices = invoices.filter(inv => 
+  isInSelectedMonth(inv.orderDate) // or invoiceDate based on context
+)
+const expectedCD = calculateExpectedDiscounts(filteredInvoices, ...)
 
-### Discount Wallet Page
-1. **Filters at TOP**: Supplier, Discount Category
-2. **Summary Cards (LIVE)**: Expected, Received (Allocated + Advance separately), Pending
-3. **Pending Discounts List (TOP)**: Columns: Supplier, Invoice/Scheme, Type, Earned Date, Expected, Received, Pending, Status
-4. **Received Discounts List (BOTTOM)**: Columns: Supplier, Date, Notes, Amount, Status, DELETE button
-
-### Annual Discount Page
-1. **Summary Cards**: Expected, Received, Pending
-2. **Pending Annual Discounts (TOP)**: Supplier, Target MT, Achieved MT, Rate/MT, Expected, Received, Pending, Status
-3. **Received Annual Discounts (BOTTOM)**: Supplier, Date, Notes, Amount, Status, DELETE button
-
-## Validation Checklist
-- ✅ Advance payment = 0-day CD (automatic detection)
-- ✅ FIFO everywhere
-- ✅ No double received entries
-- ✅ Advance auto-allocates later
-- ✅ Delete updates everything instantly
-- ✅ Reports always mirror source data
-- ✅ No stored reports, ever
-- ✅ Data persists across browser refresh/logout
-- ✅ All configs + received discounts stored in KV
-- ✅ PDF export functionality
-
-## Technology Stack
-- **Frontend**: React 19 + TypeScript
-- **UI Components**: shadcn/ui v4 (Radix UI primitives)
-- **Styling**: Tailwind CSS v4
-- **State Management**: React useState + useKV (Spark persistence)
-- **Icons**: Phosphor Icons
-- **PDF Export**: jsPDF + jspdf-autotable
-- **Date Handling**: date-fns
-- **Build Tool**: Vite
-
-## File Structure
-```
-src/
-├── App.tsx                          # Main app with tabs navigation
-├── components/
-│   ├── suppliers-page.tsx           # Supplier master CRUD
-│   ├── invoices-page.tsx            # Invoice entry
-│   ├── payments-page.tsx            # Payment entry with auto-advance
-│   ├── discount-wallet-page.tsx     # Expected vs Received discounts
-│   └── annual-discount-page.tsx     # Annual discount tracking
-├── lib/
-│   ├── types.ts                     # All TypeScript interfaces
-│   ├── calculations.ts              # LIVE calculation engines (FIFO, discounts)
-│   ├── pdf-export.ts                # PDF generation functions
-│   └── utils.ts                     # Utility functions (cn, etc.)
-├── index.css                        # Theme CSS variables
-└── main.tsx                         # App entry point (DO NOT EDIT)
+// ❌ WRONG - Calculate then filter
+const allExpectedCD = calculateExpectedDiscounts(invoices, ...)
+const filteredCD = allExpectedCD.filter(cd => isInSelectedMonth(cd.date))
 ```
 
-## Key Principles Followed
-1. **Single Source of Truth**: Only source entries stored, everything else calculated
-2. **Immutability**: All state updates use functional updaters
-3. **Type Safety**: Full TypeScript coverage with strict interfaces
-4. **Reactivity**: useKV ensures data persistence + React state ensures UI reactivity
-5. **Performance**: useMemo for expensive calculations
-6. **UX**: Immediate feedback, confirmation dialogs for destructive actions
-7. **Accessibility**: Proper labels, keyboard navigation, WCAG AA contrast ratios
+---
 
-## Architecture Alignment with Diagram
-The implemented system fully aligns with the provided architecture diagram, with one clarification:
-- **Item Master**: Not implemented as the requirements explicitly state "NO item-level stock tracking (amount/MT based only)"
-- All other layers match exactly as specified in the diagram
+## Implementation Guidelines
+
+### Form Handling
+
+When editing invoices:
+
+```typescript
+const handleSubmit = (e: FormEvent) => {
+  const orderDate = formData.get('orderDate') as string
+  
+  if (editingInvoice) {
+    const updated: PurchaseInvoice = {
+      ...editingInvoice, // Start with existing data
+      invoiceNo: formData.get('invoiceNo'),
+      invoiceDate: formData.get('invoiceDate'),
+      // Preserve orderDate if not changed
+      orderDate: orderDate !== undefined ? orderDate : editingInvoice.orderDate,
+      items: invoiceItems,
+      // ... other fields
+    }
+    setInvoices(prev => prev.map(inv => 
+      inv.id === editingInvoice.id ? updated : inv
+    ))
+  }
+}
+```
+
+### Backup/Restore
+
+```typescript
+// Backup - Pure serialization
+const backup = {
+  version: '1.0',
+  timestamp: new Date().toISOString(),
+  fy: currentFY,
+  data: {
+    invoices,  // No transformation
+    payments,  // No transformation
+    // ... all source data as-is
+  }
+}
+
+// Restore - Pure deserialization
+setInvoicesRaw(backupData.data.invoices)  // Direct assignment
+setPaymentsRaw(backupData.data.payments)  // No processing
+```
+
+### Report Calculation
+
+```typescript
+// ✅ CORRECT - Calculate fresh from source
+const expectedDiscounts = useMemo(() => 
+  calculateExpectedDiscounts(invoices, payments, suppliers, fixedSchemes),
+  [invoices, payments, suppliers, fixedSchemes]
+)
+
+// ❌ WRONG - Store calculated values
+const [expectedDiscounts, setExpectedDiscounts] = useKV('expected-discounts', [])
+```
+
+---
+
+## Common Pitfalls to Avoid
+
+### 1. Auto-Syncing Dates
+
+**Problem**: Automatically changing `orderDate` to match `invoiceDate` on save/restore.
+
+**Solution**: Store both dates independently. They serve different purposes.
+
+### 2. Recalculating on Restore
+
+**Problem**: Recalculating invoice amounts or allocations during data restore.
+
+**Solution**: Restore data exactly as saved. Calculations happen in `useMemo` hooks.
+
+### 3. Storing Computed Values
+
+**Problem**: Saving calculated discounts or allocations to storage.
+
+**Solution**: Only store source data. Compute everything else on-demand.
+
+### 4. Pre-filtering for Performance
+
+**Problem**: Creating month-wise pre-aggregated data to improve performance.
+
+**Solution**: Use `useMemo` to cache calculations. Filter source data, then calculate.
+
+---
+
+## Testing Data Integrity
+
+### Manual Tests
+
+1. **Create Invoice** with specific `orderDate` and `invoiceDate`
+2. **Save** and verify both dates are stored correctly
+3. **Edit** the invoice without changing dates
+4. **Save** and verify dates remain unchanged
+5. **Backup** and verify JSON contains exact dates
+6. **Clear all data** and verify clean state
+7. **Restore** from backup and verify dates match original
+8. **Refresh page** and verify dates still match
+
+### Validation Checklist
+
+- [ ] orderDate preserved after save
+- [ ] orderDate preserved after edit (when not modified)
+- [ ] orderDate preserved after backup/restore
+- [ ] orderDate preserved after page refresh
+- [ ] Invoice amounts match original after restore
+- [ ] All dates use correct format (YYYY-MM-DD)
+- [ ] Reports calculate from source data (not stored calculations)
+- [ ] Month filters work correctly with both date types
+
+---
+
+## Version History
+
+- **v1.0** - Initial source-driven architecture
+- All future changes must maintain source data integrity principle
+
+---
+
+## Questions?
+
+If you need to add a new calculated field:
+
+1. **Is it derived from source data?** → Calculate in `useMemo`, don't store
+2. **Does user enter it?** → Add to source data model, store in `useKV`
+3. **Does it need to persist?** → Add to backup/restore, store in `useKV`
+4. **Should it survive refresh?** → Use `useKV`, not `useState`
+
+**Remember**: When in doubt, calculate from source. Storage is for user input only.
