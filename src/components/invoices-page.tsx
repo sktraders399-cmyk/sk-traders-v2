@@ -67,7 +67,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
     if (items.length === 0) return
     
     setInvoiceItems(prev => [...prev, {
-      itemId: items[0].id,
+      itemId: '',
       quantityMT: 0,
       basicRate: 0,
       rate: 0,
@@ -257,7 +257,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
     if (newOpen && !editingInvoice) {
       if (items.length > 0) {
         setInvoiceItems([{
-          itemId: items[0].id,
+          itemId: '',
           quantityMT: 0,
           basicRate: 0,
           rate: 0,
