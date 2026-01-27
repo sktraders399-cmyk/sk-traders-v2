@@ -399,6 +399,11 @@ export function exportPendingStatementPDF(
     const totalReceived = walletPending.reduce((sum: number, pd: any) => sum + pd.receivedAmount, 0)
     const totalPending = walletPending.reduce((sum: number, pd: any) => sum + pd.pendingAmount, 0)
 
+    const paymentCDExpected = walletPending.filter((pd: any) => pd.type === 'paymentCD').reduce((sum: number, pd: any) => sum + pd.expectedAmount, 0)
+    const invoiceCloseCDExpected = walletPending.filter((pd: any) => pd.type === 'invoiceCloseCD').reduce((sum: number, pd: any) => sum + pd.expectedAmount, 0)
+    const fixedSchemeExpected = walletPending.filter((pd: any) => pd.type === 'fixedScheme').reduce((sum: number, pd: any) => sum + pd.expectedAmount, 0)
+    const annualExpected = walletPending.filter((pd: any) => pd.type === 'annual').reduce((sum: number, pd: any) => sum + pd.expectedAmount, 0)
+
     doc.setFillColor(240, 248, 255)
     doc.rect(14, yPos, 268, 18, 'F')
     
@@ -417,6 +422,53 @@ export function exportPendingStatementPDF(
     doc.text('Pending:', 155, yPos + 6)
     doc.setFont('helvetica', 'normal')
     doc.text(formatCurrency(totalPending), 155, yPos + 12)
+
+    let breakdownYPos = yPos + 22
+
+    if (paymentCDExpected > 0 || invoiceCloseCDExpected > 0 || fixedSchemeExpected > 0 || annualExpected > 0) {
+      doc.setFillColor(250, 250, 252)
+      doc.rect(14, breakdownYPos, 268, 20, 'F')
+      
+      doc.setFontSize(8)
+      doc.setFont('helvetica', 'bold')
+      doc.text('BREAKDOWN BY TYPE:', 16, breakdownYPos + 5)
+      
+      doc.setFontSize(7)
+      let xPos = 16
+      
+      if (paymentCDExpected > 0) {
+        doc.setFont('helvetica', 'normal')
+        doc.text('Payment CD:', xPos, breakdownYPos + 10)
+        doc.setFont('helvetica', 'bold')
+        doc.text(formatCurrency(paymentCDExpected), xPos, breakdownYPos + 15)
+        xPos += 56
+      }
+      
+      if (invoiceCloseCDExpected > 0) {
+        doc.setFont('helvetica', 'normal')
+        doc.text('Invoice Close CD:', xPos, breakdownYPos + 10)
+        doc.setFont('helvetica', 'bold')
+        doc.text(formatCurrency(invoiceCloseCDExpected), xPos, breakdownYPos + 15)
+        xPos += 56
+      }
+      
+      if (fixedSchemeExpected > 0) {
+        doc.setFont('helvetica', 'normal')
+        doc.text('Fixed Scheme:', xPos, breakdownYPos + 10)
+        doc.setFont('helvetica', 'bold')
+        doc.text(formatCurrency(fixedSchemeExpected), xPos, breakdownYPos + 15)
+        xPos += 56
+      }
+      
+      if (annualExpected > 0) {
+        doc.setFont('helvetica', 'normal')
+        doc.text('Annual Target:', xPos, breakdownYPos + 10)
+        doc.setFont('helvetica', 'bold')
+        doc.text(formatCurrency(annualExpected), xPos, breakdownYPos + 15)
+      }
+      
+      breakdownYPos += 24
+    }
 
     const tableData = walletPending
       .sort((a: any, b: any) => new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime())
@@ -440,7 +492,7 @@ export function exportPendingStatementPDF(
       })
 
     autoTable(doc, {
-      startY: yPos + 22,
+      startY: breakdownYPos,
       head: [['Supplier', 'Scheme Name', 'Type', 'Invoices', 'Expected', 'Received', 'Pending', 'Status']],
       body: tableData.length > 0 ? tableData : [['No earned discounts', '', '', '', '', '', '', '']],
       theme: 'grid',
