@@ -960,17 +960,15 @@ function App() {
                             opacity: 1, 
                             y: 0,
                             transition: {
-                              delay: index * 0.018,
-                              type: "spring",
                               stiffness: 420,
                               damping: 27,
                               mass: 0.5
                             }
                           }}
+                            }
+                          }}
                           onClick={() => setActiveView(item.id)}
                           className={cn(
-                            "w-full flex items-center justify-center px-responsive-sm py-responsive-sm rounded-lg text-responsive-sm font-medium transition-colors",
-                            activeView === item.id
                               ? "bg-sidebar-primary text-sidebar-primary-foreground"
                               : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                           )}
