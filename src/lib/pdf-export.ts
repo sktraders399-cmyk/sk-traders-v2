@@ -80,22 +80,22 @@ export function exportDiscountWalletPDF(
   doc.setFontSize(10)
   doc.text('Expected:', 16, yPos + 11)
   doc.setFont('helvetica', 'normal')
-  doc.text(formatCurrency(totalExpected), 16, yPos + 16)
+  doc.text(`₹${totalExpected.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 16, yPos + 16)
   
   doc.setFont('helvetica', 'bold')
   doc.text('Received (Allocated):', 70, yPos + 11)
   doc.setFont('helvetica', 'normal')
-  doc.text(formatCurrency(totalAllocated), 70, yPos + 16)
+  doc.text(`₹${totalAllocated.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 70, yPos + 16)
   
   doc.setFont('helvetica', 'bold')
   doc.text('Advance (Unallocated):', 135, yPos + 11)
   doc.setFont('helvetica', 'normal')
-  doc.text(formatCurrency(totalAdvance), 135, yPos + 16)
+  doc.text(`₹${totalAdvance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 135, yPos + 16)
   
   doc.setFont('helvetica', 'bold')
   doc.text('Pending Balance:', 200, yPos + 11)
   doc.setFont('helvetica', 'normal')
-  doc.text(formatCurrency(totalPending), 200, yPos + 16)
+  doc.text(`₹${totalPending.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 200, yPos + 16)
 
   yPos += 30
 
@@ -110,6 +110,7 @@ export function exportDiscountWalletPDF(
       const supplier = supplierMap.get(pd.supplierId)
       const typeLabel = pd.type === 'paymentCD' ? 'Payment CD' : 
                        pd.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                       pd.type === 'annual' ? 'Annual Target' :
                        'Fixed Scheme'
       
       return [
@@ -117,9 +118,9 @@ export function exportDiscountWalletPDF(
         pd.invoiceNo || pd.schemeName || '-',
         typeLabel,
         new Date(pd.earnedDate).toLocaleDateString('en-IN'),
-        formatCurrency(pd.expectedAmount),
-        formatCurrency(pd.receivedAmount),
-        formatCurrency(pd.pendingAmount),
+        `₹${pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        `₹${pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        `₹${pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
         pd.status
       ]
     })
@@ -129,12 +130,17 @@ export function exportDiscountWalletPDF(
     head: [['Supplier', 'Invoice/Scheme', 'Type', 'Earned Date', 'Expected', 'Received', 'Pending', 'Status']],
     body: pendingTableData.length > 0 ? pendingTableData : [['No earned discounts', '', '', '', '', '', '', '']],
     theme: 'grid',
-    headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
-    bodyStyles: { fontSize: 8 },
+    headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
+    bodyStyles: { fontSize: 8, valign: 'middle' },
     columnStyles: {
-      4: { halign: 'right', fontStyle: 'bold' },
-      5: { halign: 'right', fontStyle: 'bold' },
-      6: { halign: 'right', fontStyle: 'bold' },
+      0: { cellWidth: 50 },
+      1: { cellWidth: 35 },
+      2: { cellWidth: 32 },
+      3: { cellWidth: 28, halign: 'center' },
+      4: { cellWidth: 35, halign: 'right', fontStyle: 'bold' },
+      5: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
+      6: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
+      7: { cellWidth: 38, halign: 'center' }
     },
     margin: { left: 14, right: 14 },
   })
@@ -154,7 +160,7 @@ export function exportDiscountWalletPDF(
         supplier?.name || 'Unknown',
         new Date(rd.discountReceivedDate).toLocaleDateString('en-IN'),
         rd.notes || '-',
-        formatCurrency(rd.amount),
+        `₹${rd.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
         rd.status
       ]
     })
@@ -164,11 +170,14 @@ export function exportDiscountWalletPDF(
     head: [['Supplier', 'Received Date', 'Notes', 'Amount', 'Status']],
     body: receivedTableData.length > 0 ? receivedTableData : [['No received discounts', '', '', '', '']],
     theme: 'grid',
-    headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
-    bodyStyles: { fontSize: 8 },
+    headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
+    bodyStyles: { fontSize: 8, valign: 'middle' },
     columnStyles: {
-      2: { cellWidth: 80 },
-      3: { halign: 'right', fontStyle: 'bold' },
+      0: { cellWidth: 55 },
+      1: { cellWidth: 35, halign: 'center' },
+      2: { cellWidth: 100 },
+      3: { cellWidth: 40, halign: 'right', fontStyle: 'bold' },
+      4: { cellWidth: 32, halign: 'center' }
     },
     margin: { left: 14, right: 14 },
   })
@@ -229,22 +238,22 @@ export function exportAnnualDiscountPDF(
   doc.setFontSize(10)
   doc.text('Expected:', 16, yPos + 11)
   doc.setFont('helvetica', 'normal')
-  doc.text(formatCurrency(totalExpected), 16, yPos + 16)
+  doc.text(`₹${totalExpected.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 16, yPos + 16)
   
   doc.setFont('helvetica', 'bold')
   doc.text('Received (Allocated):', 70, yPos + 11)
   doc.setFont('helvetica', 'normal')
-  doc.text(formatCurrency(totalAllocated), 70, yPos + 16)
+  doc.text(`₹${totalAllocated.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 70, yPos + 16)
   
   doc.setFont('helvetica', 'bold')
   doc.text('Advance (Unallocated):', 135, yPos + 11)
   doc.setFont('helvetica', 'normal')
-  doc.text(formatCurrency(totalAdvance), 135, yPos + 16)
+  doc.text(`₹${totalAdvance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 135, yPos + 16)
   
   doc.setFont('helvetica', 'bold')
   doc.text('Pending Balance:', 200, yPos + 11)
   doc.setFont('helvetica', 'normal')
-  doc.text(formatCurrency(totalPending), 200, yPos + 16)
+  doc.text(`₹${totalPending.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 200, yPos + 16)
 
   let tableYPos = yPos + 30
 
@@ -256,12 +265,12 @@ export function exportAnnualDiscountPDF(
   const pendingTableData = pendingAnnual
     .map(pd => [
       pd.supplierName,
-      formatMT(pd.targetMT),
-      formatMT(pd.achievedMT),
-      formatCurrency(pd.ratePerMT),
-      formatCurrency(pd.expectedAmount),
-      formatCurrency(pd.receivedAmount),
-      formatCurrency(pd.pendingAmount),
+      `${pd.targetMT.toFixed(2)} MT`,
+      `${pd.achievedMT.toFixed(2)} MT`,
+      `₹${pd.ratePerMT.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+      `₹${pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+      `₹${pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+      `₹${pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
       pd.status
     ])
 
@@ -270,15 +279,17 @@ export function exportAnnualDiscountPDF(
     head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate/MT', 'Expected', 'Received', 'Pending', 'Status']],
     body: pendingTableData.length > 0 ? pendingTableData : [['No earned annual discounts', '', '', '', '', '', '', '']],
     theme: 'grid',
-    headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
-    bodyStyles: { fontSize: 8 },
+    headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
+    bodyStyles: { fontSize: 8, valign: 'middle' },
     columnStyles: {
-      1: { halign: 'right', fontStyle: 'bold' },
-      2: { halign: 'right', fontStyle: 'bold' },
-      3: { halign: 'right', fontStyle: 'bold' },
-      4: { halign: 'right', fontStyle: 'bold' },
-      5: { halign: 'right', fontStyle: 'bold' },
-      6: { halign: 'right', fontStyle: 'bold' },
+      0: { cellWidth: 55 },
+      1: { cellWidth: 28, halign: 'right', fontStyle: 'bold' },
+      2: { cellWidth: 30, halign: 'right', fontStyle: 'bold' },
+      3: { cellWidth: 30, halign: 'right', fontStyle: 'bold' },
+      4: { cellWidth: 35, halign: 'right', fontStyle: 'bold' },
+      5: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
+      6: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
+      7: { cellWidth: 40, halign: 'center' }
     },
     margin: { left: 14, right: 14 },
   })
@@ -298,7 +309,7 @@ export function exportAnnualDiscountPDF(
         supplier?.name || 'Unknown',
         new Date(rd.discountReceivedDate).toLocaleDateString('en-IN'),
         rd.notes || '-',
-        formatCurrency(rd.amount),
+        `₹${rd.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
         rd.status
       ]
     })
@@ -308,11 +319,14 @@ export function exportAnnualDiscountPDF(
     head: [['Supplier', 'Received Date', 'Notes', 'Amount', 'Status']],
     body: receivedTableData.length > 0 ? receivedTableData : [['No received annual discounts', '', '', '', '']],
     theme: 'grid',
-    headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
-    bodyStyles: { fontSize: 8 },
+    headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
+    bodyStyles: { fontSize: 8, valign: 'middle' },
     columnStyles: {
-      2: { cellWidth: 80 },
-      3: { halign: 'right', fontStyle: 'bold' },
+      0: { cellWidth: 55 },
+      1: { cellWidth: 35, halign: 'center' },
+      2: { cellWidth: 100 },
+      3: { cellWidth: 40, halign: 'right', fontStyle: 'bold' },
+      4: { cellWidth: 32, halign: 'center' }
     },
     margin: { left: 14, right: 14 },
   })
@@ -377,14 +391,15 @@ export function exportPendingStatementPDF(
     doc.setFont('helvetica', 'bold')
     doc.text('TOTAL PENDING AMOUNT:', 16, yPos + 8)
     doc.setFontSize(12)
-    doc.text(formatCurrency(totalPending), 200, yPos + 8)
+    doc.text(`₹${totalPending.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 200, yPos + 8)
 
     const tableData = walletPending
       .sort((a, b) => new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime())
       .map(pd => {
         const supplier = supplierMap.get(pd.supplierId)
         const typeLabel = pd.type === 'paymentCD' ? 'Payment CD' : 
-                         pd.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                         pd.type === 'invoiceCloseCD' ? 'Invoice Close CD' :
+                         pd.type === 'annual' ? 'Annual Target' :
                          'Fixed Scheme'
         
         return [
@@ -392,9 +407,9 @@ export function exportPendingStatementPDF(
           pd.invoiceNo || pd.schemeName || '-',
           typeLabel,
           new Date(pd.earnedDate).toLocaleDateString('en-IN'),
-          formatCurrency(pd.expectedAmount),
-          formatCurrency(pd.receivedAmount),
-          formatCurrency(pd.pendingAmount),
+          `₹${pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          `₹${pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          `₹${pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
           pd.status
         ]
       })
@@ -404,12 +419,17 @@ export function exportPendingStatementPDF(
       head: [['Supplier', 'Invoice/Scheme', 'Type', 'Earned Date', 'Expected', 'Received', 'Pending', 'Status']],
       body: tableData.length > 0 ? tableData : [['No earned discounts', '', '', '', '', '', '', '']],
       theme: 'grid',
-      headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
-      bodyStyles: { fontSize: 8 },
+      headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
+      bodyStyles: { fontSize: 8, valign: 'middle' },
       columnStyles: {
-        4: { halign: 'right', fontStyle: 'bold' },
-        5: { halign: 'right', fontStyle: 'bold' },
-        6: { halign: 'right', fontStyle: 'bold', fillColor: [255, 250, 230] },
+        0: { cellWidth: 50 },
+        1: { cellWidth: 35 },
+        2: { cellWidth: 32 },
+        3: { cellWidth: 28, halign: 'center' },
+        4: { cellWidth: 35, halign: 'right', fontStyle: 'bold' },
+        5: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
+        6: { cellWidth: 32, halign: 'right', fontStyle: 'bold', fillColor: [255, 250, 230] },
+        7: { cellWidth: 38, halign: 'center' }
       },
       margin: { left: 14, right: 14 },
     })
@@ -424,17 +444,17 @@ export function exportPendingStatementPDF(
     doc.setFont('helvetica', 'bold')
     doc.text('TOTAL PENDING AMOUNT:', 16, yPos + 8)
     doc.setFontSize(12)
-    doc.text(formatCurrency(totalPending), 200, yPos + 8)
+    doc.text(`₹${totalPending.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 200, yPos + 8)
 
     const tableData = annualPending
       .map(pd => [
         pd.supplierName,
-        formatMT(pd.targetMT),
-        formatMT(pd.achievedMT),
-        formatCurrency(pd.ratePerMT),
-        formatCurrency(pd.expectedAmount),
-        formatCurrency(pd.receivedAmount),
-        formatCurrency(pd.pendingAmount),
+        `${pd.targetMT.toFixed(2)} MT`,
+        `${pd.achievedMT.toFixed(2)} MT`,
+        `₹${pd.ratePerMT.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        `₹${pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        `₹${pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        `₹${pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
         pd.status
       ])
 
@@ -443,15 +463,17 @@ export function exportPendingStatementPDF(
       head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate/MT', 'Expected', 'Received', 'Pending', 'Status']],
       body: tableData.length > 0 ? tableData : [['No earned annual discounts', '', '', '', '', '', '', '']],
       theme: 'grid',
-      headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold' },
-      bodyStyles: { fontSize: 8 },
+      headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
+      bodyStyles: { fontSize: 8, valign: 'middle' },
       columnStyles: {
-        1: { halign: 'right', fontStyle: 'bold' },
-        2: { halign: 'right', fontStyle: 'bold' },
-        3: { halign: 'right', fontStyle: 'bold' },
-        4: { halign: 'right', fontStyle: 'bold' },
-        5: { halign: 'right', fontStyle: 'bold' },
-        6: { halign: 'right', fontStyle: 'bold', fillColor: [255, 250, 230] },
+        0: { cellWidth: 55 },
+        1: { cellWidth: 28, halign: 'right', fontStyle: 'bold' },
+        2: { cellWidth: 30, halign: 'right', fontStyle: 'bold' },
+        3: { cellWidth: 30, halign: 'right', fontStyle: 'bold' },
+        4: { cellWidth: 35, halign: 'right', fontStyle: 'bold' },
+        5: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
+        6: { cellWidth: 32, halign: 'right', fontStyle: 'bold', fillColor: [255, 250, 230] },
+        7: { cellWidth: 40, halign: 'center' }
       },
       margin: { left: 14, right: 14 },
     })
