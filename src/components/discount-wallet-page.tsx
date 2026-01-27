@@ -68,6 +68,7 @@ export default function DiscountWalletPage({
   const [receivedTypeFilter, setReceivedTypeFilter] = useState<Set<'annual' | 'wallet'>>(() => 
     new Set(['annual', 'wallet'])
   )
+  const [expandedReceivedRows, setExpandedReceivedRows] = useState<Set<string>>(new Set())
 
   const fyInvoices = invoices.filter(inv => inv.fy === currentFY)
   const fyPayments = payments.filter(p => p.fy === currentFY)
@@ -587,6 +588,18 @@ export default function DiscountWalletPage({
         newSet.delete(groupId)
       } else {
         newSet.add(groupId)
+      }
+      return newSet
+    })
+  }
+
+  const toggleReceivedRow = (rowId: string) => {
+    setExpandedReceivedRows(prev => {
+      const newSet = new Set(prev)
+      if (newSet.has(rowId)) {
+        newSet.delete(rowId)
+      } else {
+        newSet.add(rowId)
       }
       return newSet
     })
@@ -1369,6 +1382,7 @@ export default function DiscountWalletPage({
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-[40px]"></TableHead>
                     <TableHead>Supplier</TableHead>
                     <TableHead>Discount Received Date</TableHead>
                     <TableHead>Allocate Type</TableHead>
@@ -1407,42 +1421,197 @@ export default function DiscountWalletPage({
                              'Fixed Scheme')
                           : 'All'
                       
+                      const allExpected = rd.type === 'annual' ? expectedAnnual : expectedDiscounts
+                      const schemeBreakdown = new Map<string, { amount: number; count: number }>()
+                      
+                      allocationsForRd.forEach(alloc => {
+                        if (rd.type === 'annual') {
+                          const expectedDisc = expectedAnnual.find(e => e.id === alloc.expectedDiscountId)
+                          if (expectedDisc && filteredExpectedIds.has(alloc.expectedDiscountId)) {
+                            const schemeName = 'Annual Discount'
+                            const existing = schemeBreakdown.get(schemeName) || { amount: 0, count: 0 }
+                            schemeBreakdown.set(schemeName, {
+                              amount: existing.amount + alloc.allocatedAmount,
+                              count: existing.count + 1
+                            })
+                          }
+                        } else {
+                          const expectedDisc = expectedDiscounts.find(e => e.id === alloc.expectedDiscountId)
+                          if (expectedDisc && filteredExpectedIds.has(alloc.expectedDiscountId)) {
+                            const schemeName = expectedDisc.schemeName || 
+                                             (expectedDisc.type === 'paymentCD' ? 'Payment CD' : 
+                                              expectedDisc.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                                              'Other')
+                            const existing = schemeBreakdown.get(schemeName) || { amount: 0, count: 0 }
+                            schemeBreakdown.set(schemeName, {
+                              amount: existing.amount + alloc.allocatedAmount,
+                              count: existing.count + 1
+                            })
+                          }
+                        }
+                      })
+                      
+                      const isExpanded = expandedReceivedRows.has(rd.id)
+                      const hasAllocations = schemeBreakdown.size > 0
+                      
                       return (
-                        <TableRow key={rd.id}>
-                          <TableCell>{supplier?.name || 'Unknown'}</TableCell>
-                          <TableCell>{new Date(rd.discountReceivedDate).toLocaleDateString('en-IN')}</TableCell>
-                          <TableCell>
-                            <Badge 
-                              variant={rd.type === 'annual' ? 'default' : 'secondary'}
-                              className={rd.type === 'annual' ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground'}
-                            >
-                              {rd.type === 'annual' ? 'Annual' : 'Other'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <span className="text-sm font-medium">{allocatedToLabel}</span>
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate text-muted-foreground text-sm">{rd.notes || '-'}</TableCell>
-                          <TableCell className="text-right font-mono font-semibold">{formatCurrency(rd.amount)}</TableCell>
-                          <TableCell className="text-right font-mono text-success">{formatCurrency(allocatedAmt)}</TableCell>
-                          <TableCell className="text-right font-mono text-accent">{formatCurrency(advanceAmt)}</TableCell>
-                          <TableCell>
-                            {advanceAmt > 0 ? (
-                              <Badge className="bg-accent text-accent-foreground">Advance</Badge>
-                            ) : (
-                              <Badge className="bg-success text-success-foreground">Allocated</Badge>
+                        <>
+                          <TableRow key={rd.id} className={cn(isExpanded && "border-b-0")}>
+                            <TableCell>
+                              {hasAllocations && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-6 w-6 p-0"
+                                  onClick={() => toggleReceivedRow(rd.id)}
+                                >
+                                  <motion.div
+                                    animate={{ rotate: isExpanded ? 90 : 0 }}
+                                    transition={{ duration: 0.2 }}
+                                  >
+                                    <CaretRight className="h-4 w-4" />
+                                  </motion.div>
+                                </Button>
+                              )}
+                            </TableCell>
+                            <TableCell>{supplier?.name || 'Unknown'}</TableCell>
+                            <TableCell>{new Date(rd.discountReceivedDate).toLocaleDateString('en-IN')}</TableCell>
+                            <TableCell>
+                              <Badge 
+                                variant={rd.type === 'annual' ? 'default' : 'secondary'}
+                                className={rd.type === 'annual' ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground'}
+                              >
+                                {rd.type === 'annual' ? 'Annual' : 'Other'}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <span className="text-sm font-medium">{allocatedToLabel}</span>
+                            </TableCell>
+                            <TableCell className="max-w-xs truncate text-muted-foreground text-sm">{rd.notes || '-'}</TableCell>
+                            <TableCell className="text-right font-mono font-semibold">{formatCurrency(rd.amount)}</TableCell>
+                            <TableCell className="text-right font-mono text-success">{formatCurrency(allocatedAmt)}</TableCell>
+                            <TableCell className="text-right font-mono text-accent">{formatCurrency(advanceAmt)}</TableCell>
+                            <TableCell>
+                              {advanceAmt > 0 ? (
+                                <Badge className="bg-accent text-accent-foreground">Advance</Badge>
+                              ) : (
+                                <Badge className="bg-success text-success-foreground">Allocated</Badge>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                onClick={() => handleDelete(rd.id)}
+                              >
+                                <Trash size={16} className="text-destructive" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                          <AnimatePresence>
+                            {isExpanded && hasAllocations && (
+                              <TableRow key={`${rd.id}-breakdown`}>
+                                <TableCell colSpan={11} className="p-0 bg-muted/30">
+                                  <motion.div
+                                    initial={{ height: 0, opacity: 0 }}
+                                    animate={{ 
+                                      height: "auto", 
+                                      opacity: 1,
+                                      transition: {
+                                        height: { 
+                                          type: "spring",
+                                          stiffness: 300,
+                                          damping: 30
+                                        },
+                                        opacity: { duration: 0.2 }
+                                      }
+                                    }}
+                                    exit={{ 
+                                      height: 0, 
+                                      opacity: 0,
+                                      transition: {
+                                        height: { 
+                                          type: "spring",
+                                          stiffness: 350,
+                                          damping: 28
+                                        },
+                                        opacity: { duration: 0.15 }
+                                      }
+                                    }}
+                                    className="overflow-hidden"
+                                  >
+                                    <div className="p-4 space-y-3">
+                                      <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                                        <div className="h-px flex-1 bg-border"></div>
+                                        <span>Allocation Breakdown by Scheme</span>
+                                        <div className="h-px flex-1 bg-border"></div>
+                                      </div>
+                                      <div className="bg-card rounded-lg border border-border overflow-hidden">
+                                        <Table>
+                                          <TableHeader>
+                                            <TableRow className="bg-muted/50">
+                                              <TableHead className="text-xs">Scheme Name</TableHead>
+                                              <TableHead className="text-xs text-right">Invoices</TableHead>
+                                              <TableHead className="text-xs text-right">Amount Allocated</TableHead>
+                                              <TableHead className="text-xs text-right">% of Total</TableHead>
+                                            </TableRow>
+                                          </TableHeader>
+                                          <TableBody>
+                                            {Array.from(schemeBreakdown.entries())
+                                              .sort((a, b) => b[1].amount - a[1].amount)
+                                              .map(([schemeName, data], idx) => {
+                                                const percentage = (data.amount / allocatedAmt) * 100
+                                                return (
+                                                  <motion.tr
+                                                    key={schemeName}
+                                                    initial={{ opacity: 0, x: -10 }}
+                                                    animate={{ 
+                                                      opacity: 1, 
+                                                      x: 0,
+                                                      transition: {
+                                                        delay: idx * 0.05,
+                                                        duration: 0.2
+                                                      }
+                                                    }}
+                                                    className="border-b border-border last:border-0"
+                                                  >
+                                                    <TableCell className="font-medium text-sm">
+                                                      {schemeName}
+                                                    </TableCell>
+                                                    <TableCell className="text-right text-sm font-mono text-muted-foreground">
+                                                      {data.count}
+                                                    </TableCell>
+                                                    <TableCell className="text-right text-sm font-mono font-semibold text-success">
+                                                      {formatCurrency(data.amount)}
+                                                    </TableCell>
+                                                    <TableCell className="text-right text-sm">
+                                                      <div className="flex items-center justify-end gap-2">
+                                                        <div className="w-16 h-2 bg-muted rounded-full overflow-hidden">
+                                                          <motion.div
+                                                            initial={{ width: 0 }}
+                                                            animate={{ width: `${percentage}%` }}
+                                                            transition={{ delay: idx * 0.05 + 0.1, duration: 0.5 }}
+                                                            className="h-full bg-success"
+                                                          />
+                                                        </div>
+                                                        <span className="font-mono text-xs text-muted-foreground min-w-[3rem]">
+                                                          {percentage.toFixed(1)}%
+                                                        </span>
+                                                      </div>
+                                                    </TableCell>
+                                                  </motion.tr>
+                                                )
+                                              })}
+                                          </TableBody>
+                                        </Table>
+                                      </div>
+                                    </div>
+                                  </motion.div>
+                                </TableCell>
+                              </TableRow>
                             )}
-                          </TableCell>
-                          <TableCell>
-                            <Button 
-                              variant="ghost" 
-                              size="sm"
-                              onClick={() => handleDelete(rd.id)}
-                            >
-                              <Trash size={16} className="text-destructive" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
+                          </AnimatePresence>
+                        </>
                       )
                     })}
                 </TableBody>
