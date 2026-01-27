@@ -503,6 +503,7 @@ export default function CDAtRiskReportPage({
                     <TableCell className="text-right">
                       {data.nextSlabDays > 0 ? (
                         <Badge variant="outline" className="font-mono">
+                          {data.nextSlabDays}d
                         </Badge>
                       ) : (
                         <span className="text-xs text-muted-foreground">Max</span>
@@ -515,14 +516,14 @@ export default function CDAtRiskReportPage({
                         </span>
                       ) : (
                         <span className="text-xs text-muted-foreground">-</span>
-                      ) : (
-                    </TableCell>
                       )}
                     </TableCell>
                   </TableRow>
                 ))
               )}
             </TableBody>
+          </Table>
+        </CardContent>
       </Card>
 
       <Collapsible open={ineligibleOpen} onOpenChange={setIneligibleOpen}>
