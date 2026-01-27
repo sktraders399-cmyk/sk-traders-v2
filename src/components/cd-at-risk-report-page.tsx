@@ -142,26 +142,28 @@ export default function CDAtRiskReportPage({
       `${formatAmount(data.potentialPaymentCD)} (${data.expectedPaymentCDRate}%)`,
       `${formatAmount(data.potentialInvoiceCloseCD)} (Rs ${data.expectedInvoiceCloseCDRate}/MT)`,
       formatAmount(data.totalCDAtRisk),
-      data.nextSlabDays > 0 ? `${data.nextSlabDays}d` : 'Max'
+      data.nextSlabDays > 0 ? `${data.nextSlabDays}d` : 'Max',
+      data.nextSlabPaymentCD > 0 ? `${data.nextSlabPaymentCD}%` : '-'
     ])
 
     autoTable(doc, {
       startY: yPos + 28,
-      head: [['Invoice No', 'Supplier', 'Date', 'Days', 'Pending (Rs)', 'Payment CD (Rs)', 'Invoice CD (Rs)', 'Total at Risk (Rs)', 'Next Slab']],
-      body: eligibleTableData.length > 0 ? eligibleTableData : [['No eligible invoices', '', '', '', '', '', '', '', '']],
+      head: [['Invoice No', 'Supplier', 'Date', 'Days', 'Pending (Rs)', 'Payment CD (Rs)', 'Invoice CD (Rs)', 'Total at Risk (Rs)', 'Next Slab', 'Next CD %']],
+      body: eligibleTableData.length > 0 ? eligibleTableData : [['No eligible invoices', '', '', '', '', '', '', '', '', '']],
       theme: 'grid',
       headStyles: { fillColor: [64, 44, 120], fontSize: 8, fontStyle: 'bold', halign: 'center' },
       bodyStyles: { fontSize: 7 },
       columnStyles: {
-        0: { cellWidth: 25, halign: 'left' },
-        1: { cellWidth: 40, halign: 'left' },
-        2: { cellWidth: 25, halign: 'center' },
-        3: { cellWidth: 15, halign: 'center' },
-        4: { cellWidth: 30, halign: 'right' },
-        5: { cellWidth: 35, halign: 'right' },
-        6: { cellWidth: 40, halign: 'right' },
-        7: { cellWidth: 30, halign: 'right', fontStyle: 'bold' },
-        8: { cellWidth: 20, halign: 'center' },
+        0: { cellWidth: 23, halign: 'left' },
+        1: { cellWidth: 35, halign: 'left' },
+        2: { cellWidth: 23, halign: 'center' },
+        3: { cellWidth: 13, halign: 'center' },
+        4: { cellWidth: 27, halign: 'right' },
+        5: { cellWidth: 32, halign: 'right' },
+        6: { cellWidth: 37, halign: 'right' },
+        7: { cellWidth: 27, halign: 'right', fontStyle: 'bold' },
+        8: { cellWidth: 18, halign: 'center' },
+        9: { cellWidth: 18, halign: 'center' },
       },
       margin: { left: 14, right: 14 },
     })
@@ -454,12 +456,13 @@ export default function CDAtRiskReportPage({
                 <TableHead className="text-right">Invoice CD</TableHead>
                 <TableHead className="text-right">Total at Risk</TableHead>
                 <TableHead className="text-right">Next Slab</TableHead>
+                <TableHead className="text-right">Next CD %</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {eligibleInvoices.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={9} className="text-center text-muted-foreground py-8">
+                  <TableCell colSpan={10} className="text-center text-muted-foreground py-8">
                     No eligible invoices - all invoices paid or no CD available
                   </TableCell>
                 </TableRow>
@@ -500,15 +503,20 @@ export default function CDAtRiskReportPage({
                     </TableCell>
                     <TableCell className="text-right">
                       {data.nextSlabDays > 0 ? (
-                        <div className="text-xs">
-                          <div>{data.nextSlabDays}d</div>
-                          <div className="text-muted-foreground">
-                            {data.nextSlabPaymentCD > 0 && `${data.nextSlabPaymentCD}%`}
-                            {data.nextSlabInvoiceCloseCD > 0 && ` / ₹${data.nextSlabInvoiceCloseCD}`}
-                          </div>
-                        </div>
+                        <Badge variant="outline" className="font-mono">
+                          {data.nextSlabDays}d
+                        </Badge>
                       ) : (
-                        <span className="text-xs text-muted-foreground">Max slab</span>
+                        <span className="text-xs text-muted-foreground">Max</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {data.nextSlabPaymentCD > 0 ? (
+                        <span className="font-mono text-sm font-medium">
+                          {data.nextSlabPaymentCD}%
+                        </span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">-</span>
                       )}
                     </TableCell>
                   </TableRow>
