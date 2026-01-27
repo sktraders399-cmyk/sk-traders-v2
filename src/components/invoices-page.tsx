@@ -147,7 +147,8 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
     const supplierId = formData.get('supplierId') as string
     const invoiceNo = formData.get('invoiceNo') as string
     const invoiceDate = formData.get('invoiceDate') as string
-    const orderDate = formData.get('orderDate') as string
+    const orderDateValue = formData.get('orderDate') as string
+    const orderDate = orderDateValue && orderDateValue.trim() !== '' ? orderDateValue : undefined
 
     const isDuplicate = invoices.some(inv => 
       inv.supplierId === supplierId && 
@@ -215,7 +216,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         supplierId: supplierId,
         invoiceNo: invoiceNo,
         invoiceDate: invoiceDate,
-        orderDate: orderDate || undefined,
+        orderDate: orderDate !== undefined ? orderDate : editingInvoice.orderDate,
         items: invoiceItems,
         quantityMT: totalQty,
         invoiceAmount: finalInvoiceAmount,
@@ -232,7 +233,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         supplierId: supplierId,
         invoiceNo: invoiceNo,
         invoiceDate: invoiceDate,
-        orderDate: orderDate || undefined,
+        orderDate: orderDate,
         items: invoiceItems,
         quantityMT: totalQty,
         invoiceAmount: finalInvoiceAmount,
@@ -403,7 +404,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                         required
                         onChange={(e) => {
                           const orderDateInput = document.getElementById('orderDate') as HTMLInputElement
-                          if (orderDateInput && !orderDateInput.value) {
+                          if (orderDateInput && !orderDateInput.value && !editingInvoice) {
                             orderDateInput.value = e.target.value
                           }
                         }}
@@ -417,7 +418,8 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                         id="orderDate" 
                         name="orderDate" 
                         type="date"
-                        defaultValue={editingInvoice?.orderDate}
+                        key={editingInvoice ? `order-${editingInvoice.id}-${editingInvoice.orderDate}` : 'order-new'}
+                        defaultValue={editingInvoice?.orderDate || ''}
                         min={minDate}
                         max={maxDate}
                         className="h-9 bg-background text-sm"
