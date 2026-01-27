@@ -634,21 +634,29 @@ export default function DiscountWalletPage({
                 </Select>
               </div>
 
-              {dialogType === 'wallet' && selectedSupplierForDiscount && (
+              {dialogType === 'wallet' && (
                 <div className="space-y-2">
-                  <Label htmlFor="discountType">Discount Type</Label>
+                  <Label htmlFor="discountType">
+                    Discount Type
+                    {!selectedSupplierForDiscount && (
+                      <span className="text-xs text-muted-foreground ml-2">(Select supplier first)</span>
+                    )}
+                  </Label>
                   <Select 
                     name="discountType" 
                     required 
                     value={selectedDiscountType}
                     onValueChange={(value) => setSelectedDiscountType(value as DiscountCategory)}
+                    disabled={!selectedSupplierForDiscount}
                   >
                     <SelectTrigger id="discountType">
-                      <SelectValue placeholder="Select discount type" />
+                      <SelectValue placeholder={selectedSupplierForDiscount ? "Select discount type" : "Select supplier first"} />
                     </SelectTrigger>
                     <SelectContent>
                       {(['paymentCD', 'invoiceCloseCD', 'fixedScheme'] as const).map(type => {
-                        const pendingAmount = pendingBySupplierAndType.get(selectedSupplierForDiscount)?.get(type) || 0
+                        const pendingAmount = selectedSupplierForDiscount 
+                          ? pendingBySupplierAndType.get(selectedSupplierForDiscount)?.get(type) || 0
+                          : 0
                         const typeLabel = type === 'paymentCD' ? 'Payment CD' : 
                                          type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
                                          'Fixed Scheme'
@@ -668,7 +676,7 @@ export default function DiscountWalletPage({
                       })}
                     </SelectContent>
                   </Select>
-                  {selectedDiscountType && (
+                  {selectedDiscountType && selectedSupplierForDiscount && (
                     <p className="text-xs text-muted-foreground">
                       Pending: {formatCurrency(pendingBySupplierAndType.get(selectedSupplierForDiscount)?.get(selectedDiscountType) || 0)}
                     </p>
