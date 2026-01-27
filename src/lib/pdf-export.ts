@@ -127,7 +127,7 @@ export function exportDiscountWalletPDF(
 
   autoTable(doc, {
     startY: yPos,
-    head: [['Supplier', 'Invoice/Scheme', 'Type', 'Earned Date', 'Expected (₹)', 'Received (₹)', 'Pending (₹)', 'Status']],
+    head: [['Supplier', 'Invoice/Scheme', 'Type', 'Earned Date', 'Expected', 'Received', 'Pending', 'Status']],
     body: pendingTableData.length > 0 ? pendingTableData : [['No earned discounts', '', '', '', '', '', '', '']],
     theme: 'grid',
     headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
@@ -167,7 +167,7 @@ export function exportDiscountWalletPDF(
 
   autoTable(doc, {
     startY: finalY + 2,
-    head: [['Supplier', 'Received Date', 'Notes', 'Amount (₹)', 'Status']],
+    head: [['Supplier', 'Received Date', 'Notes', 'Amount', 'Status']],
     body: receivedTableData.length > 0 ? receivedTableData : [['No received discounts', '', '', '', '']],
     theme: 'grid',
     headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
@@ -276,7 +276,7 @@ export function exportAnnualDiscountPDF(
 
   autoTable(doc, {
     startY: tableYPos,
-    head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate/MT (₹)', 'Expected (₹)', 'Received (₹)', 'Pending (₹)', 'Status']],
+    head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate/MT', 'Expected', 'Received', 'Pending', 'Status']],
     body: pendingTableData.length > 0 ? pendingTableData : [['No earned annual discounts', '', '', '', '', '', '', '']],
     theme: 'grid',
     headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
@@ -316,7 +316,7 @@ export function exportAnnualDiscountPDF(
 
   autoTable(doc, {
     startY: finalY + 2,
-    head: [['Supplier', 'Received Date', 'Notes', 'Amount (₹)', 'Status']],
+    head: [['Supplier', 'Received Date', 'Notes', 'Amount', 'Status']],
     body: receivedTableData.length > 0 ? receivedTableData : [['No received annual discounts', '', '', '', '']],
     theme: 'grid',
     headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
@@ -480,7 +480,7 @@ export function exportPendingStatementPDF(
 
     autoTable(doc, {
       startY: breakdownYPos,
-      head: [['Supplier', 'Scheme Name', 'Invoices', 'Expected (₹)', 'Received (₹)', 'Pending (₹)', 'Status']],
+      head: [['Supplier', 'Scheme Name', 'Invoices', 'Expected', 'Received', 'Pending', 'Status']],
       body: tableData.length > 0 ? tableData : [['No earned discounts', '', '', '', '', '', '']],
       theme: 'grid',
       headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
@@ -535,7 +535,7 @@ export function exportPendingStatementPDF(
 
     autoTable(doc, {
       startY: yPos + 22,
-      head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate/MT (₹)', 'Expected (₹)', 'Received (₹)', 'Pending (₹)', 'Status']],
+      head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate/MT', 'Expected', 'Received', 'Pending', 'Status']],
       body: tableData.length > 0 ? tableData : [['No earned annual discounts', '', '', '', '', '', '', '']],
       theme: 'grid',
       headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
