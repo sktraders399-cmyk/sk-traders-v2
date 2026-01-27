@@ -251,6 +251,24 @@ export default function DiscountWalletPage({
   
   const totalPending = useMemo(() => totalExpected - totalReceived, [totalExpected, totalReceived])
 
+  const [selectedSupplierForDiscount, setSelectedSupplierForDiscount] = useState<string>('')
+  const [selectedDiscountType, setSelectedDiscountType] = useState<DiscountCategory | ''>('')
+
+  const pendingBySupplierAndType = useMemo(() => {
+    const map = new Map<string, Map<DiscountCategory, number>>()
+    
+    for (const pd of combinedPending) {
+      if (!map.has(pd.supplierId)) {
+        map.set(pd.supplierId, new Map())
+      }
+      const supplierMap = map.get(pd.supplierId)!
+      const currentPending = supplierMap.get(pd.type) || 0
+      supplierMap.set(pd.type, currentPending + pd.pendingAmount)
+    }
+    
+    return map
+  }, [combinedPending])
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>, discountType: 'wallet' | 'annual') => {
     e.preventDefault()
     
@@ -348,6 +366,8 @@ export default function DiscountWalletPage({
       return
     }
     setDialogType(type)
+    setSelectedSupplierForDiscount('')
+    setSelectedDiscountType('')
     setOpen(true)
   }
 
@@ -592,7 +612,15 @@ export default function DiscountWalletPage({
             <form onSubmit={(e) => handleSubmit(e, dialogType)} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="supplierId">Supplier</Label>
-                <Select name="supplierId" required>
+                <Select 
+                  name="supplierId" 
+                  required 
+                  value={selectedSupplierForDiscount} 
+                  onValueChange={(value) => {
+                    setSelectedSupplierForDiscount(value)
+                    setSelectedDiscountType('')
+                  }}
+                >
                   <SelectTrigger id="supplierId">
                     <SelectValue placeholder="Select supplier" />
                   </SelectTrigger>
@@ -605,6 +633,48 @@ export default function DiscountWalletPage({
                   </SelectContent>
                 </Select>
               </div>
+
+              {dialogType === 'wallet' && selectedSupplierForDiscount && (
+                <div className="space-y-2">
+                  <Label htmlFor="discountType">Discount Type</Label>
+                  <Select 
+                    name="discountType" 
+                    required 
+                    value={selectedDiscountType}
+                    onValueChange={(value) => setSelectedDiscountType(value as DiscountCategory)}
+                  >
+                    <SelectTrigger id="discountType">
+                      <SelectValue placeholder="Select discount type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(['paymentCD', 'invoiceCloseCD', 'fixedScheme'] as const).map(type => {
+                        const pendingAmount = pendingBySupplierAndType.get(selectedSupplierForDiscount)?.get(type) || 0
+                        const typeLabel = type === 'paymentCD' ? 'Payment CD' : 
+                                         type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                                         'Fixed Scheme'
+                        return (
+                          <SelectItem key={type} value={type}>
+                            <div className="flex items-center justify-between w-full gap-4">
+                              <span>{typeLabel}</span>
+                              <span className={cn(
+                                "text-xs font-mono font-semibold ml-auto",
+                                pendingAmount > 0 ? "text-primary" : "text-muted-foreground"
+                              )}>
+                                {formatCurrency(pendingAmount)}
+                              </span>
+                            </div>
+                          </SelectItem>
+                        )
+                      })}
+                    </SelectContent>
+                  </Select>
+                  {selectedDiscountType && (
+                    <p className="text-xs text-muted-foreground">
+                      Pending: {formatCurrency(pendingBySupplierAndType.get(selectedSupplierForDiscount)?.get(selectedDiscountType) || 0)}
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="space-y-2">
                 <Label htmlFor="discountReceivedDate">Discount Received Date</Label>
