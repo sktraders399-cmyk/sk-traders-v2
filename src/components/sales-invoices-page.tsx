@@ -399,7 +399,7 @@ export default function SalesInvoicesPage({ salesInvoices, setSalesInvoices, cus
                                         onValueChange={(value) => updateInvoiceItem(index, 'itemId', value)}
                                       >
                                         <SelectTrigger className="h-8 w-full border-border/60 text-xs">
-                                          <SelectValue />
+                                          <SelectValue placeholder="Select an item" />
                                         </SelectTrigger>
                                         <SelectContent>
                                           {items.map((itm) => (

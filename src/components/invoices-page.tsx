@@ -482,7 +482,7 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                                   onValueChange={(value) => updateInvoiceItem(index, 'itemId', value)}
                                 >
                                   <SelectTrigger className="h-8 w-full border-border/60 text-xs">
-                                    <SelectValue />
+                                    <SelectValue placeholder="Select an item" />
                                   </SelectTrigger>
                                   <SelectContent>
                                     {items.map(item => (
