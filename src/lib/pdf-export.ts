@@ -411,17 +411,17 @@ export function exportPendingStatementPDF(
     doc.setFont('helvetica', 'bold')
     doc.text('Expected:', 16, yPos + 6)
     doc.setFont('helvetica', 'normal')
-    doc.text(formatCurrency(totalExpected), 16, yPos + 12)
+    doc.text(`₹${totalExpected.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 16, yPos + 12)
     
     doc.setFont('helvetica', 'bold')
     doc.text('Received:', 85, yPos + 6)
     doc.setFont('helvetica', 'normal')
-    doc.text(formatCurrency(totalReceived), 85, yPos + 12)
+    doc.text(`₹${totalReceived.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 85, yPos + 12)
     
     doc.setFont('helvetica', 'bold')
     doc.text('Pending:', 155, yPos + 6)
     doc.setFont('helvetica', 'normal')
-    doc.text(formatCurrency(totalPending), 155, yPos + 12)
+    doc.text(`₹${totalPending.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 155, yPos + 12)
 
     let breakdownYPos = yPos + 22
 
@@ -440,7 +440,7 @@ export function exportPendingStatementPDF(
         doc.setFont('helvetica', 'normal')
         doc.text('Payment CD:', xPos, breakdownYPos + 10)
         doc.setFont('helvetica', 'bold')
-        doc.text(formatCurrency(paymentCDExpected), xPos, breakdownYPos + 15)
+        doc.text(`₹${paymentCDExpected.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, xPos, breakdownYPos + 15)
         xPos += 56
       }
       
@@ -448,7 +448,7 @@ export function exportPendingStatementPDF(
         doc.setFont('helvetica', 'normal')
         doc.text('Invoice Close CD:', xPos, breakdownYPos + 10)
         doc.setFont('helvetica', 'bold')
-        doc.text(formatCurrency(invoiceCloseCDExpected), xPos, breakdownYPos + 15)
+        doc.text(`₹${invoiceCloseCDExpected.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, xPos, breakdownYPos + 15)
         xPos += 56
       }
       
@@ -456,7 +456,7 @@ export function exportPendingStatementPDF(
         doc.setFont('helvetica', 'normal')
         doc.text('Fixed Scheme:', xPos, breakdownYPos + 10)
         doc.setFont('helvetica', 'bold')
-        doc.text(formatCurrency(fixedSchemeExpected), xPos, breakdownYPos + 15)
+        doc.text(`₹${fixedSchemeExpected.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, xPos, breakdownYPos + 15)
         xPos += 56
       }
       
@@ -464,7 +464,7 @@ export function exportPendingStatementPDF(
         doc.setFont('helvetica', 'normal')
         doc.text('Annual Target:', xPos, breakdownYPos + 10)
         doc.setFont('helvetica', 'bold')
-        doc.text(formatCurrency(annualExpected), xPos, breakdownYPos + 15)
+        doc.text(`₹${annualExpected.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, xPos, breakdownYPos + 15)
       }
       
       breakdownYPos += 24
@@ -484,9 +484,9 @@ export function exportPendingStatementPDF(
           pd.schemeName || '-',
           typeLabel,
           pd.invoiceCount ? `${pd.invoiceCount}` : '-',
-          formatCurrency(pd.expectedAmount),
-          formatCurrency(pd.receivedAmount),
-          formatCurrency(pd.pendingAmount),
+          `₹${pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          `₹${pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          `₹${pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
           pd.status || '-'
         ]
       })
@@ -523,27 +523,27 @@ export function exportPendingStatementPDF(
     doc.setFont('helvetica', 'bold')
     doc.text('Expected:', 16, yPos + 6)
     doc.setFont('helvetica', 'normal')
-    doc.text(formatCurrency(totalExpected), 16, yPos + 12)
+    doc.text(`₹${totalExpected.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 16, yPos + 12)
     
     doc.setFont('helvetica', 'bold')
     doc.text('Received:', 85, yPos + 6)
     doc.setFont('helvetica', 'normal')
-    doc.text(formatCurrency(totalReceived), 85, yPos + 12)
+    doc.text(`₹${totalReceived.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 85, yPos + 12)
     
     doc.setFont('helvetica', 'bold')
     doc.text('Pending:', 155, yPos + 6)
     doc.setFont('helvetica', 'normal')
-    doc.text(formatCurrency(totalPending), 155, yPos + 12)
+    doc.text(`₹${totalPending.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 155, yPos + 12)
 
     const tableData = annualPending
       .map((pd: any) => [
         pd.supplierName,
         formatMT(pd.targetMT || 0),
         formatMT(pd.achievedMT || 0),
-        formatCurrency(pd.ratePerMT || 0),
-        formatCurrency(pd.expectedAmount),
-        formatCurrency(pd.receivedAmount),
-        formatCurrency(pd.pendingAmount),
+        `₹${(pd.ratePerMT || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        `₹${pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        `₹${pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        `₹${pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
         pd.status || '-'
       ])
 
