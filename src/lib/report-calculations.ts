@@ -231,5 +231,9 @@ export function calculateCDAtRisk(
     }
   })
 
-  return cdAtRisk.sort((a, b) => b.totalCDAtRisk - a.totalCDAtRisk)
+  return cdAtRisk.sort((a, b) => {
+    const dateA = new Date(a.invoiceDate)
+    const dateB = new Date(b.invoiceDate)
+    return dateA.getTime() - dateB.getTime()
+  })
 }
