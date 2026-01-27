@@ -1153,7 +1153,6 @@ export default function DiscountWalletPage({
                     <TableHead>Scheme Name</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead>Invoice Count</TableHead>
-                    <TableHead>Earned Month</TableHead>
                     <TableHead className="text-right">Expected</TableHead>
                     <TableHead className="text-right">Received</TableHead>
                     <TableHead className="text-right">Pending</TableHead>
@@ -1210,15 +1209,6 @@ export default function DiscountWalletPage({
                             ) : (
                               <Badge variant="secondary" className="text-xs font-mono">{group.invoiceCount} inv</Badge>
                             )}
-                          </TableCell>
-                          <TableCell>
-                            {group.isAnnual ? '-' : (() => {
-                              if (!selectedMonths.has('all') && group.earnedMonthDisplay) {
-                                return group.earnedMonthDisplay
-                              }
-                              const date = new Date(group.earnedDate)
-                              return date.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
-                            })()}
                           </TableCell>
                           <TableCell className="text-right font-mono">{formatCurrency(group.expectedAmount)}</TableCell>
                           <TableCell className="text-right font-mono text-success">{formatCurrency(group.receivedAmount)}</TableCell>
