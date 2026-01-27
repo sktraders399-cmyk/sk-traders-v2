@@ -91,7 +91,7 @@ export default function CDAtRiskReportPage({
     const doc = new jsPDF('landscape')
     
     const formatAmount = (amount: number): string => {
-      return `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+      return amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     }
     
     doc.setFontSize(18)
@@ -117,12 +117,12 @@ export default function CDAtRiskReportPage({
     doc.setFontSize(10)
     doc.text('Total CD at Risk:', 16, yPos + 11)
     doc.setFont('helvetica', 'normal')
-    doc.text(formatAmount(summary.totalAtRisk), 16, yPos + 15)
+    doc.text(`Rs ${formatAmount(summary.totalAtRisk)}`, 16, yPos + 15)
     
     doc.setFont('helvetica', 'bold')
     doc.text('Pending Amount:', 70, yPos + 11)
     doc.setFont('helvetica', 'normal')
-    doc.text(formatAmount(summary.totalPending), 70, yPos + 15)
+    doc.text(`Rs ${formatAmount(summary.totalPending)}`, 70, yPos + 15)
     
     doc.setFont('helvetica', 'bold')
     doc.text('Eligible Invoices:', 135, yPos + 11)
@@ -140,25 +140,28 @@ export default function CDAtRiskReportPage({
       `${data.daysSinceInvoice}d`,
       formatAmount(data.pendingAmount),
       `${formatAmount(data.potentialPaymentCD)} (${data.expectedPaymentCDRate}%)`,
-      `${formatAmount(data.potentialInvoiceCloseCD)} (₹${data.expectedInvoiceCloseCDRate}/MT)`,
+      `${formatAmount(data.potentialInvoiceCloseCD)} (Rs ${data.expectedInvoiceCloseCDRate}/MT)`,
       formatAmount(data.totalCDAtRisk),
       data.nextSlabDays > 0 ? `${data.nextSlabDays}d` : 'Max'
     ])
 
     autoTable(doc, {
       startY: yPos + 28,
-      head: [['Invoice No', 'Supplier', 'Date', 'Days', 'Pending', 'Payment CD', 'Invoice CD', 'Total at Risk', 'Next Slab']],
+      head: [['Invoice No', 'Supplier', 'Date', 'Days', 'Pending (Rs)', 'Payment CD (Rs)', 'Invoice CD (Rs)', 'Total at Risk (Rs)', 'Next Slab']],
       body: eligibleTableData.length > 0 ? eligibleTableData : [['No eligible invoices', '', '', '', '', '', '', '', '']],
       theme: 'grid',
-      headStyles: { fillColor: [64, 44, 120], fontSize: 8, fontStyle: 'bold' },
+      headStyles: { fillColor: [64, 44, 120], fontSize: 8, fontStyle: 'bold', halign: 'center' },
       bodyStyles: { fontSize: 7 },
       columnStyles: {
-        3: { halign: 'right' },
-        4: { halign: 'right' },
-        5: { halign: 'right' },
-        6: { halign: 'right' },
-        7: { halign: 'right', fontStyle: 'bold' },
-        8: { halign: 'right' },
+        0: { cellWidth: 25, halign: 'left' },
+        1: { cellWidth: 40, halign: 'left' },
+        2: { cellWidth: 25, halign: 'center' },
+        3: { cellWidth: 15, halign: 'center' },
+        4: { cellWidth: 30, halign: 'right' },
+        5: { cellWidth: 35, halign: 'right' },
+        6: { cellWidth: 40, halign: 'right' },
+        7: { cellWidth: 30, halign: 'right', fontStyle: 'bold' },
+        8: { cellWidth: 20, halign: 'center' },
       },
       margin: { left: 14, right: 14 },
     })
@@ -180,14 +183,18 @@ export default function CDAtRiskReportPage({
 
     autoTable(doc, {
       startY: finalY + 2,
-      head: [['Invoice No', 'Supplier', 'Date', 'Days', 'Pending', 'Status']],
+      head: [['Invoice No', 'Supplier', 'Date', 'Days', 'Pending (Rs)', 'Status']],
       body: ineligibleTableData.length > 0 ? ineligibleTableData : [['No ineligible invoices', '', '', '', '', '']],
       theme: 'grid',
-      headStyles: { fillColor: [64, 44, 120], fontSize: 8, fontStyle: 'bold' },
+      headStyles: { fillColor: [64, 44, 120], fontSize: 8, fontStyle: 'bold', halign: 'center' },
       bodyStyles: { fontSize: 7 },
       columnStyles: {
-        3: { halign: 'right' },
-        4: { halign: 'right' },
+        0: { cellWidth: 30, halign: 'left' },
+        1: { cellWidth: 50, halign: 'left' },
+        2: { cellWidth: 30, halign: 'center' },
+        3: { cellWidth: 20, halign: 'center' },
+        4: { cellWidth: 40, halign: 'right' },
+        5: { cellWidth: 30, halign: 'center' },
       },
       margin: { left: 14, right: 14 },
     })
