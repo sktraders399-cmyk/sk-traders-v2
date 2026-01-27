@@ -253,6 +253,7 @@ export default function DiscountWalletPage({
 
   const [selectedSupplierForDiscount, setSelectedSupplierForDiscount] = useState<string>('')
   const [selectedDiscountType, setSelectedDiscountType] = useState<DiscountCategory | ''>('')
+  const [selectedPendingDiscountName, setSelectedPendingDiscountName] = useState<string>('')
 
   const pendingBySupplierAndType = useMemo(() => {
     const map = new Map<string, Map<DiscountCategory, number>>()
@@ -268,6 +269,34 @@ export default function DiscountWalletPage({
     
     return map
   }, [combinedPending])
+
+  const pendingDiscountsByName = useMemo(() => {
+    if (!selectedSupplierForDiscount || !selectedDiscountType) {
+      return []
+    }
+
+    const nameMap = new Map<string, { name: string, amount: number }>()
+    
+    for (const pd of combinedPending) {
+      if (pd.supplierId !== selectedSupplierForDiscount || pd.type !== selectedDiscountType) {
+        continue
+      }
+
+      const discountName = pd.schemeName || 
+                          (pd.type === 'paymentCD' ? 'Payment CD' : 
+                           pd.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                           'Unknown')
+      
+      if (!nameMap.has(discountName)) {
+        nameMap.set(discountName, { name: discountName, amount: 0 })
+      }
+      
+      const entry = nameMap.get(discountName)!
+      entry.amount += pd.pendingAmount
+    }
+    
+    return Array.from(nameMap.values()).sort((a, b) => a.name.localeCompare(b.name))
+  }, [combinedPending, selectedSupplierForDiscount, selectedDiscountType])
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>, discountType: 'wallet' | 'annual') => {
     e.preventDefault()
@@ -368,6 +397,7 @@ export default function DiscountWalletPage({
     setDialogType(type)
     setSelectedSupplierForDiscount('')
     setSelectedDiscountType('')
+    setSelectedPendingDiscountName('')
     setOpen(true)
   }
 
@@ -635,53 +665,96 @@ export default function DiscountWalletPage({
               </div>
 
               {dialogType === 'wallet' && (
-                <div className="space-y-2">
-                  <Label htmlFor="discountType">
-                    Discount Type
-                    {!selectedSupplierForDiscount && (
-                      <span className="text-xs text-muted-foreground ml-2">(Select supplier first)</span>
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="discountType">
+                      Discount Type
+                      {!selectedSupplierForDiscount && (
+                        <span className="text-xs text-muted-foreground ml-2">(Select supplier first)</span>
+                      )}
+                    </Label>
+                    <Select 
+                      name="discountType" 
+                      required 
+                      value={selectedDiscountType}
+                      onValueChange={(value) => {
+                        setSelectedDiscountType(value as DiscountCategory)
+                        setSelectedPendingDiscountName('')
+                      }}
+                      disabled={!selectedSupplierForDiscount}
+                    >
+                      <SelectTrigger id="discountType">
+                        <SelectValue placeholder={selectedSupplierForDiscount ? "Select discount type" : "Select supplier first"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(['paymentCD', 'invoiceCloseCD', 'fixedScheme'] as const).map(type => {
+                          const pendingAmount = selectedSupplierForDiscount 
+                            ? pendingBySupplierAndType.get(selectedSupplierForDiscount)?.get(type) || 0
+                            : 0
+                          const typeLabel = type === 'paymentCD' ? 'Payment CD' : 
+                                           type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                                           'Fixed Scheme'
+                          return (
+                            <SelectItem key={type} value={type}>
+                              <div className="flex items-center justify-between w-full gap-4">
+                                <span>{typeLabel}</span>
+                                <span className={cn(
+                                  "text-xs font-mono font-semibold ml-auto",
+                                  pendingAmount > 0 ? "text-primary" : "text-muted-foreground"
+                                )}>
+                                  {formatCurrency(pendingAmount)}
+                                </span>
+                              </div>
+                            </SelectItem>
+                          )
+                        })}
+                      </SelectContent>
+                    </Select>
+                    {selectedDiscountType && selectedSupplierForDiscount && (
+                      <p className="text-xs text-muted-foreground">
+                        Pending: {formatCurrency(pendingBySupplierAndType.get(selectedSupplierForDiscount)?.get(selectedDiscountType) || 0)}
+                      </p>
                     )}
-                  </Label>
-                  <Select 
-                    name="discountType" 
-                    required 
-                    value={selectedDiscountType}
-                    onValueChange={(value) => setSelectedDiscountType(value as DiscountCategory)}
-                    disabled={!selectedSupplierForDiscount}
-                  >
-                    <SelectTrigger id="discountType">
-                      <SelectValue placeholder={selectedSupplierForDiscount ? "Select discount type" : "Select supplier first"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(['paymentCD', 'invoiceCloseCD', 'fixedScheme'] as const).map(type => {
-                        const pendingAmount = selectedSupplierForDiscount 
-                          ? pendingBySupplierAndType.get(selectedSupplierForDiscount)?.get(type) || 0
-                          : 0
-                        const typeLabel = type === 'paymentCD' ? 'Payment CD' : 
-                                         type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
-                                         'Fixed Scheme'
-                        return (
-                          <SelectItem key={type} value={type}>
-                            <div className="flex items-center justify-between w-full gap-4">
-                              <span>{typeLabel}</span>
-                              <span className={cn(
-                                "text-xs font-mono font-semibold ml-auto",
-                                pendingAmount > 0 ? "text-primary" : "text-muted-foreground"
-                              )}>
-                                {formatCurrency(pendingAmount)}
-                              </span>
-                            </div>
-                          </SelectItem>
-                        )
-                      })}
-                    </SelectContent>
-                  </Select>
-                  {selectedDiscountType && selectedSupplierForDiscount && (
-                    <p className="text-xs text-muted-foreground">
-                      Pending: {formatCurrency(pendingBySupplierAndType.get(selectedSupplierForDiscount)?.get(selectedDiscountType) || 0)}
-                    </p>
+                  </div>
+
+                  {selectedDiscountType === 'fixedScheme' && pendingDiscountsByName.length > 0 && (
+                    <div className="space-y-2">
+                      <Label htmlFor="pendingDiscountName">
+                        Pending Discount Name
+                      </Label>
+                      <Select 
+                        name="pendingDiscountName" 
+                        required 
+                        value={selectedPendingDiscountName}
+                        onValueChange={setSelectedPendingDiscountName}
+                      >
+                        <SelectTrigger id="pendingDiscountName">
+                          <SelectValue placeholder="Select discount name" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {pendingDiscountsByName.map(({ name, amount }) => (
+                            <SelectItem key={name} value={name}>
+                              <div className="flex items-center justify-between w-full gap-4">
+                                <span>{name}</span>
+                                <span className={cn(
+                                  "text-xs font-mono font-semibold ml-auto",
+                                  amount > 0 ? "text-primary" : "text-muted-foreground"
+                                )}>
+                                  {formatCurrency(amount)}
+                                </span>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {selectedPendingDiscountName && (
+                        <p className="text-xs text-muted-foreground">
+                          Pending: {formatCurrency(pendingDiscountsByName.find(d => d.name === selectedPendingDiscountName)?.amount || 0)}
+                        </p>
+                      )}
+                    </div>
                   )}
-                </div>
+                </>
               )}
 
               <div className="space-y-2">
