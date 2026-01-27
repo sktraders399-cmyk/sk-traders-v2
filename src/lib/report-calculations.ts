@@ -36,6 +36,7 @@ export interface CDAtRisk {
   invoiceId: string
   invoiceNo: string
   invoiceDate: string
+  supplierId: string
   supplierName: string
   quantityMT: number
   invoiceAmount: number
@@ -213,6 +214,7 @@ export function calculateCDAtRisk(
         invoiceId: invoice.id,
         invoiceNo: invoice.invoiceNo,
         invoiceDate: invoice.invoiceDate,
+        supplierId: supplier.id,
         supplierName: supplier.name,
         quantityMT: invoice.quantityMT,
         invoiceAmount: invoice.invoiceAmount,

@@ -14,10 +14,25 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import { Checkbox } from "@/components/ui/checkbox"
 import { motion, AnimatePresence } from 'framer-motion'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { toast } from 'sonner'
+import { cn } from '@/lib/utils'
 
 interface CDAtRiskReportPageProps {
   purchaseInvoices: PurchaseInvoice[]
@@ -35,14 +50,22 @@ export default function CDAtRiskReportPage({
   businessName = 'Steel Trading ERP'
 }: CDAtRiskReportPageProps) {
   const [ineligibleOpen, setIneligibleOpen] = useState(false)
+  const [selectedSuppliers, setSelectedSuppliers] = useState<string[]>([])
+  const [supplierFilterOpen, setSupplierFilterOpen] = useState(false)
 
   const paymentAllocations = useMemo(() => {
     return calculatePaymentAllocations(payments, purchaseInvoices)
   }, [payments, purchaseInvoices])
 
   const cdAtRiskData = useMemo(() => {
-    return calculateCDAtRisk(purchaseInvoices, payments, paymentAllocations, suppliers)
-  }, [purchaseInvoices, payments, paymentAllocations, suppliers])
+    const allData = calculateCDAtRisk(purchaseInvoices, payments, paymentAllocations, suppliers)
+    
+    if (selectedSuppliers.length === 0) {
+      return allData
+    }
+    
+    return allData.filter(d => selectedSuppliers.includes(d.supplierId))
+  }, [purchaseInvoices, payments, paymentAllocations, suppliers, selectedSuppliers])
 
   const { eligibleInvoices, ineligibleInvoices } = useMemo(() => {
     const eligible = cdAtRiskData.filter(d => d.totalCDAtRisk > 0)
@@ -210,6 +233,26 @@ export default function CDAtRiskReportPage({
     toast.success('Excel exported successfully')
   }
 
+  const handleToggleSupplier = (supplierId: string) => {
+    setSelectedSuppliers(prev => 
+      prev.includes(supplierId) 
+        ? prev.filter(id => id !== supplierId)
+        : [...prev, supplierId]
+    )
+  }
+
+  const handleSelectAllSuppliers = () => {
+    if (selectedSuppliers.length === suppliers.length) {
+      setSelectedSuppliers([])
+    } else {
+      setSelectedSuppliers(suppliers.map(s => s.id))
+    }
+  }
+
+  const handleClearSupplierFilter = () => {
+    setSelectedSuppliers([])
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -245,6 +288,82 @@ export default function CDAtRiskReportPage({
           </Badge>
         </div>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Filters</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium text-muted-foreground">Supplier:</span>
+              <Popover open={supplierFilterOpen} onOpenChange={setSupplierFilterOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className={cn(
+                      "h-9 min-w-[200px] justify-between",
+                      selectedSuppliers.length > 0 && "border-primary"
+                    )}
+                  >
+                    <span className="truncate">
+                      {selectedSuppliers.length === 0
+                        ? "All Suppliers"
+                        : selectedSuppliers.length === suppliers.length
+                        ? "All Suppliers"
+                        : `${selectedSuppliers.length} selected`}
+                    </span>
+                    <CaretDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[300px] p-0" align="start">
+                  <Command>
+                    <CommandInput placeholder="Search supplier..." />
+                    <CommandList>
+                      <CommandEmpty>No supplier found.</CommandEmpty>
+                      <CommandGroup>
+                        <CommandItem
+                          onSelect={handleSelectAllSuppliers}
+                          className="font-medium"
+                        >
+                          <Checkbox
+                            checked={selectedSuppliers.length === suppliers.length}
+                            className="mr-2"
+                          />
+                          Select All
+                        </CommandItem>
+                        {suppliers.map((supplier) => (
+                          <CommandItem
+                            key={supplier.id}
+                            onSelect={() => handleToggleSupplier(supplier.id)}
+                          >
+                            <Checkbox
+                              checked={selectedSuppliers.includes(supplier.id)}
+                              className="mr-2"
+                            />
+                            {supplier.name}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+              {selectedSuppliers.length > 0 && selectedSuppliers.length < suppliers.length && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleClearSupplierFilter}
+                  className="h-8 px-2 text-xs"
+                >
+                  Clear
+                </Button>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 md:grid-cols-4">
         <Card>
