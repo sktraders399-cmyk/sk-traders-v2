@@ -864,7 +864,9 @@ export default function DiscountWalletPage({
                     <span className="truncate">
                       {selectedMonths.has('all') 
                         ? 'All Months' 
-                        : `${selectedMonths.size} of ${fyMonths.length} selected`}
+                        : Array.from(selectedMonths)
+                            .map(m => fyMonths.find(fm => fm.value === m)?.label || m)
+                            .join(', ')}
                     </span>
                     <CaretDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
