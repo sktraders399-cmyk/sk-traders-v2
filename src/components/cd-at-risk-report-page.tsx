@@ -90,6 +90,10 @@ export default function CDAtRiskReportPage({
   const handleExportPDF = () => {
     const doc = new jsPDF('landscape')
     
+    const formatAmount = (amount: number): string => {
+      return `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    }
+    
     doc.setFontSize(18)
     doc.setFont('helvetica', 'bold')
     doc.text(businessName, 14, 15)
@@ -113,12 +117,12 @@ export default function CDAtRiskReportPage({
     doc.setFontSize(10)
     doc.text('Total CD at Risk:', 16, yPos + 11)
     doc.setFont('helvetica', 'normal')
-    doc.text(formatCurrency(summary.totalAtRisk), 16, yPos + 15)
+    doc.text(formatAmount(summary.totalAtRisk), 16, yPos + 15)
     
     doc.setFont('helvetica', 'bold')
     doc.text('Pending Amount:', 70, yPos + 11)
     doc.setFont('helvetica', 'normal')
-    doc.text(formatCurrency(summary.totalPending), 70, yPos + 15)
+    doc.text(formatAmount(summary.totalPending), 70, yPos + 15)
     
     doc.setFont('helvetica', 'bold')
     doc.text('Eligible Invoices:', 135, yPos + 11)
@@ -134,10 +138,10 @@ export default function CDAtRiskReportPage({
       data.supplierName,
       format(new Date(data.invoiceDate), 'dd MMM yyyy'),
       `${data.daysSinceInvoice}d`,
-      formatCurrency(data.pendingAmount),
-      `${formatCurrency(data.potentialPaymentCD)} (${data.expectedPaymentCDRate}%)`,
-      `${formatCurrency(data.potentialInvoiceCloseCD)} (₹${data.expectedInvoiceCloseCDRate}/MT)`,
-      formatCurrency(data.totalCDAtRisk),
+      formatAmount(data.pendingAmount),
+      `${formatAmount(data.potentialPaymentCD)} (${data.expectedPaymentCDRate}%)`,
+      `${formatAmount(data.potentialInvoiceCloseCD)} (₹${data.expectedInvoiceCloseCDRate}/MT)`,
+      formatAmount(data.totalCDAtRisk),
       data.nextSlabDays > 0 ? `${data.nextSlabDays}d` : 'Max'
     ])
 
@@ -170,7 +174,7 @@ export default function CDAtRiskReportPage({
       data.supplierName,
       format(new Date(data.invoiceDate), 'dd MMM yyyy'),
       `${data.daysSinceInvoice}d`,
-      formatCurrency(data.pendingAmount),
+      formatAmount(data.pendingAmount),
       'CD Expired'
     ])
 

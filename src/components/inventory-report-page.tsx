@@ -46,6 +46,10 @@ export default function InventoryReportPage({
   const handleExportPDF = () => {
     const doc = new jsPDF('landscape')
     
+    const formatAmount = (amount: number): string => {
+      return `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    }
+    
     doc.setFontSize(18)
     doc.setFont('helvetica', 'bold')
     doc.text(businessName, 14, 15)
@@ -84,7 +88,7 @@ export default function InventoryReportPage({
     doc.setFont('helvetica', 'bold')
     doc.text('Stock Value:', 180, yPos + 11)
     doc.setFont('helvetica', 'normal')
-    doc.text(formatCurrency(totals.totalStockValue), 180, yPos + 15)
+    doc.text(formatAmount(totals.totalStockValue), 180, yPos + 15)
 
     const tableData = inventoryData.map(item => [
       item.itemName,
@@ -93,9 +97,9 @@ export default function InventoryReportPage({
       formatMT(item.totalPurchaseMT),
       formatMT(item.totalSalesMT),
       formatMT(item.balanceMT),
-      formatCurrency(item.avgPurchaseRate),
-      formatCurrency(item.avgSalesRate),
-      formatCurrency(item.currentStockValue)
+      formatAmount(item.avgPurchaseRate),
+      formatAmount(item.avgSalesRate),
+      formatAmount(item.currentStockValue)
     ])
 
     autoTable(doc, {
