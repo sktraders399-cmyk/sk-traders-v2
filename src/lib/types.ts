@@ -103,6 +103,8 @@ export interface ReceivedDiscount {
   status: 'Allocated' | 'Advance'
   type: 'wallet' | 'annual'
   fy: string
+  allocateToDiscountType?: 'paymentCD' | 'invoiceCloseCD' | 'fixedScheme'
+  allocateToSchemeName?: string
 }
 
 export interface DiscountAllocation {

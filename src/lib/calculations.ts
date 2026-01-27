@@ -301,6 +301,10 @@ export function calculateDiscountAllocations(
     for (const expected of sortedExpected) {
       if (expected.supplierId !== received.supplierId) continue
       
+      if (received.allocateToDiscountType && expected.type !== received.allocateToDiscountType) continue
+      
+      if (received.allocateToSchemeName && expected.schemeName !== received.allocateToSchemeName) continue
+      
       const expectedBalance = expectedBalances.get(expected.id) || 0
       if (expectedBalance <= 0) continue
       

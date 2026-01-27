@@ -308,6 +308,16 @@ export default function DiscountWalletPage({
       return
     }
     
+    if (discountType === 'wallet' && !selectedDiscountType) {
+      toast.error('Please select discount type')
+      return
+    }
+    
+    if (discountType === 'wallet' && selectedDiscountType === 'fixedScheme' && !selectedPendingDiscountName) {
+      toast.error('Please select discount name')
+      return
+    }
+    
     const formData = new FormData(e.currentTarget)
     const discountReceivedDate = formData.get('discountReceivedDate') as string
 
@@ -326,7 +336,9 @@ export default function DiscountWalletPage({
       notes: formData.get('notes') as string,
       status: 'Allocated',
       type: discountType,
-      fy: currentFY
+      fy: currentFY,
+      allocateToDiscountType: discountType === 'wallet' && selectedDiscountType ? selectedDiscountType as any : undefined,
+      allocateToSchemeName: discountType === 'wallet' && selectedDiscountType === 'fixedScheme' && selectedPendingDiscountName ? selectedPendingDiscountName : undefined
     }
 
     setReceivedDiscounts((prev) => {
@@ -360,6 +372,9 @@ export default function DiscountWalletPage({
     })
 
     setOpen(false)
+    toast.success('Discount recorded successfully', {
+      description: `Allocated to ${newReceived.allocateToSchemeName || (newReceived.allocateToDiscountType === 'paymentCD' ? 'Payment CD' : newReceived.allocateToDiscountType === 'invoiceCloseCD' ? 'Invoice Close CD' : newReceived.allocateToDiscountType === 'fixedScheme' ? 'Fixed Scheme' : 'all discounts')}`
+    })
   }
 
   const handleDelete = (id: string) => {
@@ -668,7 +683,7 @@ export default function DiscountWalletPage({
                 <>
                   <div className="space-y-2">
                     <Label htmlFor="discountType">
-                      Discount Type
+                      Discount Type <span className="text-destructive">*</span>
                       {!selectedSupplierForDiscount && (
                         <span className="text-xs text-muted-foreground ml-2">(Select supplier first)</span>
                       )}
@@ -720,7 +735,7 @@ export default function DiscountWalletPage({
                   {selectedDiscountType === 'fixedScheme' && pendingDiscountsByName.length > 0 && (
                     <div className="space-y-2">
                       <Label htmlFor="pendingDiscountName">
-                        Pending Discount Name
+                        Pending Discount Name <span className="text-destructive">*</span>
                       </Label>
                       <Select 
                         name="pendingDiscountName" 
@@ -1357,6 +1372,7 @@ export default function DiscountWalletPage({
                     <TableHead>Supplier</TableHead>
                     <TableHead>Discount Received Date</TableHead>
                     <TableHead>Allocate Type</TableHead>
+                    <TableHead>Allocated To</TableHead>
                     <TableHead>Notes</TableHead>
                     <TableHead className="text-right">Total Amount</TableHead>
                     <TableHead className="text-right">Allocated</TableHead>
@@ -1383,6 +1399,14 @@ export default function DiscountWalletPage({
                       const allocatedAmt = allocatedToFilteredExpected
                       const advanceAmt = Math.max(0, rd.amount - (status?.allocated || 0))
                       
+                      const allocatedToLabel = rd.allocateToSchemeName 
+                        ? rd.allocateToSchemeName 
+                        : rd.allocateToDiscountType 
+                          ? (rd.allocateToDiscountType === 'paymentCD' ? 'Payment CD' : 
+                             rd.allocateToDiscountType === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                             'Fixed Scheme')
+                          : 'All'
+                      
                       return (
                         <TableRow key={rd.id}>
                           <TableCell>{supplier?.name || 'Unknown'}</TableCell>
@@ -1394,6 +1418,9 @@ export default function DiscountWalletPage({
                             >
                               {rd.type === 'annual' ? 'Annual' : 'Other'}
                             </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <span className="text-sm font-medium">{allocatedToLabel}</span>
                           </TableCell>
                           <TableCell className="max-w-xs truncate text-muted-foreground text-sm">{rd.notes || '-'}</TableCell>
                           <TableCell className="text-right font-mono font-semibold">{formatCurrency(rd.amount)}</TableCell>
