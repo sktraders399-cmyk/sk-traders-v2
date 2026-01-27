@@ -118,24 +118,24 @@ export function exportDiscountWalletPDF(
         pd.invoiceNo || pd.schemeName || '-',
         typeLabel,
         new Date(pd.earnedDate).toLocaleDateString('en-IN'),
-        `₹${pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-        `₹${pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-        `₹${pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
         pd.status
       ]
     })
 
   autoTable(doc, {
     startY: yPos,
-    head: [['Supplier', 'Invoice/Scheme', 'Type', 'Earned Date', 'Expected', 'Received', 'Pending', 'Status']],
+    head: [['Supplier', 'Invoice/Scheme', 'Type', 'Earned Date', 'Expected (₹)', 'Received (₹)', 'Pending (₹)', 'Status']],
     body: pendingTableData.length > 0 ? pendingTableData : [['No earned discounts', '', '', '', '', '', '', '']],
     theme: 'grid',
     headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
     bodyStyles: { fontSize: 8, valign: 'middle' },
     columnStyles: {
-      0: { cellWidth: 50 },
-      1: { cellWidth: 35 },
-      2: { cellWidth: 32 },
+      0: { cellWidth: 50, halign: 'left' },
+      1: { cellWidth: 35, halign: 'left' },
+      2: { cellWidth: 32, halign: 'left' },
       3: { cellWidth: 28, halign: 'center' },
       4: { cellWidth: 35, halign: 'right', fontStyle: 'bold' },
       5: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
@@ -160,22 +160,22 @@ export function exportDiscountWalletPDF(
         supplier?.name || 'Unknown',
         new Date(rd.discountReceivedDate).toLocaleDateString('en-IN'),
         rd.notes || '-',
-        `₹${rd.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        rd.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
         rd.status
       ]
     })
 
   autoTable(doc, {
     startY: finalY + 2,
-    head: [['Supplier', 'Received Date', 'Notes', 'Amount', 'Status']],
+    head: [['Supplier', 'Received Date', 'Notes', 'Amount (₹)', 'Status']],
     body: receivedTableData.length > 0 ? receivedTableData : [['No received discounts', '', '', '', '']],
     theme: 'grid',
     headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
     bodyStyles: { fontSize: 8, valign: 'middle' },
     columnStyles: {
-      0: { cellWidth: 55 },
+      0: { cellWidth: 55, halign: 'left' },
       1: { cellWidth: 35, halign: 'center' },
-      2: { cellWidth: 100 },
+      2: { cellWidth: 100, halign: 'left' },
       3: { cellWidth: 40, halign: 'right', fontStyle: 'bold' },
       4: { cellWidth: 32, halign: 'center' }
     },
@@ -267,22 +267,22 @@ export function exportAnnualDiscountPDF(
       pd.supplierName,
       `${pd.targetMT.toFixed(2)} MT`,
       `${pd.achievedMT.toFixed(2)} MT`,
-      `₹${pd.ratePerMT.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      `₹${pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      `₹${pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      `₹${pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+      pd.ratePerMT.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
       pd.status
     ])
 
   autoTable(doc, {
     startY: tableYPos,
-    head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate/MT', 'Expected', 'Received', 'Pending', 'Status']],
+    head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate/MT (₹)', 'Expected (₹)', 'Received (₹)', 'Pending (₹)', 'Status']],
     body: pendingTableData.length > 0 ? pendingTableData : [['No earned annual discounts', '', '', '', '', '', '', '']],
     theme: 'grid',
     headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
     bodyStyles: { fontSize: 8, valign: 'middle' },
     columnStyles: {
-      0: { cellWidth: 55 },
+      0: { cellWidth: 55, halign: 'left' },
       1: { cellWidth: 28, halign: 'right', fontStyle: 'bold' },
       2: { cellWidth: 30, halign: 'right', fontStyle: 'bold' },
       3: { cellWidth: 30, halign: 'right', fontStyle: 'bold' },
@@ -309,22 +309,22 @@ export function exportAnnualDiscountPDF(
         supplier?.name || 'Unknown',
         new Date(rd.discountReceivedDate).toLocaleDateString('en-IN'),
         rd.notes || '-',
-        `₹${rd.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        rd.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
         rd.status
       ]
     })
 
   autoTable(doc, {
     startY: finalY + 2,
-    head: [['Supplier', 'Received Date', 'Notes', 'Amount', 'Status']],
+    head: [['Supplier', 'Received Date', 'Notes', 'Amount (₹)', 'Status']],
     body: receivedTableData.length > 0 ? receivedTableData : [['No received annual discounts', '', '', '', '']],
     theme: 'grid',
     headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
     bodyStyles: { fontSize: 8, valign: 'middle' },
     columnStyles: {
-      0: { cellWidth: 55 },
+      0: { cellWidth: 55, halign: 'left' },
       1: { cellWidth: 35, halign: 'center' },
-      2: { cellWidth: 100 },
+      2: { cellWidth: 100, halign: 'left' },
       3: { cellWidth: 40, halign: 'right', fontStyle: 'bold' },
       4: { cellWidth: 32, halign: 'center' }
     },
@@ -484,24 +484,24 @@ export function exportPendingStatementPDF(
           pd.schemeName || '-',
           typeLabel,
           pd.invoiceCount ? `${pd.invoiceCount}` : '-',
-          `₹${pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-          `₹${pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-          `₹${pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+          pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+          pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
           pd.status || '-'
         ]
       })
 
     autoTable(doc, {
       startY: breakdownYPos,
-      head: [['Supplier', 'Scheme Name', 'Type', 'Invoices', 'Expected', 'Received', 'Pending', 'Status']],
+      head: [['Supplier', 'Scheme Name', 'Type', 'Invoices', 'Expected (₹)', 'Received (₹)', 'Pending (₹)', 'Status']],
       body: tableData.length > 0 ? tableData : [['No earned discounts', '', '', '', '', '', '', '']],
       theme: 'grid',
       headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
       bodyStyles: { fontSize: 8, valign: 'middle' },
       columnStyles: {
-        0: { cellWidth: 48 },
-        1: { cellWidth: 42 },
-        2: { cellWidth: 32 },
+        0: { cellWidth: 48, halign: 'left' },
+        1: { cellWidth: 42, halign: 'left' },
+        2: { cellWidth: 32, halign: 'left' },
         3: { cellWidth: 22, halign: 'center' },
         4: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
         5: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
@@ -540,22 +540,22 @@ export function exportPendingStatementPDF(
         pd.supplierName,
         formatMT(pd.targetMT || 0),
         formatMT(pd.achievedMT || 0),
-        `₹${(pd.ratePerMT || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-        `₹${pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-        `₹${pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-        `₹${pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        (pd.ratePerMT || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
         pd.status || '-'
       ])
 
     autoTable(doc, {
       startY: yPos + 22,
-      head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate/MT', 'Expected', 'Received', 'Pending', 'Status']],
+      head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate/MT (₹)', 'Expected (₹)', 'Received (₹)', 'Pending (₹)', 'Status']],
       body: tableData.length > 0 ? tableData : [['No earned annual discounts', '', '', '', '', '', '', '']],
       theme: 'grid',
       headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
       bodyStyles: { fontSize: 8, valign: 'middle' },
       columnStyles: {
-        0: { cellWidth: 50 },
+        0: { cellWidth: 50, halign: 'left' },
         1: { cellWidth: 26, halign: 'right', fontStyle: 'bold' },
         2: { cellWidth: 28, halign: 'right', fontStyle: 'bold' },
         3: { cellWidth: 28, halign: 'right', fontStyle: 'bold' },
