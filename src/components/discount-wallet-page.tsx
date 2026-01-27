@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
-import { Plus, TrendUp, Trash, FunnelSimple, FilePdf, FileText, FileXls, CaretDown, CaretRight, Check } from '@phosphor-icons/react'
+import { Plus, TrendUp, Trash, FunnelSimple, FilePdf, FileXls, CaretDown, CaretRight, Check } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -31,7 +31,7 @@ import {
   isDateInFY,
   getFYMonths
 } from '@/lib/calculations'
-import { exportDiscountWalletPDF, exportPendingStatementPDF } from '@/lib/pdf-export'
+import { exportPendingStatementPDF } from '@/lib/pdf-export'
 import { exportDiscountWalletToExcel } from '@/lib/excel-export'
 
 interface DiscountWalletPageProps {
@@ -506,36 +506,6 @@ export default function DiscountWalletPage({
   
   const fyMonths = getFYMonths(currentFY)
 
-  const handleExportFullReport = () => {
-    const monthLabel = selectedMonths.has('all') 
-      ? 'All Months' 
-      : Array.from(selectedMonths).map(m => fyMonths.find(fm => fm.value === m)?.label || m).join(', ')
-    const categoryLabel = Array.from(selectedCategories).map(cat => {
-      if (cat === 'paymentCD') return 'Payment CD'
-      if (cat === 'invoiceCloseCD') return 'Invoice Close CD'
-      if (cat === 'fixedScheme') return 'Fixed Scheme'
-      if (cat === 'annual') return 'Annual Target'
-      return 'All'
-    }).join(', ')
-    
-    exportDiscountWalletPDF(
-      groupedPendingByScheme,
-      filteredReceived,
-      suppliers,
-      {
-        title: 'Discount Wallet Report (Scheme Wise)',
-        fy: currentFY,
-        generatedDate: new Date().toLocaleString('en-IN'),
-        businessName,
-        filters: {
-          supplier: selectedSupplier,
-          category: categoryLabel,
-          month: monthLabel
-        }
-      }
-    )
-  }
-
   const handleExportPendingOnly = () => {
     const monthLabel = selectedMonths.has('all') 
       ? 'All Months' 
@@ -631,17 +601,8 @@ export default function DiscountWalletPage({
             onClick={handleExportPendingOnly}
             disabled={filteredPending.length === 0}
           >
-            <FileText className="mr-2" size={16} />
-            Earned PDF
-          </Button>
-          <Button 
-            variant="outline" 
-            size="sm"
-            onClick={handleExportFullReport}
-            disabled={filteredExpected.length === 0 && filteredReceived.length === 0}
-          >
             <FilePdf className="mr-2" size={16} />
-            Full PDF
+            Export PDF
           </Button>
           <Button 
             variant="outline" 

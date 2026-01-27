@@ -337,7 +337,7 @@ export function exportAnnualDiscountPDF(
 
 export function exportPendingStatementPDF(
   type: 'wallet' | 'annual',
-  pendingDiscounts: PendingDiscount[] | PendingAnnualDiscount[],
+  pendingDiscounts: any[],
   suppliers: Supplier[],
   options: PDFExportOptions
 ) {
@@ -355,47 +355,72 @@ export function exportPendingStatementPDF(
   doc.setFont('helvetica', 'normal')
   doc.text(`Financial Year: ${options.fy}`, 14, 30)
   doc.text(`Generated: ${options.generatedDate}`, 14, 35)
-  doc.text('Status: Pending & Partially Received Only', 14, 40)
   
-  let filterYPos = 45
+  let filterYPos = 42
+
+  doc.setFontSize(10)
+  doc.setFont('helvetica', 'bold')
+  doc.text('FILTERS APPLIED:', 14, filterYPos)
+  filterYPos += 5
+  
+  doc.setFontSize(9)
+  doc.setFont('helvetica', 'normal')
   
   if (options.filters?.supplier && options.filters.supplier !== 'all') {
     const supplier = supplierMap.get(options.filters.supplier)
-    doc.text(`Supplier: ${supplier?.name || 'Unknown'}`, 14, filterYPos)
+    doc.text(`• Supplier: ${supplier?.name || 'Unknown'}`, 16, filterYPos)
+    filterYPos += 5
+  } else {
+    doc.text(`• Supplier: All Suppliers`, 16, filterYPos)
     filterYPos += 5
   }
   
-  if (options.filters?.category && options.filters.category !== 'all') {
-    const categoryLabel = options.filters.category === 'paymentCD' ? 'Payment CD' : 
-                         options.filters.category === 'invoiceCloseCD' ? 'Invoice Close CD' : 
-                         'Fixed Scheme'
-    doc.text(`Category: ${categoryLabel}`, 14, filterYPos)
+  if (options.filters?.category && options.filters.category !== 'All') {
+    doc.text(`• Discount Type: ${options.filters.category}`, 16, filterYPos)
+    filterYPos += 5
+  } else {
+    doc.text(`• Discount Type: All Types`, 16, filterYPos)
     filterYPos += 5
   }
   
   if (options.filters?.month && options.filters.month !== 'All Months') {
-    doc.text(`Month: ${options.filters.month}`, 14, filterYPos)
+    doc.text(`• Month: ${options.filters.month}`, 16, filterYPos)
+    filterYPos += 5
+  } else {
+    doc.text(`• Month: All Months`, 16, filterYPos)
     filterYPos += 5
   }
 
   const yPos = filterYPos + 2
 
   if (type === 'wallet') {
-    const walletPending = pendingDiscounts as PendingDiscount[]
-    const totalPending = walletPending.reduce((sum, pd) => sum + pd.pendingAmount, 0)
+    const walletPending = pendingDiscounts
+    const totalExpected = walletPending.reduce((sum: number, pd: any) => sum + pd.expectedAmount, 0)
+    const totalReceived = walletPending.reduce((sum: number, pd: any) => sum + pd.receivedAmount, 0)
+    const totalPending = walletPending.reduce((sum: number, pd: any) => sum + pd.pendingAmount, 0)
 
-    doc.setFillColor(252, 211, 77)
-    doc.rect(14, yPos, 268, 12, 'F')
+    doc.setFillColor(240, 248, 255)
+    doc.rect(14, yPos, 268, 18, 'F')
     
-    doc.setFontSize(10)
+    doc.setFontSize(9)
     doc.setFont('helvetica', 'bold')
-    doc.text('TOTAL PENDING AMOUNT:', 16, yPos + 8)
-    doc.setFontSize(12)
-    doc.text(`₹${totalPending.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 200, yPos + 8)
+    doc.text('Expected:', 16, yPos + 6)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatCurrency(totalExpected), 16, yPos + 12)
+    
+    doc.setFont('helvetica', 'bold')
+    doc.text('Received:', 85, yPos + 6)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatCurrency(totalReceived), 85, yPos + 12)
+    
+    doc.setFont('helvetica', 'bold')
+    doc.text('Pending:', 155, yPos + 6)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatCurrency(totalPending), 155, yPos + 12)
 
     const tableData = walletPending
-      .sort((a, b) => new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime())
-      .map(pd => {
+      .sort((a: any, b: any) => new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime())
+      .map((pd: any) => {
         const supplier = supplierMap.get(pd.supplierId)
         const typeLabel = pd.type === 'paymentCD' ? 'Payment CD' : 
                          pd.type === 'invoiceCloseCD' ? 'Invoice Close CD' :
@@ -404,84 +429,96 @@ export function exportPendingStatementPDF(
         
         return [
           supplier?.name || 'Unknown',
-          pd.invoiceNo || pd.schemeName || '-',
+          pd.schemeName || '-',
           typeLabel,
-          new Date(pd.earnedDate).toLocaleDateString('en-IN'),
-          `₹${pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-          `₹${pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-          `₹${pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-          pd.status
+          pd.invoiceCount ? `${pd.invoiceCount}` : '-',
+          formatCurrency(pd.expectedAmount),
+          formatCurrency(pd.receivedAmount),
+          formatCurrency(pd.pendingAmount),
+          pd.status || '-'
         ]
       })
 
     autoTable(doc, {
-      startY: yPos + 15,
-      head: [['Supplier', 'Invoice/Scheme', 'Type', 'Earned Date', 'Expected', 'Received', 'Pending', 'Status']],
+      startY: yPos + 22,
+      head: [['Supplier', 'Scheme Name', 'Type', 'Invoices', 'Expected', 'Received', 'Pending', 'Status']],
       body: tableData.length > 0 ? tableData : [['No earned discounts', '', '', '', '', '', '', '']],
       theme: 'grid',
       headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
       bodyStyles: { fontSize: 8, valign: 'middle' },
       columnStyles: {
-        0: { cellWidth: 50 },
-        1: { cellWidth: 35 },
+        0: { cellWidth: 48 },
+        1: { cellWidth: 42 },
         2: { cellWidth: 32 },
-        3: { cellWidth: 28, halign: 'center' },
-        4: { cellWidth: 35, halign: 'right', fontStyle: 'bold' },
+        3: { cellWidth: 22, halign: 'center' },
+        4: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
         5: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
         6: { cellWidth: 32, halign: 'right', fontStyle: 'bold', fillColor: [255, 250, 230] },
-        7: { cellWidth: 38, halign: 'center' }
+        7: { cellWidth: 32, halign: 'center' }
       },
       margin: { left: 14, right: 14 },
     })
   } else {
-    const annualPending = pendingDiscounts as PendingAnnualDiscount[]
-    const totalPending = annualPending.reduce((sum, pd) => sum + pd.pendingAmount, 0)
+    const annualPending = pendingDiscounts
+    const totalExpected = annualPending.reduce((sum: number, pd: any) => sum + pd.expectedAmount, 0)
+    const totalReceived = annualPending.reduce((sum: number, pd: any) => sum + pd.receivedAmount, 0)
+    const totalPending = annualPending.reduce((sum: number, pd: any) => sum + pd.pendingAmount, 0)
 
-    doc.setFillColor(252, 211, 77)
-    doc.rect(14, yPos, 268, 12, 'F')
+    doc.setFillColor(240, 248, 255)
+    doc.rect(14, yPos, 268, 18, 'F')
     
-    doc.setFontSize(10)
+    doc.setFontSize(9)
     doc.setFont('helvetica', 'bold')
-    doc.text('TOTAL PENDING AMOUNT:', 16, yPos + 8)
-    doc.setFontSize(12)
-    doc.text(`₹${totalPending.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 200, yPos + 8)
+    doc.text('Expected:', 16, yPos + 6)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatCurrency(totalExpected), 16, yPos + 12)
+    
+    doc.setFont('helvetica', 'bold')
+    doc.text('Received:', 85, yPos + 6)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatCurrency(totalReceived), 85, yPos + 12)
+    
+    doc.setFont('helvetica', 'bold')
+    doc.text('Pending:', 155, yPos + 6)
+    doc.setFont('helvetica', 'normal')
+    doc.text(formatCurrency(totalPending), 155, yPos + 12)
 
     const tableData = annualPending
-      .map(pd => [
+      .map((pd: any) => [
         pd.supplierName,
-        `${pd.targetMT.toFixed(2)} MT`,
-        `${pd.achievedMT.toFixed(2)} MT`,
-        `₹${pd.ratePerMT.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-        `₹${pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-        `₹${pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-        `₹${pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-        pd.status
+        formatMT(pd.targetMT || 0),
+        formatMT(pd.achievedMT || 0),
+        formatCurrency(pd.ratePerMT || 0),
+        formatCurrency(pd.expectedAmount),
+        formatCurrency(pd.receivedAmount),
+        formatCurrency(pd.pendingAmount),
+        pd.status || '-'
       ])
 
     autoTable(doc, {
-      startY: yPos + 15,
+      startY: yPos + 22,
       head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate/MT', 'Expected', 'Received', 'Pending', 'Status']],
       body: tableData.length > 0 ? tableData : [['No earned annual discounts', '', '', '', '', '', '', '']],
       theme: 'grid',
       headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
       bodyStyles: { fontSize: 8, valign: 'middle' },
       columnStyles: {
-        0: { cellWidth: 55 },
-        1: { cellWidth: 28, halign: 'right', fontStyle: 'bold' },
-        2: { cellWidth: 30, halign: 'right', fontStyle: 'bold' },
-        3: { cellWidth: 30, halign: 'right', fontStyle: 'bold' },
-        4: { cellWidth: 35, halign: 'right', fontStyle: 'bold' },
+        0: { cellWidth: 50 },
+        1: { cellWidth: 26, halign: 'right', fontStyle: 'bold' },
+        2: { cellWidth: 28, halign: 'right', fontStyle: 'bold' },
+        3: { cellWidth: 28, halign: 'right', fontStyle: 'bold' },
+        4: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
         5: { cellWidth: 32, halign: 'right', fontStyle: 'bold' },
         6: { cellWidth: 32, halign: 'right', fontStyle: 'bold', fillColor: [255, 250, 230] },
-        7: { cellWidth: 40, halign: 'center' }
+        7: { cellWidth: 34, halign: 'center' }
       },
       margin: { left: 14, right: 14 },
     })
   }
 
   const fileName = type === 'wallet' 
-    ? `Pending_Discounts_Statement_${options.fy}_${new Date().toISOString().split('T')[0]}.pdf`
-    : `Pending_Annual_Statement_${options.fy}_${new Date().toISOString().split('T')[0]}.pdf`
+    ? `Earned_Discounts_${options.fy}_${new Date().toISOString().split('T')[0]}.pdf`
+    : `Annual_Discounts_${options.fy}_${new Date().toISOString().split('T')[0]}.pdf`
   
   doc.save(fileName)
 }
