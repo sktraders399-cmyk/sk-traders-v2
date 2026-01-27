@@ -719,8 +719,10 @@ function App() {
             width: (sidebarExpanded || isHoveringsidebar) ? 256 : 64
           }}
           transition={{ 
-            duration: 0.3,
-            ease: [0.4, 0, 0.2, 1]
+            type: "spring",
+            stiffness: 300,
+            damping: 30,
+            mass: 0.8
           }}
           className="bg-sidebar border-r border-sidebar-border flex flex-col shadow-lg overflow-hidden relative"
         >
@@ -732,12 +734,14 @@ function App() {
             <AnimatePresence mode="wait">
               {(sidebarExpanded || isHoveringsidebar) && (
                 <motion.div
-                  initial={{ opacity: 0, x: -20 }}
+                  initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
+                  exit={{ opacity: 0, x: -10 }}
                   transition={{ 
-                    duration: 0.3,
-                    ease: [0.4, 0, 0.2, 1]
+                    type: "spring",
+                    stiffness: 350,
+                    damping: 25,
+                    mass: 0.5
                   }}
                   className="flex-1 min-w-0"
                 >
@@ -748,13 +752,14 @@ function App() {
             <AnimatePresence mode="wait">
               {(sidebarExpanded || isHoveringsidebar) && (
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 0, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  whileHover={{ opacity: 1 }}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
                   transition={{ 
-                    duration: 0.2,
-                    ease: [0.4, 0, 0.2, 1]
+                    type: "spring",
+                    stiffness: 400,
+                    damping: 28,
+                    mass: 0.6
                   }}
                 >
                   <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0 hover:bg-sidebar-accent text-sidebar-foreground">
@@ -787,13 +792,14 @@ function App() {
                   <AnimatePresence mode="wait">
                     {(sidebarExpanded || isHoveringsidebar) && (
                       <motion.span
-                        initial={{ opacity: 0, x: -10 }}
+                        initial={{ opacity: 0, x: -8 }}
                         animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -10 }}
+                        exit={{ opacity: 0, x: -8 }}
                         transition={{ 
-                          duration: 0.25,
-                          ease: [0.4, 0, 0.2, 1],
-                          delay: 0.05
+                          type: "spring",
+                          stiffness: 380,
+                          damping: 26,
+                          mass: 0.5
                         }}
                       >
                         Dashboard
@@ -807,12 +813,14 @@ function App() {
                 {(sidebarExpanded || isHoveringsidebar) ? (
                   <motion.div
                     key="expanded-nav"
-                    initial={{ opacity: 0, x: -20 }}
+                    initial={{ opacity: 0, x: -15 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
+                    exit={{ opacity: 0, x: -15 }}
                     transition={{ 
-                      duration: 0.3,
-                      ease: [0.4, 0, 0.2, 1]
+                      type: "spring",
+                      stiffness: 320,
+                      damping: 28,
+                      mass: 0.7
                     }}
                     className="space-y-responsive-lg"
                   >
@@ -829,7 +837,12 @@ function App() {
                             </h3>
                             <motion.div
                               animate={{ rotate: openGroups[group.title] ? 180 : 0 }}
-                              transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+                              transition={{ 
+                                type: "spring",
+                                stiffness: 350,
+                                damping: 25,
+                                mass: 0.5
+                              }}
                             >
                               <CaretDown className="h-4 w-4 text-sidebar-foreground/60" />
                             </motion.div>
@@ -844,16 +857,32 @@ function App() {
                                   height: "auto", 
                                   opacity: 1,
                                   transition: {
-                                    height: { duration: 0.3, ease: [0.4, 0, 0.2, 1] },
-                                    opacity: { duration: 0.25, ease: "easeOut", delay: 0.05 }
+                                    height: { 
+                                      type: "spring",
+                                      stiffness: 320,
+                                      damping: 30,
+                                      mass: 0.8
+                                    },
+                                    opacity: { 
+                                      duration: 0.25,
+                                      ease: "easeOut"
+                                    }
                                   }
                                 }}
                                 exit={{ 
                                   height: 0, 
                                   opacity: 0,
                                   transition: {
-                                    height: { duration: 0.25, ease: [0.4, 0, 0.2, 1] },
-                                    opacity: { duration: 0.15, ease: "easeIn" }
+                                    height: { 
+                                      type: "spring",
+                                      stiffness: 350,
+                                      damping: 28,
+                                      mass: 0.6
+                                    },
+                                    opacity: { 
+                                      duration: 0.15,
+                                      ease: "easeIn"
+                                    }
                                   }
                                 }}
                                 className="overflow-hidden mt-responsive-sm"
@@ -864,20 +893,25 @@ function App() {
                                     return (
                                       <motion.button
                                         key={item.id}
-                                        initial={{ x: -10, opacity: 0 }}
+                                        initial={{ x: -8, opacity: 0 }}
                                         animate={{ 
                                           x: 0, 
                                           opacity: 1,
                                           transition: {
-                                            delay: index * 0.03,
-                                            duration: 0.2,
-                                            ease: "easeOut"
+                                            delay: index * 0.025,
+                                            type: "spring",
+                                            stiffness: 400,
+                                            damping: 28,
+                                            mass: 0.5
                                           }
                                         }}
                                         exit={{ 
-                                          x: -10, 
+                                          x: -8, 
                                           opacity: 0,
-                                          transition: { duration: 0.15 }
+                                          transition: { 
+                                            duration: 0.12,
+                                            ease: "easeIn"
+                                          }
                                         }}
                                         whileHover={{ scale: 1.02, x: 2 }}
                                         whileTap={{ scale: 0.98 }}
@@ -905,12 +939,14 @@ function App() {
                 ) : (
                   <motion.div
                     key="collapsed-nav"
-                    initial={{ opacity: 0, scale: 0.9 }}
+                    initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
                     transition={{ 
-                      duration: 0.25,
-                      ease: [0.4, 0, 0.2, 1]
+                      type: "spring",
+                      stiffness: 360,
+                      damping: 26,
+                      mass: 0.6
                     }}
                     className="space-y-responsive-sm"
                   >
@@ -919,14 +955,16 @@ function App() {
                       return (
                         <motion.button
                           key={item.id}
-                          initial={{ opacity: 0, y: -10 }}
+                          initial={{ opacity: 0, y: -8 }}
                           animate={{ 
                             opacity: 1, 
                             y: 0,
                             transition: {
-                              delay: index * 0.02,
-                              duration: 0.2,
-                              ease: "easeOut"
+                              delay: index * 0.018,
+                              type: "spring",
+                              stiffness: 420,
+                              damping: 27,
+                              mass: 0.5
                             }
                           }}
                           onClick={() => setActiveView(item.id)}
@@ -954,22 +992,26 @@ function App() {
 
         {(sidebarExpanded || isHoveringsidebar) && (
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
+            exit={{ opacity: 0, y: 8 }}
             transition={{ 
-              duration: 0.3,
-              ease: [0.4, 0, 0.2, 1]
+              type: "spring",
+              stiffness: 340,
+              damping: 28,
+              mass: 0.7
             }}
             className="sidebar-spacing-responsive border-t border-sidebar-border space-y-responsive-sm flex-shrink-0"
           >
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 0, x: -15 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ 
-                duration: 0.25,
-                ease: [0.4, 0, 0.2, 1],
-                delay: 0.05
+                type: "spring",
+                stiffness: 360,
+                damping: 26,
+                mass: 0.6,
+                delay: 0.03
               }}
               className="flex gap-responsive-sm"
             >
