@@ -965,10 +965,10 @@ function App() {
                               mass: 0.5
                             }
                           }}
-                            }
-                          }}
                           onClick={() => setActiveView(item.id)}
                           className={cn(
+                            "w-full flex items-center justify-center p-responsive-sm rounded-lg transition-colors",
+                            activeView === item.id
                               ? "bg-sidebar-primary text-sidebar-primary-foreground"
                               : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                           )}
