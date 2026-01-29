@@ -95,6 +95,8 @@ export default function PaymentDetailsPage({
         const allocatedInvoices = payAllocations.map(alloc => {
           const invoice = invoices.find(i => i.id === alloc.invoiceId)!
           
+          const wasAdvanceAllocation = advanceInfo?.allocationIsAdvanceMap.get(alloc.id) || false
+          
           const invoiceDate = new Date(invoice.invoiceDate)
           const paymentDate = new Date(payment.paymentDate)
           invoiceDate.setHours(0, 0, 0, 0)
@@ -106,13 +108,28 @@ export default function PaymentDetailsPage({
           )
           const days = Math.max(0, calculatedDays)
           
-          const paymentCDRule = supplier.paymentCDRules?.find(
-            rule => days >= rule.minDays && days <= rule.maxDays
-          )
-          const regularCDPercentage = payment.doNotApplyCD ? 0 : (paymentCDRule?.percentageRate || 0)
+          let regularCDPercentage = 0
+          let advanceCDEarnedForAlloc = 0
+          let regularCDEarnedForAlloc = 0
           
-          const regularCDEarned = payment.doNotApplyCD ? 0 : ((alloc.allocatedAmount * regularCDPercentage) / 100)
-          const cdEarned = regularCDEarned
+          if (payment.doNotApplyCD) {
+            regularCDPercentage = 0
+            advanceCDEarnedForAlloc = 0
+            regularCDEarnedForAlloc = 0
+          } else if (wasAdvanceAllocation) {
+            regularCDPercentage = 0
+            advanceCDEarnedForAlloc = (alloc.allocatedAmount * advanceCDPercentage) / 100
+            regularCDEarnedForAlloc = 0
+          } else {
+            const paymentCDRule = supplier.paymentCDRules?.find(
+              rule => days >= rule.minDays && days <= rule.maxDays
+            )
+            regularCDPercentage = paymentCDRule?.percentageRate || 0
+            advanceCDEarnedForAlloc = 0
+            regularCDEarnedForAlloc = (alloc.allocatedAmount * regularCDPercentage) / 100
+          }
+          
+          const cdEarned = advanceCDEarnedForAlloc + regularCDEarnedForAlloc
 
           const totalCDFromInvoice = payment.doNotApplyCD ? 0 : expectedDiscounts
             .filter(ed => ed.invoiceId === invoice.id && ed.paymentId === payment.id)
@@ -123,26 +140,29 @@ export default function PaymentDetailsPage({
           return {
             invoice,
             allocatedAmount: alloc.allocatedAmount,
-            advanceAmount: 0,
-            regularAmount: alloc.allocatedAmount,
+            advanceAmount: wasAdvanceAllocation ? alloc.allocatedAmount : 0,
+            regularAmount: wasAdvanceAllocation ? 0 : alloc.allocatedAmount,
             days,
             cdEarned,
-            advanceCDEarned: 0,
-            regularCDEarned,
-            cdPercentage: regularCDPercentage,
-            advanceCDPercentage: 0,
+            advanceCDEarned: advanceCDEarnedForAlloc,
+            regularCDEarned: regularCDEarnedForAlloc,
+            cdPercentage: wasAdvanceAllocation ? advanceCDPercentage : regularCDPercentage,
+            advanceCDPercentage: wasAdvanceAllocation ? advanceCDPercentage : 0,
             cdPerMT
           }
         })
         
-        const advanceCDEarned = payment.doNotApplyCD ? 0 : expectedDiscounts
-          .filter(ed => ed.paymentId === payment.id && ed.type === 'advanceCD')
+        const unallocatedAdvanceCDEarned = payment.doNotApplyCD ? 0 : expectedDiscounts
+          .filter(ed => ed.paymentId === payment.id && ed.type === 'advanceCD' && ed.id.includes('unallocated'))
           .reduce((sum, cd) => sum + cd.expectedAmount, 0)
+        
+        const allocatedAdvanceCDEarned = allocatedInvoices.reduce((sum, ai) => sum + ai.advanceCDEarned, 0)
 
         const allocatedAmount = payAllocations.reduce((sum, a) => sum + a.allocatedAmount, 0)
         const unallocatedAmount = payment.amount - allocatedAmount
         const totalRegularCDEarned = allocatedInvoices.reduce((sum, ai) => sum + ai.regularCDEarned, 0)
-        const totalCDEarned = totalRegularCDEarned + advanceCDEarned
+        const totalAdvanceCDEarned = allocatedAdvanceCDEarned + unallocatedAdvanceCDEarned
+        const totalCDEarned = totalRegularCDEarned + totalAdvanceCDEarned
 
         return {
           payment,
@@ -152,7 +172,7 @@ export default function PaymentDetailsPage({
           unallocatedAmount,
           isAdvance: isAdvancePayment,
           totalCDEarned,
-          totalAdvanceCDEarned: advanceCDEarned,
+          totalAdvanceCDEarned,
           totalRegularCDEarned
         }
       })
@@ -520,14 +540,14 @@ export default function PaymentDetailsPage({
                             <TableHead>Invoice Date</TableHead>
                             <TableHead className="text-right">Invoice Amount</TableHead>
                             <TableHead className="text-right">Allocated</TableHead>
-                            <TableHead className="text-right">Days</TableHead>
+                            <TableHead className="text-right">Type</TableHead>
                             <TableHead className="text-right">CD %</TableHead>
                             <TableHead className="text-right">CD Earned</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
                           {detail.allocatedInvoices.map((ai, idx) => (
-                            <TableRow key={idx}>
+                            <TableRow key={idx} className={ai.advanceAmount > 0 ? 'bg-warning/5' : ''}>
                               <TableCell className="font-medium">{ai.invoice.invoiceNo}</TableCell>
                               <TableCell>{format(new Date(ai.invoice.invoiceDate), 'dd MMM yyyy')}</TableCell>
                               <TableCell className="text-right">{formatCurrency(ai.invoice.invoiceAmount)}</TableCell>
@@ -535,13 +555,21 @@ export default function PaymentDetailsPage({
                                 {formatCurrency(ai.allocatedAmount)}
                               </TableCell>
                               <TableCell className="text-right">
-                                <Badge variant={ai.days === 0 ? 'default' : 'secondary'}>
-                                  {ai.days} days
-                                </Badge>
+                                {ai.advanceAmount > 0 ? (
+                                  <Badge variant="outline" className="border-warning text-warning-foreground bg-warning/10">
+                                    Advance
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="secondary">
+                                    {ai.days} days
+                                  </Badge>
+                                )}
                               </TableCell>
                               <TableCell className="text-right">
                                 {detail.payment.doNotApplyCD ? (
                                   <span className="text-muted-foreground">0%</span>
+                                ) : ai.advanceAmount > 0 ? (
+                                  <span className="font-medium text-warning">{ai.advanceCDPercentage}%</span>
                                 ) : ai.cdPercentage > 0 ? (
                                   <span className="font-medium text-success">{ai.cdPercentage}%</span>
                                 ) : (
@@ -552,14 +580,17 @@ export default function PaymentDetailsPage({
                                 {detail.payment.doNotApplyCD ? (
                                   <span className="text-muted-foreground">₹0</span>
                                 ) : ai.cdEarned > 0 ? (
-                                  <div className="font-semibold text-success">{formatCurrency(ai.cdEarned)}</div>
+                                  <div className={cn(
+                                    "font-semibold",
+                                    ai.advanceAmount > 0 ? "text-warning" : "text-success"
+                                  )}>{formatCurrency(ai.cdEarned)}</div>
                                 ) : (
                                   <span className="text-muted-foreground">-</span>
                                 )}
                               </TableCell>
                             </TableRow>
                           ))}
-                          {detail.unallocatedAmount > 0 && detail.totalAdvanceCDEarned > 0 && (
+                          {detail.unallocatedAmount > 0 && (
                             <TableRow className="bg-warning/5">
                               <TableCell colSpan={3} className="font-semibold text-warning">Unallocated Advance Amount</TableCell>
                               <TableCell className="text-right font-semibold text-warning">
@@ -572,7 +603,7 @@ export default function PaymentDetailsPage({
                                 <span className="font-medium text-warning">{detail.supplier.advanceCDPercentage || 0}%</span>
                               </TableCell>
                               <TableCell className="text-right font-semibold text-warning">
-                                {formatCurrency(detail.totalAdvanceCDEarned)}
+                                {formatCurrency((detail.unallocatedAmount * (detail.supplier.advanceCDPercentage || 0)) / 100)}
                               </TableCell>
                             </TableRow>
                           )}
