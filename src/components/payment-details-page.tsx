@@ -186,8 +186,8 @@ export default function PaymentDetailsPage({
             cdEarned,
             advanceCDEarned: advanceCDEarnedForAlloc,
             regularCDEarned: regularCDEarnedForAlloc,
-            cdPercentage: wasAdvanceAllocation ? advanceCDPercentage : regularCDPercentage,
-            advanceCDPercentage: wasAdvanceAllocation ? advanceCDPercentage : 0,
+            cdPercentage: wasAdvanceAllocation ? 0 : regularCDPercentage,
+            advanceCDPercentage: advanceCDPercentage,
             cdPerMT,
             invoiceCloseCDEarned,
             invoiceCloseCDDays,
@@ -620,7 +620,7 @@ export default function PaymentDetailsPage({
                                 {detail.payment.doNotApplyCD ? (
                                   <span className="text-muted-foreground">0%</span>
                                 ) : ai.advanceAmount > 0 ? (
-                                  <span className="font-medium text-success">{detail.supplier.advanceCDPercentage || 0}% <span className="text-xs">(Adv)</span></span>
+                                  <span className="font-medium text-success">{ai.advanceCDPercentage}% <span className="text-xs">(Adv)</span></span>
                                 ) : ai.cdPercentage > 0 ? (
                                   <span className="font-medium text-success">{ai.cdPercentage}%</span>
                                 ) : (
