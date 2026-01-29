@@ -187,7 +187,7 @@ export default function PaymentDetailsPage({
             advanceCDEarned: advanceCDEarnedForAlloc,
             regularCDEarned: regularCDEarnedForAlloc,
             cdPercentage: wasAdvanceAllocation ? 0 : regularCDPercentage,
-            advanceCDPercentage: advanceCDPercentage,
+            advanceCDPercentage: wasAdvanceAllocation ? advanceCDPercentage : 0,
             cdPerMT,
             invoiceCloseCDEarned,
             invoiceCloseCDDays,
@@ -619,7 +619,7 @@ export default function PaymentDetailsPage({
                               <TableCell className="text-right">
                                 {detail.payment.doNotApplyCD ? (
                                   <span className="text-muted-foreground">0%</span>
-                                ) : ai.advanceAmount > 0 ? (
+                                ) : ai.advanceAmount > 0 && ai.advanceCDPercentage > 0 ? (
                                   <span className="font-medium text-success">{ai.advanceCDPercentage}% <span className="text-xs">(Adv)</span></span>
                                 ) : ai.cdPercentage > 0 ? (
                                   <span className="font-medium text-success">{ai.cdPercentage}%</span>
