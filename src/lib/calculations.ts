@@ -33,14 +33,17 @@
  *   - Invoice Close CD: Uses date when invoice is fully paid (FIFO)
  *   - Annual Discount: Uses orderDate for MT aggregation
  * 
- * Advance Payment CD Rules:
+ * Advance Payment CD Rules (CRITICAL):
  *   - Advance is any payment amount not mapped to an invoice at payment time
- *   - Advance CD applies to advance portion only (separate slab, typically 3%)
- *   - Advance CD is NOT day-based
- *   - Same-day logic: payment before invoice (by timestamp) = Advance CD
- *   - Same-day logic: payment after invoice (by timestamp) = 0-day slab (regular CD)
- *   - System respects transaction timestamps for allocation priority
+ *   - Advance CD (3%) applies ONLY to the unallocated payment amount
+ *   - When advance payment later gets allocated to invoice, it uses REGULAR CD slabs (not advance)
+ *   - Advance CD is NOT day-based; Regular CD is day-based
+ *   - Example: ₹10L payment with ₹3L outstanding:
+ *     * ₹3L allocation → Regular CD based on days (e.g., 2.75%)
+ *     * ₹7L unallocated → Advance CD (3%)
+ *   - System respects transaction timestamps for FIFO allocation order
  *   - Outstanding balance is calculated from only earlier timestamps
+ *   - Once allocated, ALL amounts use regular CD calculation
  * 
  * All calculations respect month filters by filtering source data first,
  * then calculating. No pre-computed values are stored.
@@ -144,7 +147,7 @@ export function calculatePaymentAllocations(
           fy: invoice.fy
         })
         
-        allocationIsAdvanceGlobal.set(allocationId, true)
+        allocationIsAdvanceGlobal.set(allocationId, false)
         
         remainingInvoice -= allocationAmount
         advancePayment.balance -= allocationAmount
@@ -173,7 +176,7 @@ export function calculatePaymentAllocations(
       const state = supplierState.get(supplierId)!
       const outstandingAtPaymentTime = state.totalOutstanding
       let remainingPayment = payment.amount
-      let allocatedAmount = 0
+      let allocatedToExistingInvoices = 0
       
       while (state.pendingInvoices.length > 0 && remainingPayment > 0) {
         const pendingInvoice = state.pendingInvoices[0]
@@ -194,7 +197,7 @@ export function calculatePaymentAllocations(
         remainingPayment -= allocationAmount
         pendingInvoice.balance -= allocationAmount
         state.totalOutstanding -= allocationAmount
-        allocatedAmount += allocationAmount
+        allocatedToExistingInvoices += allocationAmount
         
         if (pendingInvoice.balance <= 0) {
           state.pendingInvoices.shift()
@@ -206,7 +209,7 @@ export function calculatePaymentAllocations(
       paymentAdvanceInfo.set(payment.id, {
         paymentId: payment.id,
         advanceAmount: advanceAmount,
-        allocatedAmount: allocatedAmount,
+        allocatedAmount: allocatedToExistingInvoices,
         outstandingAtPaymentTime: outstandingAtPaymentTime,
         allocationIsAdvanceMap: allocationIsAdvanceGlobal
       })
@@ -270,23 +273,10 @@ export function calculateExpectedDiscounts(
       const invoice = invoiceMap.get(allocation.invoiceId)
       if (!invoice) continue
       
-      const isAdvanceAllocation = advanceInfo.allocationIsAdvanceMap.get(allocation.id) || false
-      
-      let advancePortionForThisAlloc = 0
-      let regularPortionForThisAlloc = 0
-      
-      if (isAdvanceAllocation) {
-        advancePortionForThisAlloc = allocation.allocatedAmount
-        regularPortionForThisAlloc = 0
-      } else {
-        advancePortionForThisAlloc = 0
-        regularPortionForThisAlloc = allocation.allocatedAmount
-      }
-      
       trackingList.push({
         allocation,
-        advanceRemaining: advancePortionForThisAlloc,
-        regularRemaining: regularPortionForThisAlloc
+        advanceRemaining: 0,
+        regularRemaining: allocation.allocatedAmount
       })
     }
     
@@ -304,27 +294,6 @@ export function calculateExpectedDiscounts(
       const allocation = tracking.allocation
       const invoice = invoiceMap.get(allocation.invoiceId)
       if (!invoice) continue
-      
-      if (tracking.advanceRemaining > 0) {
-        if (supplier.advanceCDPercentage && supplier.advanceCDPercentage > 0) {
-          const discountAmount = (tracking.advanceRemaining * supplier.advanceCDPercentage) / 100
-          
-          expectedDiscounts.push({
-            id: `advanceCD-${allocation.id}`,
-            supplierId: supplier.id,
-            paymentId: payment.id,
-            invoiceId: invoice.id,
-            type: 'advanceCD',
-            earnedDate: payment.paymentDate,
-            invoiceDate: invoice.invoiceDate,
-            eligibleQuantityMT: 0,
-            ratePerMT: 0,
-            expectedAmount: discountAmount,
-            schemeName: `Advance Payment (${supplier.advanceCDPercentage}%)`,
-            invoiceNo: invoice.invoiceNo
-          })
-        }
-      }
       
       if (tracking.regularRemaining > 0) {
         const invoiceDate = new Date(invoice.invoiceDate)
@@ -370,14 +339,11 @@ export function calculateExpectedDiscounts(
     const advanceInfo = paymentAdvanceInfo.get(payment.id)
     if (!advanceInfo || advanceInfo.advanceAmount <= 0) continue
     
-    const paymentAllocsForThisPayment = paymentAllocations.filter(a => a.paymentId === payment.id)
-    if (paymentAllocsForThisPayment.length > 0) continue
-    
     if (supplier.advanceCDPercentage && supplier.advanceCDPercentage > 0) {
       const discountAmount = (advanceInfo.advanceAmount * supplier.advanceCDPercentage) / 100
       
       expectedDiscounts.push({
-        id: `advanceCD-unallocated-${payment.id}`,
+        id: `advanceCD-${payment.id}`,
         supplierId: supplier.id,
         paymentId: payment.id,
         type: 'advanceCD',
