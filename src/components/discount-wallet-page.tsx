@@ -455,12 +455,12 @@ export default function DiscountWalletPage({
     for (const pd of filteredPending) {
       const normalizedType = pd.type === 'advanceCD' ? 'paymentCD' : pd.type
       
-      const schemeName = pd.schemeName || 
-                        (normalizedType === 'paymentCD' ? 'Payment CD' : 
-                         normalizedType === 'invoiceCloseCD' ? 'Invoice Close CD' : 
-                         normalizedType === 'annual' ? 'Annual Target' : 'Unknown')
+      const schemeName = normalizedType === 'paymentCD' ? 'Payment CD' : 
+                        normalizedType === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                        normalizedType === 'annual' ? 'Annual Target' :
+                        pd.schemeName || 'Unknown'
       
-      const key = `${pd.supplierId}-${normalizedType}-${schemeName}`
+      const key = `${pd.supplierId}-${normalizedType}-${normalizedType === 'paymentCD' ? 'Payment CD' : schemeName}`
       
       if (!groups.has(key)) {
         groups.set(key, {
