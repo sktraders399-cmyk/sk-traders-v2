@@ -439,17 +439,20 @@ export default function DiscountWalletPage({
     }>()
 
     for (const pd of filteredPending) {
-      const schemeName = pd.schemeName || 
-                        (pd.type === 'paymentCD' ? 'Payment CD' : 
-                         pd.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
-                         pd.type === 'annual' ? 'Annual Target' : 'Unknown')
+      const normalizedType = pd.type === 'advanceCD' ? 'paymentCD' : pd.type
       
-      const key = `${pd.supplierId}-${pd.type}-${schemeName}`
+      const schemeName = pd.schemeName || 
+                        (normalizedType === 'paymentCD' ? 'Payment CD' : 
+                         normalizedType === 'invoiceCloseCD' ? 'Invoice Close CD' : 
+                         normalizedType === 'annual' ? 'Annual Target' : 'Unknown')
+      
+      const key = `${pd.supplierId}-${normalizedType}-${schemeName}`
       
       if (!groups.has(key)) {
         groups.set(key, {
           ...pd,
           id: key,
+          type: normalizedType,
           schemeName,
           expectedAmount: 0,
           receivedAmount: 0,
@@ -492,7 +495,7 @@ export default function DiscountWalletPage({
     }
 
     return Array.from(groups.values()).sort((a, b) => {
-      const typeOrder = { 'paymentCD': 1, 'advanceCD': 2, 'invoiceCloseCD': 3, 'fixedScheme': 4, 'annual': 5 }
+      const typeOrder = { 'paymentCD': 1, 'invoiceCloseCD': 2, 'fixedScheme': 3, 'annual': 4 }
       const aOrder = typeOrder[a.type] || 99
       const bOrder = typeOrder[b.type] || 99
       if (aOrder !== bOrder) return aOrder - bOrder

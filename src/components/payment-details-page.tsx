@@ -45,6 +45,9 @@ interface PaymentDetails {
     cdPercentage: number
     advanceCDPercentage: number
     cdPerMT: number
+    invoiceCloseCDEarned: number
+    invoiceCloseCDDays: number
+    invoiceCloseCDRate: number
   }>
   allocatedAmount: number
   unallocatedAmount: number
@@ -52,6 +55,7 @@ interface PaymentDetails {
   totalCDEarned: number
   totalAdvanceCDEarned: number
   totalRegularCDEarned: number
+  totalInvoiceCloseCDEarned: number
 }
 
 export default function PaymentDetailsPage({
@@ -137,6 +141,39 @@ export default function PaymentDetailsPage({
           
           const cdPerMT = invoice.quantityMT > 0 ? totalCDFromInvoice / invoice.quantityMT : 0
 
+          const invoiceAllocations = paymentAllocations.filter(a => a.invoiceId === invoice.id)
+          const totalInvoiceAllocated = invoiceAllocations.reduce((sum, a) => sum + a.allocatedAmount, 0)
+          const isInvoiceFullyPaid = totalInvoiceAllocated >= invoice.invoiceAmount
+          
+          const lastPaymentForInvoice = payments
+            .filter(p => invoiceAllocations.some(a => a.paymentId === p.id))
+            .sort((a, b) => new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime())[0]
+          
+          let invoiceCloseCDEarned = 0
+          let invoiceCloseCDDays = 0
+          let invoiceCloseCDRate = 0
+          
+          if (isInvoiceFullyPaid && lastPaymentForInvoice && lastPaymentForInvoice.id === payment.id && !payment.doNotApplyCD) {
+            const invoiceCloseCDs = expectedDiscounts.filter(
+              ed => ed.invoiceId === invoice.id && ed.type === 'invoiceCloseCD'
+            )
+            
+            if (invoiceCloseCDs.length > 0) {
+              const invoiceCloseCD = invoiceCloseCDs[0]
+              invoiceCloseCDEarned = invoiceCloseCD.expectedAmount
+              invoiceCloseCDRate = invoiceCloseCD.ratePerMT
+              
+              const invoiceDateObj = new Date(invoice.invoiceDate)
+              const paymentDateObj = new Date(payment.paymentDate)
+              invoiceDateObj.setHours(0, 0, 0, 0)
+              paymentDateObj.setHours(0, 0, 0, 0)
+              
+              invoiceCloseCDDays = Math.max(0, Math.floor(
+                (paymentDateObj.getTime() - invoiceDateObj.getTime()) / (1000 * 60 * 60 * 24)
+              ))
+            }
+          }
+
           return {
             invoice,
             allocatedAmount: alloc.allocatedAmount,
@@ -148,7 +185,10 @@ export default function PaymentDetailsPage({
             regularCDEarned: regularCDEarnedForAlloc,
             cdPercentage: wasAdvanceAllocation ? advanceCDPercentage : regularCDPercentage,
             advanceCDPercentage: wasAdvanceAllocation ? advanceCDPercentage : 0,
-            cdPerMT
+            cdPerMT,
+            invoiceCloseCDEarned,
+            invoiceCloseCDDays,
+            invoiceCloseCDRate
           }
         })
         
@@ -162,6 +202,7 @@ export default function PaymentDetailsPage({
         const unallocatedAmount = payment.amount - allocatedAmount
         const totalRegularCDEarned = allocatedInvoices.reduce((sum, ai) => sum + ai.regularCDEarned, 0)
         const totalAdvanceCDEarned = allocatedAdvanceCDEarned + unallocatedAdvanceCDEarned
+        const totalInvoiceCloseCDEarned = allocatedInvoices.reduce((sum, ai) => sum + ai.invoiceCloseCDEarned, 0)
         const totalCDEarned = totalRegularCDEarned + totalAdvanceCDEarned
 
         return {
@@ -173,7 +214,8 @@ export default function PaymentDetailsPage({
           isAdvance: isAdvancePayment,
           totalCDEarned,
           totalAdvanceCDEarned,
-          totalRegularCDEarned
+          totalRegularCDEarned,
+          totalInvoiceCloseCDEarned
         }
       })
       .sort((a, b) => new Date(b.payment.paymentDate).getTime() - new Date(a.payment.paymentDate).getTime())
@@ -200,6 +242,7 @@ export default function PaymentDetailsPage({
     const totalCDEarned = filteredPaymentDetails.reduce((sum, d) => sum + d.totalCDEarned, 0)
     const totalAdvanceCDEarned = filteredPaymentDetails.reduce((sum, d) => sum + d.totalAdvanceCDEarned, 0)
     const totalRegularCDEarned = filteredPaymentDetails.reduce((sum, d) => sum + d.totalRegularCDEarned, 0)
+    const totalInvoiceCloseCDEarned = filteredPaymentDetails.reduce((sum, d) => sum + d.totalInvoiceCloseCDEarned, 0)
     const advancePayments = filteredPaymentDetails.filter(d => d.isAdvance).length
     const fullyAllocated = filteredPaymentDetails.filter(d => !d.isAdvance).length
 
@@ -211,6 +254,7 @@ export default function PaymentDetailsPage({
       totalCDEarned,
       totalAdvanceCDEarned,
       totalRegularCDEarned,
+      totalInvoiceCloseCDEarned,
       advancePayments,
       fullyAllocated
     }
@@ -408,17 +452,17 @@ export default function PaymentDetailsPage({
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
                   <Coins className="text-accent" size={18} />
-                  CD Breakdown: Advance vs Regular
+                  CD Breakdown: Payment vs Invoice Close
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="bg-background rounded-lg p-4 border border-border">
                     <div className="flex items-center justify-between mb-2">
                       <div className="text-sm text-muted-foreground">Total CD Earned</div>
                       <Coins className="text-accent" size={16} />
                     </div>
-                    <div className="text-2xl font-bold text-accent">{formatCurrency(summaryStats.totalCDEarned)}</div>
+                    <div className="text-2xl font-bold text-accent">{formatCurrency(summaryStats.totalCDEarned + summaryStats.totalInvoiceCloseCDEarned)}</div>
                     <div className="text-xs text-muted-foreground mt-1">100%</div>
                   </div>
 
@@ -429,21 +473,34 @@ export default function PaymentDetailsPage({
                     </div>
                     <div className="text-2xl font-bold text-warning">{formatCurrency(summaryStats.totalAdvanceCDEarned)}</div>
                     <div className="text-xs text-muted-foreground mt-1">
-                      {summaryStats.totalCDEarned > 0 
-                        ? `${((summaryStats.totalAdvanceCDEarned / summaryStats.totalCDEarned) * 100).toFixed(1)}%`
+                      {(summaryStats.totalCDEarned + summaryStats.totalInvoiceCloseCDEarned) > 0 
+                        ? `${((summaryStats.totalAdvanceCDEarned / (summaryStats.totalCDEarned + summaryStats.totalInvoiceCloseCDEarned)) * 100).toFixed(1)}%`
                         : '0%'}
                     </div>
                   </div>
 
                   <div className="bg-background rounded-lg p-4 border border-success/50">
                     <div className="flex items-center justify-between mb-2">
-                      <div className="text-sm text-muted-foreground">Regular CD</div>
+                      <div className="text-sm text-muted-foreground">Payment CD</div>
                       <TrendDown className="text-success" size={16} weight="bold" />
                     </div>
                     <div className="text-2xl font-bold text-success">{formatCurrency(summaryStats.totalRegularCDEarned)}</div>
                     <div className="text-xs text-muted-foreground mt-1">
-                      {summaryStats.totalCDEarned > 0 
-                        ? `${((summaryStats.totalRegularCDEarned / summaryStats.totalCDEarned) * 100).toFixed(1)}%`
+                      {(summaryStats.totalCDEarned + summaryStats.totalInvoiceCloseCDEarned) > 0 
+                        ? `${((summaryStats.totalRegularCDEarned / (summaryStats.totalCDEarned + summaryStats.totalInvoiceCloseCDEarned)) * 100).toFixed(1)}%`
+                        : '0%'}
+                    </div>
+                  </div>
+
+                  <div className="bg-background rounded-lg p-4 border border-primary/50">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="text-sm text-muted-foreground">Invoice Close CD</div>
+                      <CheckCircle className="text-primary" size={16} weight="bold" />
+                    </div>
+                    <div className="text-2xl font-bold text-primary">{formatCurrency(summaryStats.totalInvoiceCloseCDEarned)}</div>
+                    <div className="text-xs text-muted-foreground mt-1">
+                      {(summaryStats.totalCDEarned + summaryStats.totalInvoiceCloseCDEarned) > 0 
+                        ? `${((summaryStats.totalInvoiceCloseCDEarned / (summaryStats.totalCDEarned + summaryStats.totalInvoiceCloseCDEarned)) * 100).toFixed(1)}%`
                         : '0%'}
                     </div>
                   </div>
@@ -541,8 +598,9 @@ export default function PaymentDetailsPage({
                             <TableHead className="text-right">Invoice Amount</TableHead>
                             <TableHead className="text-right">Allocated</TableHead>
                             <TableHead className="text-right">Type</TableHead>
-                            <TableHead className="text-right">CD %</TableHead>
-                            <TableHead className="text-right">CD Earned</TableHead>
+                            <TableHead className="text-right">Payment CD %</TableHead>
+                            <TableHead className="text-right">Payment CD</TableHead>
+                            <TableHead className="text-right">Invoice Close CD</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -588,6 +646,18 @@ export default function PaymentDetailsPage({
                                   <span className="text-muted-foreground">-</span>
                                 )}
                               </TableCell>
+                              <TableCell className="text-right">
+                                {ai.invoiceCloseCDEarned > 0 ? (
+                                  <div className="space-y-1">
+                                    <div className="font-semibold text-primary">{formatCurrency(ai.invoiceCloseCDEarned)}</div>
+                                    <div className="text-xs text-muted-foreground">
+                                      {ai.invoiceCloseCDDays} days @ ₹{ai.invoiceCloseCDRate}/MT
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <span className="text-muted-foreground">-</span>
+                                )}
+                              </TableCell>
                             </TableRow>
                           ))}
                           {detail.unallocatedAmount > 0 && (
@@ -609,9 +679,12 @@ export default function PaymentDetailsPage({
                           )}
                           {detail.totalCDEarned > 0 && (
                             <TableRow className="bg-accent/5">
-                              <TableCell colSpan={6} className="font-semibold text-right">Total CD Earned from this Payment</TableCell>
+                              <TableCell colSpan={6} className="font-semibold text-right">Total Payment CD from this Payment</TableCell>
                               <TableCell className="text-right font-bold text-accent">
                                 {formatCurrency(detail.totalCDEarned)}
+                              </TableCell>
+                              <TableCell className="text-right font-bold text-primary">
+                                {formatCurrency(detail.totalInvoiceCloseCDEarned)}
                               </TableCell>
                             </TableRow>
                           )}
