@@ -266,7 +266,7 @@ export function calculateExpectedDiscounts(
       const invoiceTimestamp = invoice.createdAt || new Date(invoice.invoiceDate).getTime()
       const paymentTimestamp = payment.createdAt || new Date(payment.paymentDate).getTime()
       
-      const invoiceExistedBeforePayment = paymentTimestamp > invoiceTimestamp
+      const invoiceExistedBeforePayment = invoiceTimestamp < paymentTimestamp
       
       let advancePortionForThisAlloc = 0
       let regularPortionForThisAlloc = allocation.allocatedAmount
