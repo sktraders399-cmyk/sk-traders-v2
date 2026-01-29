@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { ReceivedDiscount, Supplier, PurchaseInvoice, Payment, DiscountCategory, FixedScheme, PendingDiscount, ExpectedAnnualDiscount, PendingAnnualDiscount } from '@/lib/types'
+import { ReceivedDiscount, Supplier, PurchaseInvoice, Payment, DiscountCategory, FixedScheme, PendingDiscount, ExpectedAnnualDiscount, PendingAnnualDiscount, MTBooking } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -41,6 +41,7 @@ interface DiscountWalletPageProps {
   receivedDiscounts: ReceivedDiscount[]
   setReceivedDiscounts: (updater: (prev: ReceivedDiscount[]) => ReceivedDiscount[]) => void
   fixedSchemes: FixedScheme[]
+  mtBookings: MTBooking[]
   currentFY: string
   businessName?: string
   isLocked?: boolean
@@ -53,6 +54,7 @@ export default function DiscountWalletPage({
   receivedDiscounts,
   setReceivedDiscounts,
   fixedSchemes,
+  mtBookings,
   currentFY,
   businessName,
   isLocked = false
@@ -81,8 +83,8 @@ export default function DiscountWalletPage({
   )
 
   const expectedDiscounts = useMemo(() => 
-    calculateExpectedDiscounts(fyInvoices, fyPayments, paymentAllocations, paymentAdvanceInfo, suppliers, fixedSchemes),
-    [fyInvoices, fyPayments, paymentAllocations, paymentAdvanceInfo, suppliers, fixedSchemes]
+    calculateExpectedDiscounts(fyInvoices, fyPayments, paymentAllocations, paymentAdvanceInfo, suppliers, fixedSchemes, mtBookings),
+    [fyInvoices, fyPayments, paymentAllocations, paymentAdvanceInfo, suppliers, fixedSchemes, mtBookings]
   )
 
   const expectedAnnual = useMemo(() => 

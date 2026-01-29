@@ -214,3 +214,24 @@ export interface ExpenseEntry {
   notes?: string
   fy: string
 }
+
+export interface MTBooking {
+  id: string
+  supplierId: string
+  orderDate: string
+  consumeStartDate: string
+  bookedMT: number
+  notes?: string
+  fy: string
+  lockedSchemeId?: string
+  lockedRatePerMT?: number
+  lockedSchemeName?: string
+}
+
+export interface MTBookingConsumption {
+  bookingId: string
+  invoiceId: string
+  consumedMT: number
+  lockedCDRate: number
+  lockedSchemeName: string
+}

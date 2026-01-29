@@ -125,7 +125,8 @@ import {
   LockOpen,
   CaretLeft,
   CaretRight,
-  Keyboard
+  Keyboard,
+  BookBookmark
 } from '@phosphor-icons/react'
 import { toast, Toaster } from 'sonner'
 import { getCurrentFY } from '@/lib/calculations'
@@ -142,7 +143,8 @@ import {
   CustomerPayment,
   ExpenseType,
   ExpenseEntry,
-  FixedScheme
+  FixedScheme,
+  MTBooking
 } from '@/lib/types'
 import SuppliersPage from '@/components/suppliers-page'
 import ItemsPage from '@/components/items-page'
@@ -158,6 +160,7 @@ import CustomerLedgerPage from '@/components/customer-ledger-page'
 import ExpenseTypesPage from '@/components/expense-types-page'
 import ExpenseEntriesPage from '@/components/expense-entries-page'
 import FixedSchemesPage from '@/components/fixed-schemes-page'
+import MTBookingsPage from '@/components/mt-bookings-page'
 import InventoryReportPage from '@/components/inventory-report-page'
 import CDAtRiskReportPage from '@/components/cd-at-risk-report-page'
 import MasterDashboardPage from '@/components/master-dashboard-page'
@@ -207,6 +210,7 @@ const navGroups: NavGroup[] = [
       { id: 'items', label: 'Items', icon: Package },
       { id: 'expense-types', label: 'Expense Types', icon: FileText },
       { id: 'fixed-schemes', label: 'Fixed Schemes', icon: CalendarBlank },
+      { id: 'mt-bookings', label: 'MT Booking Master', icon: BookBookmark },
     ]
   }
 ]
@@ -225,6 +229,7 @@ function App() {
   const [expenseTypes, setExpenseTypesRaw] = useKV<ExpenseType[]>('expense-types', [])
   const [expenseEntries, setExpenseEntriesRaw] = useKV<ExpenseEntry[]>('expense-entries', [])
   const [fixedSchemes, setFixedSchemesRaw] = useKV<FixedScheme[]>('fixed-schemes', [])
+  const [mtBookings, setMTBookingsRaw] = useKV<MTBooking[]>('mt-bookings', [])
   const [businessName, setBusinessName] = useKV<string>('business-name', 'SK TRADERS')
   const [isLocked, setIsLocked] = useKV<boolean>('data-locked', false)
   const [gstPercentage, setGstPercentage] = useKV<number>('gst-percentage', 18)
@@ -258,6 +263,7 @@ function App() {
   const safeExpenseTypes = expenseTypes || []
   const safeExpenseEntries = expenseEntries || []
   const safeFixedSchemes = fixedSchemes || []
+  const safeMTBookings = mtBookings || []
   const safeCurrentFY = currentFY || getCurrentFY()
   const safeBusinessName = businessName || 'SK TRADERS'
   const safeIsLocked = isLocked || false
@@ -307,6 +313,10 @@ function App() {
     setFixedSchemesRaw((prev) => updater(prev || []))
   }
 
+  const setMTBookings = (updater: (prev: MTBooking[]) => MTBooking[]) => {
+    setMTBookingsRaw((prev) => updater(prev || []))
+  }
+
   const handleClearAllData = async () => {
     try {
       setSuppliersRaw([])
@@ -320,6 +330,7 @@ function App() {
       setExpenseTypesRaw([])
       setExpenseEntriesRaw([])
       setFixedSchemesRaw([])
+      setMTBookingsRaw([])
       
       toast.success('All data cleared successfully')
     } catch (error) {
@@ -340,7 +351,8 @@ function App() {
       safeCustomerPayments,
       safeExpenseTypes,
       safeExpenseEntries,
-      safeFixedSchemes
+      safeFixedSchemes,
+      safeMTBookings
     )
     downloadBackup(backup)
     toast.success('Backup downloaded successfully')
@@ -371,6 +383,7 @@ function App() {
         setExpenseTypesRaw(data.data.expenseTypes)
         setExpenseEntriesRaw(data.data.expenseEntries)
         setFixedSchemesRaw(data.data.fixedSchemes)
+        setMTBookingsRaw(data.data.mtBookings || [])
 
         setRestoreDialogOpen(false)
         toast.success(`Data restored from backup (FY ${data.fy})`)
@@ -484,7 +497,8 @@ function App() {
     expenseTypes: safeExpenseTypes.length,
     expenseEntries: safeExpenseEntries.length,
     receivedDiscounts: safeReceivedDiscounts.length,
-    fixedSchemes: safeFixedSchemes.length
+    fixedSchemes: safeFixedSchemes.length,
+    mtBookings: safeMTBookings.length
   }
   
   const totalDataCount = Object.values(dataCounts).reduce((sum, count) => sum + count, 0)
@@ -531,6 +545,7 @@ function App() {
       case 'payment-details':
       case 'expense-types':
       case 'fixed-schemes':
+      case 'mt-bookings':
         setActiveView(action)
         const viewNames: Record<string, string> = {
           'dashboard': 'Dashboard',
@@ -552,6 +567,7 @@ function App() {
           'payment-details': 'Payment Details',
           'expense-types': 'Expense Types',
           'fixed-schemes': 'Fixed Schemes',
+          'mt-bookings': 'MT Booking Master',
         }
         toast.success(`Navigating to ${viewNames[action]}`, { duration: 1500 })
         break
@@ -641,6 +657,18 @@ function App() {
               isLocked={safeIsLocked}
             />
           )
+        case 'mt-bookings':
+          return (
+            <MTBookingsPage
+              mtBookings={safeMTBookings}
+              setMTBookings={setMTBookings}
+              suppliers={safeSuppliers}
+              fixedSchemes={safeFixedSchemes}
+              invoices={safeInvoices}
+              currentFY={safeCurrentFY}
+              isLocked={safeIsLocked}
+            />
+          )
         case 'wallet':
           return (
             <DiscountWalletPage
@@ -650,6 +678,7 @@ function App() {
               receivedDiscounts={safeReceivedDiscounts}
               setReceivedDiscounts={setReceivedDiscounts}
               fixedSchemes={safeFixedSchemes}
+              mtBookings={safeMTBookings}
               currentFY={safeCurrentFY}
               businessName={safeBusinessName}
               isLocked={safeIsLocked}
@@ -1452,6 +1481,10 @@ function App() {
                                 <div className="flex justify-between">
                                   <span>Fixed Schemes:</span>
                                   <span className="font-mono font-semibold">{dataCounts.fixedSchemes}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span>MT Bookings:</span>
+                                  <span className="font-mono font-semibold">{dataCounts.mtBookings}</span>
                                 </div>
                               </div>
                               <p className="text-destructive font-semibold">

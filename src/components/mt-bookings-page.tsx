@@ -1,0 +1,579 @@
+import { useState, useMemo } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { Card } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Plus, Pencil, Trash, BookBookmark, Lock } from '@phosphor-icons/react'
+import { toast } from 'sonner'
+import { MTBooking, Supplier, FixedScheme, PurchaseInvoice } from '@/lib/types'
+
+const formatCurrency = (value: number): string => {
+  return `₹${value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+
+const formatDate = (dateStr: string): string => {
+  const date = new Date(dateStr)
+  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+interface MTBookingsPageProps {
+  mtBookings: MTBooking[]
+  setMTBookings: (updater: (prev: MTBooking[]) => MTBooking[]) => void
+  suppliers: Supplier[]
+  fixedSchemes: FixedScheme[]
+  invoices: PurchaseInvoice[]
+  currentFY: string
+  isLocked: boolean
+}
+
+interface BookingFormData {
+  supplierId: string
+  orderDate: string
+  consumeStartDate: string
+  bookedMT: string
+  notes: string
+}
+
+export default function MTBookingsPage({
+  mtBookings,
+  setMTBookings,
+  suppliers,
+  fixedSchemes,
+  invoices,
+  currentFY,
+  isLocked
+}: MTBookingsPageProps) {
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [editingBooking, setEditingBooking] = useState<MTBooking | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [bookingToDelete, setBookingToDelete] = useState<MTBooking | null>(null)
+
+  const [formData, setFormData] = useState<BookingFormData>({
+    supplierId: '',
+    orderDate: '',
+    consumeStartDate: '',
+    bookedMT: '',
+    notes: ''
+  })
+
+  const getSupplierName = (supplierId: string) => {
+    const supplier = suppliers.find(s => s.id === supplierId)
+    return supplier?.name || 'Unknown'
+  }
+
+  const getActiveSchemeForDate = (supplierId: string, orderDate: string): FixedScheme | null => {
+    const supplierSchemes = fixedSchemes.filter(fs => fs.supplierId === supplierId)
+    
+    for (const scheme of supplierSchemes) {
+      const schemeFrom = new Date(scheme.fromDate)
+      const schemeTo = new Date(scheme.toDate)
+      const order = new Date(orderDate)
+      
+      if (order >= schemeFrom && order <= schemeTo) {
+        return scheme
+      }
+    }
+    
+    return null
+  }
+
+  const calculateConsumedMT = (bookingId: string): number => {
+    return invoices
+      .filter(inv => {
+        const booking = mtBookings.find(b => b.id === bookingId)
+        if (!booking) return false
+        
+        const invDate = new Date(inv.invoiceDate)
+        const consumeStart = new Date(booking.consumeStartDate)
+        
+        return inv.supplierId === booking.supplierId && invDate >= consumeStart
+      })
+      .reduce((sum, inv) => {
+        const mtFromThisBooking = Math.min(
+          inv.quantityMT,
+          getRemainingMTForInvoice(bookingId, inv.id)
+        )
+        return sum + mtFromThisBooking
+      }, 0)
+  }
+
+  const getRemainingMTForInvoice = (bookingId: string, invoiceId: string): number => {
+    const booking = mtBookings.find(b => b.id === bookingId)
+    if (!booking) return 0
+    
+    const consumed = calculateConsumedMT(bookingId)
+    return Math.max(0, booking.bookedMT - consumed)
+  }
+
+  const enrichedBookings = useMemo(() => {
+    return mtBookings.map(booking => {
+      const consumedMT = calculateConsumedMT(booking.id)
+      const remainingMT = booking.bookedMT - consumedMT
+      
+      return {
+        ...booking,
+        consumedMT,
+        remainingMT,
+        status: remainingMT > 0 ? 'Active' : 'Consumed'
+      }
+    })
+  }, [mtBookings, invoices])
+
+  const handleOpenAddDialog = () => {
+    setEditingBooking(null)
+    setFormData({
+      supplierId: '',
+      orderDate: '',
+      consumeStartDate: '',
+      bookedMT: '',
+      notes: ''
+    })
+    setDialogOpen(true)
+  }
+
+  const handleOpenEditDialog = (booking: MTBooking) => {
+    setEditingBooking(booking)
+    setFormData({
+      supplierId: booking.supplierId,
+      orderDate: booking.orderDate,
+      consumeStartDate: booking.consumeStartDate,
+      bookedMT: booking.bookedMT.toString(),
+      notes: booking.notes || ''
+    })
+    setDialogOpen(true)
+  }
+
+  const handleOrderDateChange = (orderDate: string) => {
+    setFormData(prev => {
+      const consumeStart = orderDate ? getNextDay(orderDate) : ''
+      return {
+        ...prev,
+        orderDate,
+        consumeStartDate: consumeStart
+      }
+    })
+  }
+
+  const getNextDay = (dateStr: string): string => {
+    const date = new Date(dateStr)
+    date.setDate(date.getDate() + 1)
+    return date.toISOString().split('T')[0]
+  }
+
+  const handleSaveBooking = () => {
+    if (!formData.supplierId || !formData.orderDate || !formData.consumeStartDate || !formData.bookedMT) {
+      toast.error('Please fill all required fields')
+      return
+    }
+
+    const bookedMT = parseFloat(formData.bookedMT)
+    if (isNaN(bookedMT) || bookedMT <= 0) {
+      toast.error('Please enter a valid Booked MT value')
+      return
+    }
+
+    const activeScheme = getActiveSchemeForDate(formData.supplierId, formData.orderDate)
+    
+    if (editingBooking) {
+      setMTBookings(prev => prev.map(booking =>
+        booking.id === editingBooking.id
+          ? {
+              ...booking,
+              supplierId: formData.supplierId,
+              orderDate: formData.orderDate,
+              consumeStartDate: formData.consumeStartDate,
+              bookedMT,
+              notes: formData.notes,
+              lockedSchemeId: activeScheme?.id,
+              lockedRatePerMT: activeScheme?.ratePerMT,
+              lockedSchemeName: activeScheme?.schemeName
+            }
+          : booking
+      ))
+      toast.success('MT Booking updated successfully')
+    } else {
+      const newBooking: MTBooking = {
+        id: `booking-${Date.now()}`,
+        supplierId: formData.supplierId,
+        orderDate: formData.orderDate,
+        consumeStartDate: formData.consumeStartDate,
+        bookedMT,
+        notes: formData.notes,
+        fy: currentFY,
+        lockedSchemeId: activeScheme?.id,
+        lockedRatePerMT: activeScheme?.ratePerMT,
+        lockedSchemeName: activeScheme?.schemeName
+      }
+      setMTBookings(prev => [...prev, newBooking])
+      toast.success('MT Booking created successfully')
+    }
+
+    setDialogOpen(false)
+  }
+
+  const handleDeleteClick = (booking: MTBooking) => {
+    setBookingToDelete(booking)
+    setDeleteDialogOpen(true)
+  }
+
+  const handleDeleteConfirm = () => {
+    if (!bookingToDelete) return
+
+    setMTBookings(prev => prev.filter(b => b.id !== bookingToDelete.id))
+    toast.success('MT Booking deleted successfully')
+    setDeleteDialogOpen(false)
+    setBookingToDelete(null)
+  }
+
+  const sortedBookings = useMemo(() => {
+    return [...enrichedBookings].sort((a, b) => {
+      const dateA = new Date(a.orderDate).getTime()
+      const dateB = new Date(b.orderDate).getTime()
+      return dateB - dateA
+    })
+  }, [enrichedBookings])
+
+  return (
+    <div className="space-y-responsive-lg">
+      <Card className="card-spacing-responsive shadow-professional">
+        <div className="flex items-center justify-between mb-responsive-md">
+          <div className="flex items-center gap-responsive-sm">
+            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary via-accent to-primary/80 flex items-center justify-center shadow-md">
+              <BookBookmark className="h-6 w-6 text-primary-foreground" weight="duotone" />
+            </div>
+            <div>
+              <h2 className="text-responsive-xl font-bold text-foreground">MT Booking Master</h2>
+              <p className="text-responsive-sm text-muted-foreground">
+                Manage booked MT with locked discount schemes
+              </p>
+            </div>
+          </div>
+          <Button
+            onClick={handleOpenAddDialog}
+            disabled={isLocked}
+            className="gap-2"
+          >
+            <Plus className="h-4 w-4" />
+            Add Booking
+          </Button>
+        </div>
+
+        {isLocked && (
+          <div className="mb-responsive-md p-responsive-sm bg-amber-50 border border-amber-200 rounded-lg flex items-center gap-2">
+            <Lock className="h-4 w-4 text-amber-900" weight="fill" />
+            <span className="text-responsive-sm text-amber-900 font-medium">
+              Data is locked - Read-only mode
+            </span>
+          </div>
+        )}
+
+        <div className="rounded-lg border border-border overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="text-responsive-sm">Supplier</TableHead>
+                <TableHead className="text-responsive-sm">Order Date</TableHead>
+                <TableHead className="text-responsive-sm">Consume From</TableHead>
+                <TableHead className="text-responsive-sm text-right">Booked MT</TableHead>
+                <TableHead className="text-responsive-sm text-right">Consumed MT</TableHead>
+                <TableHead className="text-responsive-sm text-right">Remaining MT</TableHead>
+                <TableHead className="text-responsive-sm">Locked Scheme</TableHead>
+                <TableHead className="text-responsive-sm text-right">Rate/MT</TableHead>
+                <TableHead className="text-responsive-sm">Status</TableHead>
+                <TableHead className="text-responsive-sm text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {sortedBookings.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={10} className="text-center py-8 text-muted-foreground text-responsive-sm">
+                    No MT bookings found. Click "Add Booking" to create one.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                sortedBookings.map((booking) => (
+                  <TableRow key={booking.id}>
+                    <TableCell className="font-medium text-responsive-sm">
+                      {getSupplierName(booking.supplierId)}
+                    </TableCell>
+                    <TableCell className="text-responsive-sm">
+                      {formatDate(booking.orderDate)}
+                    </TableCell>
+                    <TableCell className="text-responsive-sm">
+                      {formatDate(booking.consumeStartDate)}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-responsive-sm">
+                      {booking.bookedMT.toFixed(3)}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-responsive-sm">
+                      {booking.consumedMT.toFixed(3)}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-responsive-sm">
+                      {booking.remainingMT.toFixed(3)}
+                    </TableCell>
+                    <TableCell className="text-responsive-sm">
+                      {booking.lockedSchemeName ? (
+                        <div className="flex items-center gap-1">
+                          <Lock className="h-3 w-3 text-primary" weight="fill" />
+                          <span>{booking.lockedSchemeName}</span>
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground">No scheme</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-responsive-sm">
+                      {booking.lockedRatePerMT ? formatCurrency(booking.lockedRatePerMT) : '-'}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={booking.status === 'Active' ? 'default' : 'secondary'}
+                        className="text-responsive-xs"
+                      >
+                        {booking.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex gap-1 justify-end">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => handleOpenEditDialog(booking)}
+                          disabled={isLocked}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-destructive hover:text-destructive"
+                          onClick={() => handleDeleteClick(booking)}
+                          disabled={isLocked}
+                        >
+                          <Trash className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        <div className="mt-responsive-md pt-responsive-md border-t border-border">
+          <p className="text-responsive-sm text-muted-foreground">
+            <strong>Total Bookings:</strong> {sortedBookings.length} |{' '}
+            <strong>Active:</strong> {sortedBookings.filter(b => b.status === 'Active').length} |{' '}
+            <strong>Consumed:</strong> {sortedBookings.filter(b => b.status === 'Consumed').length}
+          </p>
+        </div>
+      </Card>
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="modal-content max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <BookBookmark className="h-5 w-5 text-primary" weight="duotone" />
+              {editingBooking ? 'Edit MT Booking' : 'Add New MT Booking'}
+            </DialogTitle>
+            <DialogDescription>
+              Book MT with locked scheme discount rates for future invoices
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-responsive-md">
+            <div className="space-y-2">
+              <Label htmlFor="supplier" className="modal-label">
+                Supplier <span className="text-destructive">*</span>
+              </Label>
+              <Select
+                value={formData.supplierId}
+                onValueChange={(value) => setFormData(prev => ({ ...prev, supplierId: value }))}
+              >
+                <SelectTrigger id="supplier" className="modal-input">
+                  <SelectValue placeholder="Select supplier" />
+                </SelectTrigger>
+                <SelectContent>
+                  {suppliers.length === 0 ? (
+                    <SelectItem value="no-suppliers" disabled>
+                      No suppliers available
+                    </SelectItem>
+                  ) : (
+                    suppliers.map((supplier) => (
+                      <SelectItem key={supplier.id} value={supplier.id}>
+                        {supplier.name}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="order-date" className="modal-label">
+                Order Date <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="order-date"
+                type="date"
+                value={formData.orderDate}
+                onChange={(e) => handleOrderDateChange(e.target.value)}
+                className="modal-input"
+              />
+              <p className="text-xs text-muted-foreground">
+                The scheme active on this date will be locked for this booking
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="consume-start-date" className="modal-label">
+                Consume Start Date <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="consume-start-date"
+                type="date"
+                value={formData.consumeStartDate}
+                onChange={(e) => setFormData(prev => ({ ...prev, consumeStartDate: e.target.value }))}
+                className="modal-input"
+              />
+              <p className="text-xs text-muted-foreground">
+                Only invoices from this date onwards can consume this booking
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="booked-mt" className="modal-label">
+                Booked MT <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="booked-mt"
+                type="number"
+                step="0.001"
+                placeholder="0.000"
+                value={formData.bookedMT}
+                onChange={(e) => setFormData(prev => ({ ...prev, bookedMT: e.target.value }))}
+                className="modal-input font-mono"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="notes" className="modal-label">
+                Notes (Optional)
+              </Label>
+              <Textarea
+                id="notes"
+                placeholder="Add any additional notes..."
+                value={formData.notes}
+                onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
+                className="modal-input resize-none"
+                rows={3}
+              />
+            </div>
+
+            {formData.supplierId && formData.orderDate && (
+              <div className="p-3 bg-muted/50 rounded-lg space-y-1">
+                <p className="text-xs font-semibold text-foreground">Locked Scheme Info:</p>
+                {(() => {
+                  const scheme = getActiveSchemeForDate(formData.supplierId, formData.orderDate)
+                  if (scheme) {
+                    return (
+                      <div className="text-xs text-muted-foreground space-y-0.5">
+                        <p><strong>Scheme:</strong> {scheme.schemeName}</p>
+                        <p><strong>Rate:</strong> {formatCurrency(scheme.ratePerMT)}/MT</p>
+                        <p><strong>Valid:</strong> {formatDate(scheme.fromDate)} to {formatDate(scheme.toDate)}</p>
+                      </div>
+                    )
+                  } else {
+                    return (
+                      <p className="text-xs text-warning">
+                        ⚠️ No active scheme found for this supplier on {formatDate(formData.orderDate)}
+                      </p>
+                    )
+                  }
+                })()}
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSaveBooking}>
+              {editingBooking ? 'Update' : 'Create'} Booking
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Trash className="h-5 w-5 text-destructive" />
+              Delete MT Booking
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this MT booking?
+              {bookingToDelete && (
+                <div className="mt-3 p-3 bg-muted rounded-lg space-y-1 text-xs">
+                  <p><strong>Supplier:</strong> {getSupplierName(bookingToDelete.supplierId)}</p>
+                  <p><strong>Order Date:</strong> {formatDate(bookingToDelete.orderDate)}</p>
+                  <p><strong>Booked MT:</strong> {bookingToDelete.bookedMT.toFixed(3)}</p>
+                </div>
+              )}
+              <p className="mt-3 text-destructive font-semibold">
+                This action cannot be undone and will affect discount calculations.
+              </p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteConfirm}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  )
+}

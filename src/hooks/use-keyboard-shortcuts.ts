@@ -23,6 +23,7 @@ export type ShortcutAction =
   | 'payment-details'
   | 'expense-types'
   | 'fixed-schemes'
+  | 'mt-bookings'
   | 'toggle-sidebar'
   | 'help'
   | 'search'
@@ -61,6 +62,7 @@ export const keyBindings: KeyBinding[] = [
   { key: '2', altKey: true, action: 'customers', description: 'Customers Master', category: 'Masters' },
   { key: '3', altKey: true, action: 'items', description: 'Items Master', category: 'Masters' },
   { key: '4', altKey: true, action: 'fixed-schemes', description: 'Fixed Schemes', category: 'Masters' },
+  { key: '5', altKey: true, action: 'mt-bookings', description: 'MT Booking Master', category: 'Masters' },
 ]
 
 export function useKeyboardShortcuts(handler: ShortcutHandler, enabled: boolean = true) {

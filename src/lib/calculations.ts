@@ -61,7 +61,8 @@ import {
   ExpectedAnnualDiscount,
   PendingAnnualDiscount,
   DiscountAllocation,
-  FixedScheme
+  FixedScheme,
+  MTBooking
 } from './types'
 
 export function calculatePaymentAllocations(
@@ -245,7 +246,8 @@ export function calculateExpectedDiscounts(
   paymentAllocations: PaymentAllocation[],
   paymentAdvanceInfo: Map<string, PaymentAdvanceInfo>,
   suppliers: Supplier[],
-  fixedSchemes: FixedScheme[] = []
+  fixedSchemes: FixedScheme[] = [],
+  mtBookings: MTBooking[] = []
 ): ExpectedDiscount[] {
   const expectedDiscounts: ExpectedDiscount[] = []
   const supplierMap = new Map(suppliers.map(s => [s.id, s]))
@@ -429,33 +431,85 @@ export function calculateExpectedDiscounts(
       }
     }
     
-    const applicableSchemes = fixedSchemes.filter(scheme => scheme.supplierId === supplier.id)
+    const sortedBookingsForSupplier = mtBookings
+      .filter(b => b.supplierId === supplier.id)
+      .sort((a, b) => {
+        const dateA = new Date(a.consumeStartDate).getTime()
+        const dateB = new Date(b.consumeStartDate).getTime()
+        if (dateA !== dateB) return dateA - dateB
+        return new Date(a.orderDate).getTime() - new Date(b.orderDate).getTime()
+      })
     
-    for (const scheme of applicableSchemes) {
-      const dateBasis = scheme.dateBasis || 'orderDate'
-      const dateForSchemeEligibility = dateBasis === 'invoiceDate' 
-        ? invoice.invoiceDate 
-        : (invoice.orderDate || invoice.invoiceDate)
+    const invoiceDate = new Date(invoice.invoiceDate)
+    let remainingInvoiceMT = invoice.quantityMT
+    
+    for (const booking of sortedBookingsForSupplier) {
+      if (remainingInvoiceMT <= 0) break
       
-      const checkDate = new Date(dateForSchemeEligibility)
-      const fromDate = new Date(scheme.fromDate)
-      const toDate = new Date(scheme.toDate)
+      const consumeStartDate = new Date(booking.consumeStartDate)
+      if (invoiceDate < consumeStartDate) continue
       
-      if (checkDate >= fromDate && checkDate <= toDate) {
+      const earlierInvoices = invoices.filter(inv => {
+        if (inv.id === invoice.id) return false
+        if (inv.supplierId !== supplier.id) return false
+        const invDate = new Date(inv.invoiceDate)
+        return invDate >= consumeStartDate && invDate < invoiceDate
+      })
+      
+      const consumedByEarlier = earlierInvoices.reduce((sum, inv) => sum + inv.quantityMT, 0)
+      const bookingRemaining = Math.max(0, booking.bookedMT - consumedByEarlier)
+      
+      if (bookingRemaining > 0 && booking.lockedRatePerMT) {
+        const mtToConsumeFromBooking = Math.min(remainingInvoiceMT, bookingRemaining)
+        
         expectedDiscounts.push({
-          id: `fixedScheme-${invoice.id}-${scheme.id}`,
+          id: `fixedScheme-booking-${invoice.id}-${booking.id}`,
           supplierId: supplier.id,
           invoiceId: invoice.id,
-          schemeId: scheme.id,
+          schemeId: booking.lockedSchemeId,
           type: 'fixedScheme',
-          earnedDate: dateForSchemeEligibility,
+          earnedDate: invoice.orderDate || invoice.invoiceDate,
           invoiceDate: invoice.invoiceDate,
-          eligibleQuantityMT: invoice.quantityMT,
-          ratePerMT: scheme.ratePerMT,
-          expectedAmount: invoice.quantityMT * scheme.ratePerMT,
+          eligibleQuantityMT: mtToConsumeFromBooking,
+          ratePerMT: booking.lockedRatePerMT,
+          expectedAmount: mtToConsumeFromBooking * booking.lockedRatePerMT,
           invoiceNo: invoice.invoiceNo,
-          schemeName: scheme.schemeName
+          schemeName: booking.lockedSchemeName || 'Booked MT'
         })
+        
+        remainingInvoiceMT -= mtToConsumeFromBooking
+      }
+    }
+    
+    if (remainingInvoiceMT > 0) {
+      const applicableSchemes = fixedSchemes.filter(scheme => scheme.supplierId === supplier.id)
+      
+      for (const scheme of applicableSchemes) {
+        const dateBasis = scheme.dateBasis || 'orderDate'
+        const dateForSchemeEligibility = dateBasis === 'invoiceDate' 
+          ? invoice.invoiceDate 
+          : (invoice.orderDate || invoice.invoiceDate)
+        
+        const checkDate = new Date(dateForSchemeEligibility)
+        const fromDate = new Date(scheme.fromDate)
+        const toDate = new Date(scheme.toDate)
+        
+        if (checkDate >= fromDate && checkDate <= toDate) {
+          expectedDiscounts.push({
+            id: `fixedScheme-${invoice.id}-${scheme.id}`,
+            supplierId: supplier.id,
+            invoiceId: invoice.id,
+            schemeId: scheme.id,
+            type: 'fixedScheme',
+            earnedDate: dateForSchemeEligibility,
+            invoiceDate: invoice.invoiceDate,
+            eligibleQuantityMT: remainingInvoiceMT,
+            ratePerMT: scheme.ratePerMT,
+            expectedAmount: remainingInvoiceMT * scheme.ratePerMT,
+            invoiceNo: invoice.invoiceNo,
+            schemeName: scheme.schemeName
+          })
+        }
       }
     }
   }

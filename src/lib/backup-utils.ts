@@ -33,6 +33,7 @@ export interface BackupData {
     expenseTypes: any[]
     expenseEntries: any[]
     fixedSchemes: any[]
+    mtBookings: any[]
   }
 }
 
@@ -48,7 +49,8 @@ export function createBackup(
   customerPayments: any[],
   expenseTypes: any[],
   expenseEntries: any[],
-  fixedSchemes: any[]
+  fixedSchemes: any[],
+  mtBookings: any[]
 ): BackupData {
   return {
     version: '1.0',
@@ -65,7 +67,8 @@ export function createBackup(
       customerPayments,
       expenseTypes,
       expenseEntries,
-      fixedSchemes
+      fixedSchemes,
+      mtBookings
     }
   }
 }
@@ -89,7 +92,7 @@ export function validateBackup(data: any): data is BackupData {
   const requiredKeys = [
     'suppliers', 'customers', 'items', 'invoices', 'payments',
     'receivedDiscounts', 'salesInvoices', 'customerPayments',
-    'expenseTypes', 'expenseEntries', 'fixedSchemes'
+    'expenseTypes', 'expenseEntries', 'fixedSchemes', 'mtBookings'
   ]
   
   return requiredKeys.every(key => Array.isArray(data.data[key]))
