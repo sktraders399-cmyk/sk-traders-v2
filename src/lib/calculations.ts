@@ -234,79 +234,40 @@ export function calculateExpectedDiscounts(
 ): ExpectedDiscount[] {
   const expectedDiscounts: ExpectedDiscount[] = []
   const supplierMap = new Map(suppliers.map(s => [s.id, s]))
+  const invoiceMap = new Map(invoices.map(inv => [inv.id, inv]))
+  const paymentMap = new Map(payments.map(pay => [pay.id, pay]))
   
-  const advanceAllocations = new Set<string>()
-  
-  for (const payment of payments) {
+  for (const allocation of paymentAllocations) {
+    const payment = paymentMap.get(allocation.paymentId)
+    const invoice = invoiceMap.get(allocation.invoiceId)
+    if (!payment || !invoice) continue
+    
     const supplier = supplierMap.get(payment.supplierId)
     if (!supplier || payment.doNotApplyCD) continue
     
-    const advanceInfo = paymentAdvanceInfo.get(payment.id)
-    if (!advanceInfo) continue
-    
     const paymentTimestamp = payment.createdAt || new Date(payment.paymentDate).getTime()
-    
-    const allocationsForThisPayment = paymentAllocations.filter(a => a.paymentId === payment.id)
-    
-    let advancePortionAmount = 0
-    
-    for (const allocation of allocationsForThisPayment) {
-      const invoice = invoices.find(inv => inv.id === allocation.invoiceId)
-      if (!invoice) continue
-      
-      const invoiceTimestamp = invoice.createdAt || new Date(invoice.invoiceDate).getTime()
-      
-      if (paymentTimestamp < invoiceTimestamp) {
-        advancePortionAmount += allocation.allocatedAmount
-        advanceAllocations.add(allocation.id)
-      }
-    }
-    
-    if (advanceInfo.advanceAmount > 0) {
-      advancePortionAmount += advanceInfo.advanceAmount
-    }
-    
-    if (advancePortionAmount > 0 && supplier.advanceCDPercentage && supplier.advanceCDPercentage > 0) {
-      const discountAmount = (advancePortionAmount * supplier.advanceCDPercentage) / 100
-      
-      expectedDiscounts.push({
-        id: `advanceCD-${payment.id}`,
-        supplierId: supplier.id,
-        paymentId: payment.id,
-        type: 'advanceCD',
-        earnedDate: payment.paymentDate,
-        eligibleQuantityMT: 0,
-        ratePerMT: 0,
-        expectedAmount: discountAmount,
-        schemeName: `Advance Payment (${supplier.advanceCDPercentage}%)`
-      })
-    }
-  }
-  
-  for (const invoice of invoices) {
-    const supplier = supplierMap.get(invoice.supplierId)
-    if (!supplier) continue
-    
-    const invoiceAllocations = paymentAllocations.filter(
-      a => a.invoiceId === invoice.id
-    )
-    
     const invoiceTimestamp = invoice.createdAt || new Date(invoice.invoiceDate).getTime()
     
-    for (const allocation of invoiceAllocations) {
-      if (advanceAllocations.has(allocation.id)) {
-        continue
+    if (paymentTimestamp < invoiceTimestamp) {
+      if (supplier.advanceCDPercentage && supplier.advanceCDPercentage > 0) {
+        const discountAmount = (allocation.allocatedAmount * supplier.advanceCDPercentage) / 100
+        
+        expectedDiscounts.push({
+          id: `advanceCD-${allocation.id}`,
+          supplierId: supplier.id,
+          paymentId: payment.id,
+          invoiceId: invoice.id,
+          type: 'advanceCD',
+          earnedDate: payment.paymentDate,
+          invoiceDate: invoice.invoiceDate,
+          eligibleQuantityMT: 0,
+          ratePerMT: 0,
+          expectedAmount: discountAmount,
+          schemeName: `Advance Payment (${supplier.advanceCDPercentage}%)`,
+          invoiceNo: invoice.invoiceNo
+        })
       }
-      
-      const payment = payments.find(p => p.id === allocation.paymentId)
-      if (!payment || payment.doNotApplyCD) continue
-      
-      const paymentTimestamp = payment.createdAt || new Date(payment.paymentDate).getTime()
-      
-      if (paymentTimestamp < invoiceTimestamp) {
-        continue
-      }
-      
+    } else {
       const invoiceDate = new Date(invoice.invoiceDate)
       const paymentDate = new Date(payment.paymentDate)
       invoiceDate.setHours(0, 0, 0, 0)
@@ -329,6 +290,7 @@ export function calculateExpectedDiscounts(
           id: `paymentCD-${allocation.id}`,
           supplierId: supplier.id,
           invoiceId: invoice.id,
+          paymentId: payment.id,
           type: 'paymentCD',
           earnedDate: payment.paymentDate,
           invoiceDate: invoice.invoiceDate,
@@ -339,8 +301,42 @@ export function calculateExpectedDiscounts(
         })
       }
     }
+  }
+  
+  for (const payment of payments) {
+    const supplier = supplierMap.get(payment.supplierId)
+    if (!supplier || payment.doNotApplyCD) continue
     
-    const isFullyPaid = invoiceAllocations.reduce((sum, a) => sum + a.allocatedAmount, 0) >= invoice.invoiceAmount
+    const advanceInfo = paymentAdvanceInfo.get(payment.id)
+    if (!advanceInfo || advanceInfo.advanceAmount <= 0) continue
+    
+    if (supplier.advanceCDPercentage && supplier.advanceCDPercentage > 0) {
+      const discountAmount = (advanceInfo.advanceAmount * supplier.advanceCDPercentage) / 100
+      
+      expectedDiscounts.push({
+        id: `advanceCD-unallocated-${payment.id}`,
+        supplierId: supplier.id,
+        paymentId: payment.id,
+        type: 'advanceCD',
+        earnedDate: payment.paymentDate,
+        eligibleQuantityMT: 0,
+        ratePerMT: 0,
+        expectedAmount: discountAmount,
+        schemeName: `Advance Payment (${supplier.advanceCDPercentage}%)`
+      })
+    }
+  }
+  
+  for (const invoice of invoices) {
+    const supplier = supplierMap.get(invoice.supplierId)
+    if (!supplier) continue
+    
+    const invoiceAllocations = paymentAllocations.filter(
+      a => a.invoiceId === invoice.id
+    )
+    
+    const totalAllocated = invoiceAllocations.reduce((sum, a) => sum + a.allocatedAmount, 0)
+    const isFullyPaid = totalAllocated >= invoice.invoiceAmount
     
     if (isFullyPaid && supplier.invoiceCloseCDRules && supplier.invoiceCloseCDRules.length > 0) {
       const lastPayment = payments
