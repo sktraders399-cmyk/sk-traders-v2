@@ -492,7 +492,10 @@ export default function DiscountWalletPage({
         if (pd.invoiceNo) {
           group.invoices.push(pd.invoiceNo)
         }
-        group.invoiceDetails.push(pd)
+        group.invoiceDetails.push({
+          ...pd,
+          type: normalizedType
+        })
       }
       
       if (!group.earnedDate || new Date(pd.earnedDate) < new Date(group.earnedDate)) {
