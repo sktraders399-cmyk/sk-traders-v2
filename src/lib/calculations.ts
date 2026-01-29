@@ -10,7 +10,7 @@
  * Source Data (Read-Only):
  *   - Invoices (orderDate, invoiceDate, items, amounts)
  *   - Payments (paymentDate, amounts, doNotApplyCD flag)
- *   - Suppliers (CD rules, annual targets)
+ *   - Suppliers (CD rules, annual targets, advance CD percentage)
  *   - Fixed Schemes (discount rules, date basis)
  * 
  * Computed Data (Live Calculation):
@@ -21,9 +21,17 @@
  * 
  * Date Usage Rules:
  *   - Fixed Scheme CD: Uses orderDate (or invoiceDate per scheme.dateCalculationBasis)
- *   - Payment CD: Uses paymentDate
+ *   - Payment CD: Uses paymentDate (day-based, invoice must exist before payment)
+ *   - Advance CD: Uses paymentDate (applies to advance portion only, not day-based)
  *   - Invoice Close CD: Uses date when invoice is fully paid (FIFO)
  *   - Annual Discount: Uses orderDate for MT aggregation
+ * 
+ * Advance Payment CD Rules:
+ *   - Advance is any payment amount not mapped to an invoice at payment time
+ *   - Advance CD applies to advance portion only (separate slab)
+ *   - Advance CD is NOT day-based
+ *   - Same-day logic: payment before invoice = Advance CD, payment after = 0-day slab
+ *   - System respects transaction timestamps for allocation priority
  * 
  * All calculations respect month filters by filtering source data first,
  * then calculating. No pre-computed values are stored.
@@ -183,6 +191,31 @@ export function calculateExpectedDiscounts(
   const expectedDiscounts: ExpectedDiscount[] = []
   const supplierMap = new Map(suppliers.map(s => [s.id, s]))
   
+  for (const payment of payments) {
+    const supplier = supplierMap.get(payment.supplierId)
+    if (!supplier || payment.doNotApplyCD) continue
+    
+    const paymentAllocs = paymentAllocations.filter(a => a.paymentId === payment.id)
+    const allocatedAmount = paymentAllocs.reduce((sum, a) => sum + a.allocatedAmount, 0)
+    const advanceAmount = payment.amount - allocatedAmount
+    
+    if (advanceAmount > 0 && supplier.advanceCDPercentage && supplier.advanceCDPercentage > 0) {
+      const discountAmount = (advanceAmount * supplier.advanceCDPercentage) / 100
+      
+      expectedDiscounts.push({
+        id: `advanceCD-${payment.id}`,
+        supplierId: supplier.id,
+        paymentId: payment.id,
+        type: 'advanceCD',
+        earnedDate: payment.paymentDate,
+        eligibleQuantityMT: 0,
+        ratePerMT: 0,
+        expectedAmount: discountAmount,
+        schemeName: `Advance Payment (${supplier.advanceCDPercentage}%)`
+      })
+    }
+  }
+  
   for (const invoice of invoices) {
     const supplier = supplierMap.get(invoice.supplierId)
     if (!supplier) continue
@@ -193,16 +226,17 @@ export function calculateExpectedDiscounts(
     
     for (const allocation of invoiceAllocations) {
       const payment = payments.find(p => p.id === allocation.paymentId)
-      if (!payment) continue
+      if (!payment || payment.doNotApplyCD) continue
       
-      if (payment.doNotApplyCD) {
+      const invoiceTime = new Date(invoice.invoiceDate).getTime()
+      const paymentTime = new Date(payment.paymentDate).getTime()
+      
+      if (paymentTime < invoiceTime) {
         continue
       }
       
       const calculatedDays = Math.floor(
-        (new Date(payment.paymentDate).getTime() - 
-         new Date(invoice.invoiceDate).getTime()) / 
-        (1000 * 60 * 60 * 24)
+        (paymentTime - invoiceTime) / (1000 * 60 * 60 * 24)
       )
       
       const paymentDays = Math.max(0, calculatedDays)

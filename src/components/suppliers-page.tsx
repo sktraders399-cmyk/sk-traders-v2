@@ -49,12 +49,14 @@ export default function SuppliersPage({ suppliers, setSuppliers, isLocked = fals
     const annualTargetMT = parseFloat(formData.get('annualTargetMT') as string) || 0
     const annualTargetRate = parseFloat(formData.get('annualTargetRate') as string) || 0
     const openingBalance = parseFloat(formData.get('openingBalance') as string) || 0
+    const advanceCDPercentage = parseFloat(formData.get('advanceCDPercentage') as string) || 0
 
     const supplier: Supplier = {
       id: editingSupplier?.id || `supplier-${Date.now()}`,
       name: formData.get('name') as string,
       paymentCDRules,
       invoiceCloseCDRules,
+      advanceCDPercentage: advanceCDPercentage > 0 ? advanceCDPercentage : undefined,
       annualTarget: annualTargetMT > 0 ? {
         targetMT: annualTargetMT,
         ratePerMT: annualTargetRate
@@ -192,6 +194,15 @@ export default function SuppliersPage({ suppliers, setSuppliers, isLocked = fals
                   </div>
                 )}
                 
+                {supplier.advanceCDPercentage !== undefined && supplier.advanceCDPercentage > 0 && (
+                  <div>
+                    <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1.5">Advance Payment CD</h4>
+                    <div className="text-xs font-mono text-foreground/80">
+                      {supplier.advanceCDPercentage}% on advance amounts
+                    </div>
+                  </div>
+                )}
+                
                 {supplier.paymentCDRules && supplier.paymentCDRules.length > 0 && (
                   <div>
                     <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1.5">Payment CD Rules (% on Payment Amount)</h4>
@@ -288,6 +299,24 @@ function SupplierForm({ onSubmit, supplier }: { onSubmit: (e: React.FormEvent<HT
         />
         <p className="text-[11px] text-muted-foreground">
           Positive = Amount payable to supplier | Negative = Advance paid
+        </p>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="advanceCDPercentage" className="text-xs font-medium">Advance Payment CD (%)</Label>
+        <Input 
+          id="advanceCDPercentage" 
+          name="advanceCDPercentage" 
+          type="number"
+          step="0.01"
+          min="0"
+          max="100"
+          defaultValue={supplier?.advanceCDPercentage || 0}
+          className="h-9 text-sm font-mono"
+          placeholder="0.00"
+        />
+        <p className="text-[11px] text-muted-foreground">
+          CD% applied to advance payment amounts (not mapped to any invoice at payment time)
         </p>
       </div>
 

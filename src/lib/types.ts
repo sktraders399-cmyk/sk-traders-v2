@@ -12,6 +12,7 @@ export interface Supplier {
   name: string
   paymentCDRules: PaymentCDRule[]
   invoiceCloseCDRules: InvoiceCloseCDRule[]
+  advanceCDPercentage?: number
   annualTarget?: AnnualTarget
   openingBalance?: number
 }
@@ -103,7 +104,7 @@ export interface ReceivedDiscount {
   status: 'Allocated' | 'Advance'
   type: 'wallet' | 'annual'
   fy: string
-  allocateToDiscountType?: 'paymentCD' | 'invoiceCloseCD' | 'fixedScheme'
+  allocateToDiscountType?: 'paymentCD' | 'invoiceCloseCD' | 'fixedScheme' | 'advanceCD'
   allocateToSchemeName?: string
 }
 
@@ -119,7 +120,8 @@ export interface ExpectedDiscount {
   supplierId: string
   invoiceId?: string
   schemeId?: string
-  type: 'paymentCD' | 'invoiceCloseCD' | 'fixedScheme' | 'annual'
+  paymentId?: string
+  type: 'paymentCD' | 'invoiceCloseCD' | 'fixedScheme' | 'annual' | 'advanceCD'
   earnedDate: string
   invoiceDate?: string
   eligibleQuantityMT: number
@@ -151,7 +153,7 @@ export interface PendingAnnualDiscount extends ExpectedAnnualDiscount {
   status: 'Pending' | 'Partially Received' | 'Received'
 }
 
-export type DiscountCategory = 'paymentCD' | 'invoiceCloseCD' | 'fixedScheme' | 'annual' | 'all'
+export type DiscountCategory = 'paymentCD' | 'invoiceCloseCD' | 'fixedScheme' | 'advanceCD' | 'annual' | 'all'
 
 export interface SalesInvoice {
   id: string
