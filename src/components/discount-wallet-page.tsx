@@ -1060,15 +1060,16 @@ export default function DiscountWalletPage({
             <div className="text-sm text-muted-foreground mb-1">Expected Discounts</div>
             <div className="text-2xl font-mono font-semibold text-foreground">{formatCurrency(totalExpected)}</div>
             <div className="flex flex-wrap gap-1 mt-2">
-              {['paymentCD', 'invoiceCloseCD', 'fixedScheme', 'annual'].map(type => {
-                const typeExpected = filteredExpected.filter(e => e.type === type).reduce((sum, e) => sum + e.expectedAmount, 0) +
-                                    (type === 'annual' ? filteredExpectedAnnual.reduce((sum, e) => sum + e.expectedAmount, 0) : 0)
-                const label = type === 'paymentCD' ? 'Pmt CD' : 
-                             type === 'invoiceCloseCD' ? 'Inv CD' : 
-                             type === 'fixedScheme' ? 'Scheme' : 
-                             'Annual'
+              {[
+                { key: 'paymentCD', types: ['paymentCD', 'advanceCD'], label: 'Pmt CD' },
+                { key: 'invoiceCloseCD', types: ['invoiceCloseCD'], label: 'Inv CD' },
+                { key: 'fixedScheme', types: ['fixedScheme'], label: 'Scheme' },
+                { key: 'annual', types: ['annual'], label: 'Annual' }
+              ].map(({ key, types, label }) => {
+                const typeExpected = filteredExpected.filter(e => types.includes(e.type)).reduce((sum, e) => sum + e.expectedAmount, 0) +
+                                    (key === 'annual' ? filteredExpectedAnnual.reduce((sum, e) => sum + e.expectedAmount, 0) : 0)
                 return typeExpected > 0 ? (
-                  <Badge key={type} variant="outline" className="text-[10px] px-1.5 py-0">
+                  <Badge key={key} variant="outline" className="text-[10px] px-1.5 py-0">
                     {label}: {formatCurrency(typeExpected)}
                   </Badge>
                 ) : null
@@ -1099,14 +1100,18 @@ export default function DiscountWalletPage({
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-lg font-semibold">Earned Discounts (Scheme Wise)</h3>
           <div className="flex gap-2 text-xs">
-            {Array.from(selectedCategories).map(cat => {
-              const count = filteredPending.filter(pd => pd.type === cat).length
-              const label = cat === 'paymentCD' ? 'Payment CD' : 
-                           cat === 'invoiceCloseCD' ? 'Invoice Close CD' : 
-                           cat === 'fixedScheme' ? 'Fixed Scheme' : 
-                           cat === 'annual' ? 'Annual' : cat
+            {[
+              { key: 'paymentCD', types: ['paymentCD', 'advanceCD'], label: 'Payment CD' },
+              { key: 'invoiceCloseCD', types: ['invoiceCloseCD'], label: 'Invoice Close CD' },
+              { key: 'fixedScheme', types: ['fixedScheme'], label: 'Fixed Scheme' },
+              { key: 'annual', types: ['annual'], label: 'Annual' }
+            ].map(({ key, types, label }) => {
+              const shouldShow = types.some(t => selectedCategories.has(t as any))
+              if (!shouldShow) return null
+              
+              const count = filteredPending.filter(pd => types.includes(pd.type)).length
               return count > 0 ? (
-                <Badge key={cat} variant="secondary" className="text-xs font-mono">
+                <Badge key={key} variant="secondary" className="text-xs font-mono">
                   {label}: {count}
                 </Badge>
               ) : null
