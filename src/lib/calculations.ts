@@ -104,7 +104,7 @@ export function calculatePaymentAllocations(
     const dateB = b.date.toISOString().split('T')[0]
     
     if (dateA !== dateB) {
-      return a.timestamp - b.timestamp
+      return a.date.getTime() - b.date.getTime()
     }
     
     const timeDiff = a.timestamp - b.timestamp
