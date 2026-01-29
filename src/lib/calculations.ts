@@ -235,6 +235,8 @@ export function calculateExpectedDiscounts(
   const expectedDiscounts: ExpectedDiscount[] = []
   const supplierMap = new Map(suppliers.map(s => [s.id, s]))
   
+  const advanceAllocations = new Set<string>()
+  
   for (const payment of payments) {
     const supplier = supplierMap.get(payment.supplierId)
     if (!supplier || payment.doNotApplyCD) continue
@@ -256,6 +258,7 @@ export function calculateExpectedDiscounts(
       
       if (paymentTimestamp < invoiceTimestamp) {
         advancePortionAmount += allocation.allocatedAmount
+        advanceAllocations.add(allocation.id)
       }
     }
     
@@ -291,6 +294,10 @@ export function calculateExpectedDiscounts(
     const invoiceTimestamp = invoice.createdAt || new Date(invoice.invoiceDate).getTime()
     
     for (const allocation of invoiceAllocations) {
+      if (advanceAllocations.has(allocation.id)) {
+        continue
+      }
+      
       const payment = payments.find(p => p.id === allocation.paymentId)
       if (!payment || payment.doNotApplyCD) continue
       
