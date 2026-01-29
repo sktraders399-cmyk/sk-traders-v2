@@ -340,40 +340,20 @@ export function calculateExpectedDiscounts(
     if (!advanceInfo || advanceInfo.advanceAmount <= 0) continue
     
     if (supplier.advanceCDPercentage && supplier.advanceCDPercentage > 0) {
-      const paymentAllocsForThisPayment = paymentAllocations.filter(a => a.paymentId === payment.id)
-      const paymentTimestamp = payment.createdAt || new Date(payment.paymentDate).getTime()
+      const advanceAmount = advanceInfo.advanceAmount
+      const discountAmount = (advanceAmount * supplier.advanceCDPercentage) / 100
       
-      let actualAdvanceAmount = advanceInfo.advanceAmount
-      
-      for (const alloc of paymentAllocsForThisPayment) {
-        const invoice = invoiceMap.get(alloc.invoiceId)
-        if (!invoice) continue
-        
-        const invoiceTimestamp = invoice.createdAt || new Date(invoice.invoiceDate).getTime()
-        const invoiceExistedBeforePayment = invoiceTimestamp < paymentTimestamp
-        
-        if (!invoiceExistedBeforePayment) {
-          actualAdvanceAmount -= alloc.allocatedAmount
-        }
-      }
-      
-      actualAdvanceAmount = Math.max(0, actualAdvanceAmount)
-      
-      if (actualAdvanceAmount > 0) {
-        const discountAmount = (actualAdvanceAmount * supplier.advanceCDPercentage) / 100
-        
-        expectedDiscounts.push({
-          id: `advanceCD-${payment.id}`,
-          supplierId: supplier.id,
-          paymentId: payment.id,
-          type: 'advanceCD',
-          earnedDate: payment.paymentDate,
-          eligibleQuantityMT: 0,
-          ratePerMT: 0,
-          expectedAmount: discountAmount,
-          schemeName: `Advance Payment (${supplier.advanceCDPercentage}%)`
-        })
-      }
+      expectedDiscounts.push({
+        id: `advanceCD-${payment.id}`,
+        supplierId: supplier.id,
+        paymentId: payment.id,
+        type: 'advanceCD',
+        earnedDate: payment.paymentDate,
+        eligibleQuantityMT: 0,
+        ratePerMT: 0,
+        expectedAmount: discountAmount,
+        schemeName: `Advance Payment (${supplier.advanceCDPercentage}%)`
+      })
     }
   }
   
