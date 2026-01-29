@@ -242,12 +242,29 @@ export function calculateExpectedDiscounts(
     const advanceInfo = paymentAdvanceInfo.get(payment.id)
     if (!advanceInfo) continue
     
-    const amountThatWasAdvanceAtPaymentTime = Math.max(0, 
-      payment.amount - advanceInfo.outstandingAtPaymentTime
-    )
+    const paymentTimestamp = payment.createdAt || new Date(payment.paymentDate).getTime()
     
-    if (amountThatWasAdvanceAtPaymentTime > 0 && supplier.advanceCDPercentage && supplier.advanceCDPercentage > 0) {
-      const discountAmount = (amountThatWasAdvanceAtPaymentTime * supplier.advanceCDPercentage) / 100
+    const allocationsForThisPayment = paymentAllocations.filter(a => a.paymentId === payment.id)
+    
+    let advancePortionAmount = 0
+    
+    for (const allocation of allocationsForThisPayment) {
+      const invoice = invoices.find(inv => inv.id === allocation.invoiceId)
+      if (!invoice) continue
+      
+      const invoiceTimestamp = invoice.createdAt || new Date(invoice.invoiceDate).getTime()
+      
+      if (paymentTimestamp < invoiceTimestamp) {
+        advancePortionAmount += allocation.allocatedAmount
+      }
+    }
+    
+    if (advanceInfo.advanceAmount > 0) {
+      advancePortionAmount += advanceInfo.advanceAmount
+    }
+    
+    if (advancePortionAmount > 0 && supplier.advanceCDPercentage && supplier.advanceCDPercentage > 0) {
+      const discountAmount = (advancePortionAmount * supplier.advanceCDPercentage) / 100
       
       expectedDiscounts.push({
         id: `advanceCD-${payment.id}`,
@@ -277,39 +294,9 @@ export function calculateExpectedDiscounts(
       const payment = payments.find(p => p.id === allocation.paymentId)
       if (!payment || payment.doNotApplyCD) continue
       
-      const advanceInfo = paymentAdvanceInfo.get(payment.id)
-      if (!advanceInfo) continue
-      
       const paymentTimestamp = payment.createdAt || new Date(payment.paymentDate).getTime()
       
-      const amountThatWasAdvanceAtPaymentTime = Math.max(0, 
-        payment.amount - advanceInfo.outstandingAtPaymentTime
-      )
-      
-      let isThisAllocationFromAdvancePortion = false
-      
       if (paymentTimestamp < invoiceTimestamp) {
-        isThisAllocationFromAdvancePortion = true
-      } else if (amountThatWasAdvanceAtPaymentTime > 0) {
-        const allAllocationsForPayment = paymentAllocations.filter(a => a.paymentId === payment.id)
-        const allocationsToInvoicesBeforePayment = allAllocationsForPayment.filter(a => {
-          const inv = invoices.find(i => i.id === a.invoiceId)
-          if (!inv) return false
-          const invTs = inv.createdAt || new Date(inv.invoiceDate).getTime()
-          return invTs <= paymentTimestamp
-        })
-        
-        const totalAllocatedToInvoicesBeforePayment = allocationsToInvoicesBeforePayment
-          .reduce((sum, a) => sum + a.allocatedAmount, 0)
-        
-        if (totalAllocatedToInvoicesBeforePayment <= advanceInfo.allocatedAmount) {
-          isThisAllocationFromAdvancePortion = false
-        } else {
-          isThisAllocationFromAdvancePortion = true
-        }
-      }
-      
-      if (isThisAllocationFromAdvancePortion) {
         continue
       }
       
