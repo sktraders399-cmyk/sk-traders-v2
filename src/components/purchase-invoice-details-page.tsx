@@ -160,7 +160,7 @@ export default function PurchaseInvoiceDetailsPage({
         const invoiceExpectedDiscounts = expectedDiscounts.filter(ed => ed.invoiceId === invoice.id)
         
         const paymentCDTotal = invoiceExpectedDiscounts
-          .filter(ed => ed.type === 'paymentCD')
+          .filter(ed => ed.type === 'paymentCD' || ed.type === 'advanceCD')
           .reduce((sum, ed) => sum + ed.expectedAmount, 0)
         
         const invoiceCloseCDTotal = invoiceExpectedDiscounts
