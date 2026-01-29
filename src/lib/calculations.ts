@@ -144,11 +144,7 @@ export function calculatePaymentAllocations(
           fy: invoice.fy
         })
         
-        const paymentTimestamp = advancePayment.payment.createdAt || new Date(advancePayment.payment.paymentDate).getTime()
-        const invoiceTimestamp = invoice.createdAt || new Date(invoice.invoiceDate).getTime()
-        const isAdvanceAllocation = paymentTimestamp < invoiceTimestamp
-        
-        allocationIsAdvanceGlobal.set(allocationId, isAdvanceAllocation)
+        allocationIsAdvanceGlobal.set(allocationId, true)
         
         remainingInvoice -= allocationAmount
         advancePayment.balance -= allocationAmount
