@@ -52,7 +52,7 @@
  *    - Result: Payments entered before invoices on same day correctly earn Advance CD
  */
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { useKV } from '@github/spark/hooks'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -65,6 +65,8 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 import { motion, AnimatePresence } from 'framer-motion'
+import { useKeyboardShortcuts, ShortcutAction } from '@/hooks/use-keyboard-shortcuts'
+import { KeyboardShortcutsDialog } from '@/components/keyboard-shortcuts-dialog'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -122,7 +124,8 @@ import {
   Lock,
   LockOpen,
   CaretLeft,
-  CaretRight
+  CaretRight,
+  Keyboard
 } from '@phosphor-icons/react'
 import { toast, Toaster } from 'sonner'
 import { getCurrentFY } from '@/lib/calculations'
@@ -242,6 +245,7 @@ function App() {
   const [sidebarExpanded, setSidebarExpanded] = useState(true)
   const [isHoveringsidebar, setIsHoveringsidebar] = useState(false)
   const sidebarRef = useRef<HTMLElement>(null)
+  const [shortcutsDialogOpen, setShortcutsDialogOpen] = useState(false)
 
   const safeSuppliers = suppliers || []
   const safeCustomers = customers || []
@@ -485,6 +489,77 @@ function App() {
   
   const totalDataCount = Object.values(dataCounts).reduce((sum, count) => sum + count, 0)
 
+  const handleShortcut = useCallback((action: ShortcutAction) => {
+    switch (action) {
+      case 'settings':
+        handleSettingsOpen()
+        toast.info('Opening settings', { duration: 1500 })
+        break
+      case 'backup':
+        if (totalDataCount > 0) {
+          handleBackup()
+        } else {
+          toast.error('No data to backup')
+        }
+        break
+      case 'restore':
+        setRestoreDialogOpen(true)
+        toast.info('Opening restore dialog', { duration: 1500 })
+        break
+      case 'toggle-sidebar':
+        setSidebarExpanded(prev => !prev)
+        break
+      case 'help':
+        setShortcutsDialogOpen(true)
+        break
+      case 'dashboard':
+      case 'suppliers':
+      case 'customers':
+      case 'items':
+      case 'invoices':
+      case 'payments':
+      case 'sales-invoices':
+      case 'customer-payments':
+      case 'expense-entries':
+      case 'inventory':
+      case 'cd-risk':
+      case 'wallet':
+      case 'annual':
+      case 'supplier-ledger':
+      case 'customer-ledger':
+      case 'invoice-details':
+      case 'payment-details':
+      case 'expense-types':
+      case 'fixed-schemes':
+        setActiveView(action)
+        const viewNames: Record<string, string> = {
+          'dashboard': 'Dashboard',
+          'suppliers': 'Suppliers',
+          'customers': 'Customers',
+          'items': 'Items',
+          'invoices': 'Purchase Invoices',
+          'payments': 'Supplier Payments',
+          'sales-invoices': 'Sales Invoices',
+          'customer-payments': 'Customer Payments',
+          'expense-entries': 'Expense Entries',
+          'inventory': 'Inventory Report',
+          'cd-risk': 'CD at Risk',
+          'wallet': 'Discount Wallet',
+          'annual': 'Annual Discount',
+          'supplier-ledger': 'Supplier Ledger',
+          'customer-ledger': 'Customer Ledger',
+          'invoice-details': 'Invoice Details',
+          'payment-details': 'Payment Details',
+          'expense-types': 'Expense Types',
+          'fixed-schemes': 'Fixed Schemes',
+        }
+        toast.success(`Navigating to ${viewNames[action]}`, { duration: 1500 })
+        break
+    }
+  }, [totalDataCount])
+
+  useKeyboardShortcuts(handleShortcut, !settingsDialogOpen && !restoreDialogOpen && !shortcutsDialogOpen)
+
   const renderContent = () => {
     const getContent = () => {
       switch (activeView) {
@@ -714,16 +789,22 @@ function App() {
   }, [settingsDialogOpen, restoreDialogOpen])
 
   useEffect(() => {
-    const hasSeenEscHint = localStorage.getItem('esc-hint-seen')
-    if (!hasSeenEscHint && (settingsDialogOpen || restoreDialogOpen)) {
+    const hasSeenShortcutsHint = localStorage.getItem('shortcuts-hint-seen')
+    if (!hasSeenShortcutsHint) {
       setTimeout(() => {
-        toast.info('Press ESC to close dialogs', {
-          duration: 3000,
-        })
-        localStorage.setItem('esc-hint-seen', 'true')
-      }, 500)
+        toast.info(
+          <div className="flex items-center gap-2">
+            <Keyboard className="h-4 w-4" />
+            <span>Press <kbd className="px-2 py-0.5 bg-muted rounded text-xs font-mono mx-1">Ctrl+K</kbd> for keyboard shortcuts</span>
+          </div>,
+          {
+            duration: 5000,
+          }
+        )
+        localStorage.setItem('shortcuts-hint-seen', 'true')
+      }, 2000)
     }
-  }, [settingsDialogOpen, restoreDialogOpen])
+  }, [])
 
   useEffect(() => {
     const handleMouseEnter = () => {
@@ -816,7 +897,7 @@ function App() {
                     mass: 0.6
                   }}
                 >
-                  <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0 hover:bg-sidebar-accent text-sidebar-foreground">
+                  <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0 hover:bg-sidebar-accent text-sidebar-foreground" title="Settings (Ctrl+,)">
                     <Gear className="h-3.5 w-3.5" />
                   </Button>
                 </motion.div>
@@ -1073,6 +1154,7 @@ function App() {
                 className="flex-1 gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                 onClick={handleBackup}
                 disabled={totalDataCount === 0}
+                title="Backup data (Ctrl+Shift+S)"
               >
                 <DownloadSimple className="h-4 w-4" />
                 <span className="text-responsive-xs">Backup</span>
@@ -1084,6 +1166,7 @@ function App() {
                     variant="outline" 
                     size="sm"
                     className="flex-1 gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                    title="Restore data (Ctrl+Shift+R)"
                   >
                     <UploadSimple className="h-4 w-4" />
                     <span className="text-responsive-xs">Restore</span>
@@ -1143,7 +1226,7 @@ function App() {
               className="w-9 h-9 bg-sidebar-primary text-sidebar-primary-foreground rounded-lg shadow-md flex items-center justify-center hover:bg-sidebar-primary/90 transition-colors flex-shrink-0"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              title={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+              title={sidebarExpanded ? "Collapse sidebar (Ctrl+B)" : "Expand sidebar (Ctrl+B)"}
             >
               {sidebarExpanded ? (
                 <CaretLeft className="h-4 w-4" weight="bold" />
@@ -1166,6 +1249,16 @@ function App() {
             </AnimatePresence>
           </div>
           <div className="flex items-center gap-responsive-md flex-shrink-0">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShortcutsDialogOpen(true)}
+              className="gap-2 text-muted-foreground hover:text-foreground"
+              title="Keyboard shortcuts (Ctrl+K)"
+            >
+              <Keyboard className="h-4 w-4" weight="duotone" />
+              <span className="hidden sm:inline text-responsive-xs">Shortcuts</span>
+            </Button>
             {safeIsLocked && (
               <Badge variant="secondary" className="text-responsive-xs px-3 py-1.5 font-semibold gap-1.5 bg-amber-50 text-amber-900 border border-amber-200 shadow-sm">
                 <Lock className="h-3.5 w-3.5" weight="fill" />
@@ -1177,6 +1270,11 @@ function App() {
             </Badge>
           </div>
         </header>
+
+        <KeyboardShortcutsDialog
+          open={shortcutsDialogOpen}
+          onOpenChange={setShortcutsDialogOpen}
+        />
 
         <Dialog open={settingsDialogOpen} onOpenChange={setSettingsDialogOpen}>
           <DialogContent className="modal-content max-w-2xl">
