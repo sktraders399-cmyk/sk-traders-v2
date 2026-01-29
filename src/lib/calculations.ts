@@ -10,6 +10,7 @@
  * Source Data (Read-Only):
  *   - Invoices (orderDate, invoiceDate, items, amounts, createdAt timestamp)
  *   - Payments (paymentDate, amounts, doNotApplyCD flag, createdAt timestamp)
+ *   - Received Discounts (amount, date - IMMUTABLE once recorded)
  *   - Suppliers (CD rules, annual targets, advance CD percentage)
  *   - Fixed Schemes (discount rules, date basis)
  * 
@@ -18,6 +19,14 @@
  *   - Expected discounts (by type)
  *   - Pending discounts
  *   - Month-wise aggregations
+ * 
+ * RECEIVED DISCOUNT IMMUTABILITY (CRITICAL):
+ *   - Received Discounts are treated as LOCKED, REALIZED events
+ *   - Once recorded, received discount amounts NEVER change automatically
+ *   - If expected discount changes (e.g., invoice date edit), the variance
+ *     appears as Over-Received or Under-Received, NOT by modifying received amount
+ *   - Allocation logic maps received to expected but preserves received amounts
+ *   - Only user can manually edit/delete a received discount entry
  * 
  * TIMESTAMP-AWARE LOGIC:
  *   - Every Invoice and Payment has a createdAt timestamp (milliseconds)
@@ -539,7 +548,7 @@ export function calculateDiscountAllocations(
   )
   
   for (const received of sortedReceived) {
-    let remainingReceived = received.amount
+    const receivedAmount = received.amount
     let allocatedAmount = 0
     
     for (const expected of sortedExpected) {
@@ -561,7 +570,10 @@ export function calculateDiscountAllocations(
       const expectedBalance = expectedBalances.get(expected.id) || 0
       if (expectedBalance <= 0) continue
       
-      const allocationAmount = Math.min(remainingReceived, expectedBalance)
+      const remainingToAllocate = receivedAmount - allocatedAmount
+      if (remainingToAllocate <= 0) break
+      
+      const allocationAmount = Math.min(remainingToAllocate, expectedBalance)
       
       allocations.push({
         id: `${received.id}-${expected.id}-${allocations.length}`,
@@ -571,15 +583,14 @@ export function calculateDiscountAllocations(
       })
       
       expectedBalances.set(expected.id, expectedBalance - allocationAmount)
-      remainingReceived -= allocationAmount
       allocatedAmount += allocationAmount
-      
-      if (remainingReceived <= 0) break
     }
+    
+    const advance = receivedAmount - allocatedAmount
     
     receivedStatus.set(received.id, {
       allocated: allocatedAmount,
-      advance: remainingReceived
+      advance: advance
     })
   }
   
@@ -670,7 +681,7 @@ export function calculateAnnualDiscountAllocations(
   )
   
   for (const received of sortedReceived) {
-    let remainingReceived = received.amount
+    const receivedAmount = received.amount
     let allocatedAmount = 0
     
     for (const expected of expectedAnnual) {
@@ -679,7 +690,10 @@ export function calculateAnnualDiscountAllocations(
       const expectedBalance = expectedBalances.get(expected.id) || 0
       if (expectedBalance <= 0) continue
       
-      const allocationAmount = Math.min(remainingReceived, expectedBalance)
+      const remainingToAllocate = receivedAmount - allocatedAmount
+      if (remainingToAllocate <= 0) break
+      
+      const allocationAmount = Math.min(remainingToAllocate, expectedBalance)
       
       allocations.push({
         id: `annual-${received.id}-${expected.id}-${allocations.length}`,
@@ -689,15 +703,14 @@ export function calculateAnnualDiscountAllocations(
       })
       
       expectedBalances.set(expected.id, expectedBalance - allocationAmount)
-      remainingReceived -= allocationAmount
       allocatedAmount += allocationAmount
-      
-      if (remainingReceived <= 0) break
     }
+    
+    const advance = receivedAmount - allocatedAmount
     
     receivedStatus.set(received.id, {
       allocated: allocatedAmount,
-      advance: remainingReceived
+      advance: advance
     })
   }
   

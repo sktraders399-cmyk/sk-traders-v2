@@ -11,7 +11,7 @@
  *    - Purchase Invoices (with orderDate, invoiceDate, and createdAt timestamp)
  *    - Sales Invoices
  *    - Payments (with createdAt timestamp)
- *    - Received Discounts
+ *    - Received Discounts (IMMUTABLE once recorded - amounts never auto-change)
  *    - Expense Types & Entries
  *    - Fixed Schemes
  * 
@@ -30,7 +30,16 @@
  *    ✓ Reports always calculate fresh from source data
  *    ✓ User edits are the ONLY way to modify source data
  * 
- * 4. TIMESTAMP-AWARE LOGIC:
+ * 4. RECEIVED DISCOUNT IMMUTABILITY (CRITICAL):
+ *    ✓ Received Discounts are LOCKED, REALIZED events
+ *    ✓ Once recorded, received discount amounts NEVER change automatically
+ *    ✓ If expected discount changes (invoice date edit), variance shows as:
+ *      - Over-Received (received > expected)
+ *      - Under-Received (received < expected)
+ *    ✓ System shows adjustment/difference, NOT by modifying received amount
+ *    ✓ Only manual user action can edit/delete received discount
+ * 
+ * 5. TIMESTAMP-AWARE LOGIC:
  *    - Every Invoice and Payment stores a createdAt timestamp (milliseconds)
  *    - FIFO allocation sorts by (date + timestamp), not date only
  *    - For same-day transactions, timestamp determines order
@@ -38,14 +47,14 @@
  *    - Once a payment earns Advance CD, it never downgrades to regular CD
  *    - Ledger UI sorting respects timestamp for same-day entries
  * 
- * 5. DISCOUNT CALCULATION RULES:
+ * 6. DISCOUNT CALCULATION RULES:
  *    - Fixed Scheme CD: Uses orderDate (or invoiceDate per scheme config)
  *    - Payment CD: Uses paymentDate, day-based (invoice must exist before payment)
  *    - Advance CD: Uses paymentDate, applies to advance portion only (3%)
  *    - Invoice Close CD: Uses invoice close date (FIFO)
  *    - Annual Discount: Uses orderDate for MT calculation
  * 
- * 6. SAME-DAY TRANSACTION RULES:
+ * 7. SAME-DAY TRANSACTION RULES:
  *    - Payment before invoice (by timestamp) → Advance CD
  *    - Invoice before payment (by timestamp) → Regular CD (0-7 days slab)
  *    - Timestamp comparison: payment.createdAt vs invoice.createdAt
