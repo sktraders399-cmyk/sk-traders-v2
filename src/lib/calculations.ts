@@ -67,6 +67,7 @@ export function calculatePaymentAllocations(
 ): { allocations: PaymentAllocation[]; paymentAdvanceInfo: Map<string, PaymentAdvanceInfo> } {
   const allocations: PaymentAllocation[] = []
   const paymentAdvanceInfo = new Map<string, PaymentAdvanceInfo>()
+  const allocationIsAdvanceGlobal = new Map<string, boolean>()
   
   type Entry = 
     | { type: 'invoice'; date: Date; timestamp: number; data: PurchaseInvoice }
@@ -133,13 +134,17 @@ export function calculatePaymentAllocations(
         const advancePayment = state.advancePayments[0]
         const allocationAmount = Math.min(remainingInvoice, advancePayment.balance)
         
+        const allocationId = `${advancePayment.payment.id}-${invoice.id}-${allocations.length}`
+        
         allocations.push({
-          id: `${advancePayment.payment.id}-${invoice.id}-${allocations.length}`,
+          id: allocationId,
           paymentId: advancePayment.payment.id,
           invoiceId: invoice.id,
           allocatedAmount: allocationAmount,
           fy: invoice.fy
         })
+        
+        allocationIsAdvanceGlobal.set(allocationId, true)
         
         remainingInvoice -= allocationAmount
         advancePayment.balance -= allocationAmount
@@ -174,13 +179,17 @@ export function calculatePaymentAllocations(
         const pendingInvoice = state.pendingInvoices[0]
         const allocationAmount = Math.min(remainingPayment, pendingInvoice.balance)
         
+        const allocationId = `${payment.id}-${pendingInvoice.invoice.id}-${allocations.length}`
+        
         allocations.push({
-          id: `${payment.id}-${pendingInvoice.invoice.id}-${allocations.length}`,
+          id: allocationId,
           paymentId: payment.id,
           invoiceId: pendingInvoice.invoice.id,
           allocatedAmount: allocationAmount,
           fy: payment.fy
         })
+        
+        allocationIsAdvanceGlobal.set(allocationId, false)
         
         remainingPayment -= allocationAmount
         pendingInvoice.balance -= allocationAmount
@@ -198,7 +207,8 @@ export function calculatePaymentAllocations(
         paymentId: payment.id,
         advanceAmount: advanceAmount,
         allocatedAmount: allocatedAmount,
-        outstandingAtPaymentTime: outstandingAtPaymentTime
+        outstandingAtPaymentTime: outstandingAtPaymentTime,
+        allocationIsAdvanceMap: allocationIsAdvanceGlobal
       })
       
       if (remainingPayment > 0) {
@@ -254,27 +264,23 @@ export function calculateExpectedDiscounts(
     
     const paymentAllocsForThisPayment = paymentAllocations.filter(a => a.paymentId === payment.id)
     
-    let advanceRemaining = advanceInfo.advanceAmount
-    let regularRemaining = advanceInfo.allocatedAmount
-    
     const trackingList: PaymentAllocationWithTracking[] = []
     
     for (const allocation of paymentAllocsForThisPayment) {
       const invoice = invoiceMap.get(allocation.invoiceId)
       if (!invoice) continue
       
-      const invoiceTimestamp = invoice.createdAt || new Date(invoice.invoiceDate).getTime()
-      const paymentTimestamp = payment.createdAt || new Date(payment.paymentDate).getTime()
-      
-      const invoiceExistedBeforePayment = invoiceTimestamp < paymentTimestamp
+      const isAdvanceAllocation = advanceInfo.allocationIsAdvanceMap.get(allocation.id) || false
       
       let advancePortionForThisAlloc = 0
-      let regularPortionForThisAlloc = allocation.allocatedAmount
+      let regularPortionForThisAlloc = 0
       
-      if (!invoiceExistedBeforePayment && advanceRemaining > 0) {
-        advancePortionForThisAlloc = Math.min(advanceRemaining, allocation.allocatedAmount)
-        regularPortionForThisAlloc = allocation.allocatedAmount - advancePortionForThisAlloc
-        advanceRemaining -= advancePortionForThisAlloc
+      if (isAdvanceAllocation) {
+        advancePortionForThisAlloc = allocation.allocatedAmount
+        regularPortionForThisAlloc = 0
+      } else {
+        advancePortionForThisAlloc = 0
+        regularPortionForThisAlloc = allocation.allocatedAmount
       }
       
       trackingList.push({

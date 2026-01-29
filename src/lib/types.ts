@@ -103,6 +103,7 @@ export interface PaymentAdvanceInfo {
   advanceAmount: number
   allocatedAmount: number
   outstandingAtPaymentTime: number
+  allocationIsAdvanceMap: Map<string, boolean>
 }
 
 export interface ReceivedDiscount {
