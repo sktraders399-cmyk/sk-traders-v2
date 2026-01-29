@@ -40,7 +40,7 @@ export default function CDExpiryAlert({
   suppliers,
   onNavigateToReport
 }: CDExpiryAlertProps) {
-  const paymentAllocations = useMemo(() => {
+  const { allocations: paymentAllocations, paymentAdvanceInfo } = useMemo(() => {
     return calculatePaymentAllocations(payments, purchaseInvoices)
   }, [payments, purchaseInvoices])
 

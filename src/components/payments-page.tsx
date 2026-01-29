@@ -38,7 +38,7 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
   const fyInvoices = invoices.filter(inv => inv.fy === currentFY)
   const fyMonths = getFYMonths(currentFY)
   
-  const allocations = useMemo(() => 
+  const { allocations, paymentAdvanceInfo } = useMemo(() => 
     calculatePaymentAllocations(fyPayments, fyInvoices),
     [fyPayments, fyInvoices]
   )

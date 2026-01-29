@@ -53,7 +53,7 @@ export default function CDAtRiskReportPage({
   const [selectedSuppliers, setSelectedSuppliers] = useState<string[]>([])
   const [supplierFilterOpen, setSupplierFilterOpen] = useState(false)
 
-  const paymentAllocations = useMemo(() => {
+  const { allocations: paymentAllocations, paymentAdvanceInfo } = useMemo(() => {
     return calculatePaymentAllocations(payments, purchaseInvoices)
   }, [payments, purchaseInvoices])
 

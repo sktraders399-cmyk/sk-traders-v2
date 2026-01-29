@@ -75,14 +75,14 @@ export default function DiscountWalletPage({
   const fyReceivedDiscounts = receivedDiscounts.filter(rd => rd.fy === currentFY && rd.type === 'wallet')
   const fyReceivedAnnual = receivedDiscounts.filter(rd => rd.fy === currentFY && rd.type === 'annual')
 
-  const paymentAllocations = useMemo(() => 
+  const { allocations: paymentAllocations, paymentAdvanceInfo } = useMemo(() => 
     calculatePaymentAllocations(fyPayments, fyInvoices),
     [fyPayments, fyInvoices]
   )
 
   const expectedDiscounts = useMemo(() => 
-    calculateExpectedDiscounts(fyInvoices, fyPayments, paymentAllocations, suppliers, fixedSchemes),
-    [fyInvoices, fyPayments, paymentAllocations, suppliers, fixedSchemes]
+    calculateExpectedDiscounts(fyInvoices, fyPayments, paymentAllocations, paymentAdvanceInfo, suppliers, fixedSchemes),
+    [fyInvoices, fyPayments, paymentAllocations, paymentAdvanceInfo, suppliers, fixedSchemes]
   )
 
   const expectedAnnual = useMemo(() => 

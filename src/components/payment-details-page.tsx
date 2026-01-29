@@ -62,14 +62,14 @@ export default function PaymentDetailsPage({
 
   const supplierMap = useMemo(() => new Map(suppliers.map(s => [s.id, s])), [suppliers])
 
-  const paymentAllocations = useMemo(
+  const { allocations: paymentAllocations, paymentAdvanceInfo } = useMemo(
     () => calculatePaymentAllocations(payments, invoices),
     [payments, invoices]
   )
 
   const expectedDiscounts = useMemo(
-    () => calculateExpectedDiscounts(invoices, payments, paymentAllocations, suppliers, fixedSchemes),
-    [invoices, payments, paymentAllocations, suppliers, fixedSchemes]
+    () => calculateExpectedDiscounts(invoices, payments, paymentAllocations, paymentAdvanceInfo, suppliers, fixedSchemes),
+    [invoices, payments, paymentAllocations, paymentAdvanceInfo, suppliers, fixedSchemes]
   )
 
   const paymentDetails = useMemo((): PaymentDetails[] => {

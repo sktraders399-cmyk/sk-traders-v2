@@ -95,6 +95,13 @@ export interface PaymentAllocation {
   fy: string
 }
 
+export interface PaymentAdvanceInfo {
+  paymentId: string
+  advanceAmount: number
+  allocatedAmount: number
+  outstandingAtPaymentTime: number
+}
+
 export interface ReceivedDiscount {
   id: string
   supplierId: string

@@ -122,14 +122,14 @@ export default function PurchaseInvoiceDetailsPage({
   const itemMap = useMemo(() => new Map(items.map(i => [i.id, i])), [items])
   const expenseTypeMap = useMemo(() => new Map(expenseTypes.map(e => [e.id, e])), [expenseTypes])
 
-  const paymentAllocations = useMemo(
+  const { allocations: paymentAllocations, paymentAdvanceInfo } = useMemo(
     () => calculatePaymentAllocations(payments, invoices),
     [payments, invoices]
   )
 
   const expectedDiscounts = useMemo(
-    () => calculateExpectedDiscounts(invoices, payments, paymentAllocations, suppliers, fixedSchemes),
-    [invoices, payments, paymentAllocations, suppliers, fixedSchemes]
+    () => calculateExpectedDiscounts(invoices, payments, paymentAllocations, paymentAdvanceInfo, suppliers, fixedSchemes),
+    [invoices, payments, paymentAllocations, paymentAdvanceInfo, suppliers, fixedSchemes]
   )
 
   const invoiceDetails = useMemo((): InvoiceDetails[] => {

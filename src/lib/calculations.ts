@@ -41,6 +41,7 @@ import {
   PurchaseInvoice,
   Payment,
   PaymentAllocation,
+  PaymentAdvanceInfo,
   ReceivedDiscount,
   ExpectedDiscount,
   PendingDiscount,
@@ -54,28 +55,31 @@ import {
 export function calculatePaymentAllocations(
   payments: Payment[],
   invoices: PurchaseInvoice[]
-): PaymentAllocation[] {
+): { allocations: PaymentAllocation[]; paymentAdvanceInfo: Map<string, PaymentAdvanceInfo> } {
   const allocations: PaymentAllocation[] = []
+  const paymentAdvanceInfo = new Map<string, PaymentAdvanceInfo>()
   
   type Entry = 
-    | { type: 'invoice'; date: Date; data: PurchaseInvoice }
-    | { type: 'payment'; date: Date; data: Payment }
+    | { type: 'invoice'; date: Date; timestamp: number; data: PurchaseInvoice }
+    | { type: 'payment'; date: Date; timestamp: number; data: Payment }
   
   const entries: Entry[] = [
     ...invoices.map(inv => ({ 
       type: 'invoice' as const, 
-      date: new Date(inv.invoiceDate), 
+      date: new Date(inv.invoiceDate),
+      timestamp: new Date(inv.invoiceDate).getTime(),
       data: inv 
     })),
     ...payments.map(pay => ({ 
       type: 'payment' as const, 
-      date: new Date(pay.paymentDate), 
+      date: new Date(pay.paymentDate),
+      timestamp: new Date(pay.paymentDate).getTime(),
       data: pay 
     }))
   ]
   
   entries.sort((a, b) => {
-    const timeDiff = a.date.getTime() - b.date.getTime()
+    const timeDiff = a.timestamp - b.timestamp
     if (timeDiff !== 0) return timeDiff
     
     if (a.type === 'invoice' && b.type === 'payment') return -1
@@ -86,6 +90,7 @@ export function calculatePaymentAllocations(
   const supplierState = new Map<string, {
     pendingInvoices: { invoice: PurchaseInvoice; balance: number }[]
     advancePayments: { payment: Payment; balance: number }[]
+    totalOutstanding: number
   }>()
   
   for (const entry of entries) {
@@ -94,7 +99,7 @@ export function calculatePaymentAllocations(
       const supplierId = invoice.supplierId
       
       if (!supplierState.has(supplierId)) {
-        supplierState.set(supplierId, { pendingInvoices: [], advancePayments: [] })
+        supplierState.set(supplierId, { pendingInvoices: [], advancePayments: [], totalOutstanding: 0 })
       }
       
       const state = supplierState.get(supplierId)!
@@ -125,6 +130,7 @@ export function calculatePaymentAllocations(
           invoice,
           balance: remainingInvoice
         })
+        state.totalOutstanding += remainingInvoice
       }
       
     } else {
@@ -132,11 +138,13 @@ export function calculatePaymentAllocations(
       const supplierId = payment.supplierId
       
       if (!supplierState.has(supplierId)) {
-        supplierState.set(supplierId, { pendingInvoices: [], advancePayments: [] })
+        supplierState.set(supplierId, { pendingInvoices: [], advancePayments: [], totalOutstanding: 0 })
       }
       
       const state = supplierState.get(supplierId)!
+      const outstandingAtPaymentTime = state.totalOutstanding
       let remainingPayment = payment.amount
+      let allocatedAmount = 0
       
       while (state.pendingInvoices.length > 0 && remainingPayment > 0) {
         const pendingInvoice = state.pendingInvoices[0]
@@ -152,11 +160,22 @@ export function calculatePaymentAllocations(
         
         remainingPayment -= allocationAmount
         pendingInvoice.balance -= allocationAmount
+        state.totalOutstanding -= allocationAmount
+        allocatedAmount += allocationAmount
         
         if (pendingInvoice.balance <= 0) {
           state.pendingInvoices.shift()
         }
       }
+      
+      const advanceAmount = remainingPayment
+      
+      paymentAdvanceInfo.set(payment.id, {
+        paymentId: payment.id,
+        advanceAmount: advanceAmount,
+        allocatedAmount: allocatedAmount,
+        outstandingAtPaymentTime: outstandingAtPaymentTime
+      })
       
       if (remainingPayment > 0) {
         state.advancePayments.push({
@@ -167,7 +186,7 @@ export function calculatePaymentAllocations(
     }
   }
   
-  return allocations
+  return { allocations, paymentAdvanceInfo }
 }
 
 export function isPaymentAdvance(
@@ -185,6 +204,7 @@ export function calculateExpectedDiscounts(
   invoices: PurchaseInvoice[],
   payments: Payment[],
   paymentAllocations: PaymentAllocation[],
+  paymentAdvanceInfo: Map<string, PaymentAdvanceInfo>,
   suppliers: Supplier[],
   fixedSchemes: FixedScheme[] = []
 ): ExpectedDiscount[] {
@@ -195,12 +215,15 @@ export function calculateExpectedDiscounts(
     const supplier = supplierMap.get(payment.supplierId)
     if (!supplier || payment.doNotApplyCD) continue
     
-    const paymentAllocs = paymentAllocations.filter(a => a.paymentId === payment.id)
-    const allocatedAmount = paymentAllocs.reduce((sum, a) => sum + a.allocatedAmount, 0)
-    const advanceAmount = payment.amount - allocatedAmount
+    const advanceInfo = paymentAdvanceInfo.get(payment.id)
+    if (!advanceInfo) continue
     
-    if (advanceAmount > 0 && supplier.advanceCDPercentage && supplier.advanceCDPercentage > 0) {
-      const discountAmount = (advanceAmount * supplier.advanceCDPercentage) / 100
+    const amountThatWasAdvanceAtPaymentTime = Math.max(0, 
+      payment.amount - advanceInfo.outstandingAtPaymentTime
+    )
+    
+    if (amountThatWasAdvanceAtPaymentTime > 0 && supplier.advanceCDPercentage && supplier.advanceCDPercentage > 0) {
+      const discountAmount = (amountThatWasAdvanceAtPaymentTime * supplier.advanceCDPercentage) / 100
       
       expectedDiscounts.push({
         id: `advanceCD-${payment.id}`,
@@ -228,10 +251,23 @@ export function calculateExpectedDiscounts(
       const payment = payments.find(p => p.id === allocation.paymentId)
       if (!payment || payment.doNotApplyCD) continue
       
+      const advanceInfo = paymentAdvanceInfo.get(payment.id)
+      if (!advanceInfo) continue
+      
       const invoiceTime = new Date(invoice.invoiceDate).getTime()
       const paymentTime = new Date(payment.paymentDate).getTime()
       
       if (paymentTime < invoiceTime) {
+        continue
+      }
+      
+      const amountThatWasAdvanceAtPaymentTime = Math.max(0, 
+        payment.amount - advanceInfo.outstandingAtPaymentTime
+      )
+      
+      const wasThisAllocationFromAdvance = allocation.allocatedAmount <= amountThatWasAdvanceAtPaymentTime
+      
+      if (wasThisAllocationFromAdvance) {
         continue
       }
       

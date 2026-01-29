@@ -75,7 +75,7 @@ export default function MasterDashboardPage({
   currentFY,
   onNavigateToReport
 }: MasterDashboardPageProps) {
-  const paymentAllocations = useMemo(() => {
+  const { allocations: paymentAllocations, paymentAdvanceInfo } = useMemo(() => {
     return calculatePaymentAllocations(payments, purchaseInvoices)
   }, [payments, purchaseInvoices])
 
@@ -84,10 +84,11 @@ export default function MasterDashboardPage({
       purchaseInvoices,
       payments,
       paymentAllocations,
+      paymentAdvanceInfo,
       suppliers,
       fixedSchemes
     )
-  }, [purchaseInvoices, payments, paymentAllocations, suppliers, fixedSchemes])
+  }, [purchaseInvoices, payments, paymentAllocations, paymentAdvanceInfo, suppliers, fixedSchemes])
 
   const expectedAnnual = useMemo(() => {
     return calculateExpectedAnnualDiscounts(purchaseInvoices, suppliers)
