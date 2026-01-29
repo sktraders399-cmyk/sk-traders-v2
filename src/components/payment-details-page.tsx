@@ -87,7 +87,8 @@ export default function PaymentDetailsPage({
     return payments
       .filter(pay => pay.fy === currentFY)
       .map(payment => {
-        const supplier = supplierMap.get(payment.supplierId)!
+        const supplier = supplierMap.get(payment.supplierId)
+        if (!supplier) return null
         
         const isAdvancePayment = isPaymentAdvance(payment, paymentAllocations)
         
@@ -96,8 +97,10 @@ export default function PaymentDetailsPage({
         
         const payAllocations = paymentAllocations.filter(a => a.paymentId === payment.id)
         
-        const allocatedInvoices = payAllocations.map(alloc => {
-          const invoice = invoices.find(i => i.id === alloc.invoiceId)!
+        const allocatedInvoices = payAllocations
+          .map(alloc => {
+            const invoice = invoices.find(i => i.id === alloc.invoiceId)
+            if (!invoice) return null
           
           const wasAdvanceAllocation = advanceInfo?.allocationIsAdvanceMap.get(alloc.id) || false
           
@@ -191,6 +194,7 @@ export default function PaymentDetailsPage({
             invoiceCloseCDRate
           }
         })
+        .filter((ai): ai is NonNullable<typeof ai> => ai !== null)
         
         const unallocatedAdvanceCDEarned = payment.doNotApplyCD ? 0 : expectedDiscounts
           .filter(ed => ed.paymentId === payment.id && ed.type === 'advanceCD' && ed.id.includes('unallocated'))
@@ -218,6 +222,7 @@ export default function PaymentDetailsPage({
           totalInvoiceCloseCDEarned
         }
       })
+      .filter((detail): detail is NonNullable<typeof detail> => detail !== null)
       .sort((a, b) => new Date(b.payment.paymentDate).getTime() - new Date(a.payment.paymentDate).getTime())
   }, [payments, invoices, paymentAllocations, paymentAdvanceInfo, suppliers, expectedDiscounts, currentFY, supplierMap])
 
