@@ -61,7 +61,7 @@ export default function DiscountWalletPage({
   const [dialogType, setDialogType] = useState<'wallet' | 'annual'>('wallet')
   const [selectedSupplier, setSelectedSupplier] = useState<string>('all')
   const [selectedCategories, setSelectedCategories] = useState<Set<DiscountCategory>>(() => 
-    new Set(['paymentCD', 'invoiceCloseCD', 'fixedScheme', 'advanceCD', 'annual'])
+    new Set(['paymentCD', 'invoiceCloseCD', 'fixedScheme', 'annual'])
   )
   const [selectedMonths, setSelectedMonths] = useState<Set<string>>(new Set(['all']))
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
@@ -135,7 +135,10 @@ export default function DiscountWalletPage({
   const filteredExpected = useMemo(() => {
     return expectedDiscounts.filter(exp => {
       if (selectedSupplier !== 'all' && exp.supplierId !== selectedSupplier) return false
-      if (!selectedCategories.has(exp.type)) return false
+      
+      const normalizedType = exp.type === 'advanceCD' ? 'paymentCD' : exp.type
+      if (!selectedCategories.has(normalizedType)) return false
+      
       if (!selectedMonths.has('all')) {
         const earnedDate = new Date(exp.earnedDate)
         const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
@@ -200,8 +203,11 @@ export default function DiscountWalletPage({
       
       if (!receivedTypeFilter.has(rd.type)) return false
       
-      if (rd.allocateToDiscountType && !selectedCategories.has(rd.allocateToDiscountType)) {
-        return false
+      if (rd.allocateToDiscountType) {
+        const normalizedType = rd.allocateToDiscountType === 'advanceCD' ? 'paymentCD' : rd.allocateToDiscountType
+        if (!selectedCategories.has(normalizedType)) {
+          return false
+        }
       }
       
       if (!selectedMonths.has('all')) {
@@ -225,7 +231,10 @@ export default function DiscountWalletPage({
   const filteredPending = useMemo(() => {
     return combinedPending.filter(pd => {
       if (selectedSupplier !== 'all' && pd.supplierId !== selectedSupplier) return false
-      if (!selectedCategories.has(pd.type)) return false
+      
+      const normalizedType = pd.type === 'advanceCD' ? 'paymentCD' : pd.type
+      if (!selectedCategories.has(normalizedType)) return false
+      
       if (!selectedMonths.has('all')) {
         if (pd.isAnnual) return false
         const earnedDate = new Date(pd.earnedDate)
@@ -274,8 +283,9 @@ export default function DiscountWalletPage({
         map.set(pd.supplierId, new Map())
       }
       const supplierMap = map.get(pd.supplierId)!
-      const currentPending = supplierMap.get(pd.type) || 0
-      supplierMap.set(pd.type, currentPending + pd.pendingAmount)
+      const normalizedType = pd.type === 'advanceCD' ? 'paymentCD' : pd.type
+      const currentPending = supplierMap.get(normalizedType) || 0
+      supplierMap.set(normalizedType, currentPending + pd.pendingAmount)
     }
     
     return map
@@ -699,8 +709,7 @@ export default function DiscountWalletPage({
                       <SelectContent>
                         {(['paymentCD', 'invoiceCloseCD', 'fixedScheme'] as const).map(type => {
                           const pendingAmount = selectedSupplierForDiscount 
-                            ? (pendingBySupplierAndType.get(selectedSupplierForDiscount)?.get(type) || 0) +
-                              (type === 'paymentCD' ? (pendingBySupplierAndType.get(selectedSupplierForDiscount)?.get('advanceCD' as any) || 0) : 0)
+                            ? (pendingBySupplierAndType.get(selectedSupplierForDiscount)?.get(type) || 0)
                             : 0
                           const typeLabel = type === 'paymentCD' ? 'Payment CD' : 
                                            type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
@@ -920,7 +929,7 @@ export default function DiscountWalletPage({
             <div className="flex items-center justify-between mb-2">
               <Label className="text-xs">Discount Types</Label>
               <div className="text-xs text-muted-foreground font-mono">
-                {(selectedCategories.has('paymentCD') && selectedCategories.has('advanceCD') ? 1 : 0) +
+                {(selectedCategories.has('paymentCD') ? 1 : 0) +
                  (selectedCategories.has('invoiceCloseCD') ? 1 : 0) +
                  (selectedCategories.has('fixedScheme') ? 1 : 0) +
                  (selectedCategories.has('annual') ? 1 : 0)} of 4 selected
@@ -930,16 +939,14 @@ export default function DiscountWalletPage({
               <div className="flex items-center space-x-2">
                 <Checkbox
                   id="filter-paymentCD"
-                  checked={selectedCategories.has('paymentCD') && selectedCategories.has('advanceCD')}
+                  checked={selectedCategories.has('paymentCD')}
                   onCheckedChange={(checked) => {
                     setSelectedCategories(prev => {
                       const newSet = new Set(prev)
                       if (checked) {
                         newSet.add('paymentCD')
-                        newSet.add('advanceCD')
                       } else {
                         newSet.delete('paymentCD')
-                        newSet.delete('advanceCD')
                       }
                       return newSet
                     })
@@ -1401,7 +1408,7 @@ export default function DiscountWalletPage({
                       const allocatedToLabel = rd.allocateToSchemeName 
                         ? rd.allocateToSchemeName 
                         : rd.allocateToDiscountType 
-                          ? (rd.allocateToDiscountType === 'paymentCD' ? 'Payment CD' : 
+                          ? (rd.allocateToDiscountType === 'paymentCD' || rd.allocateToDiscountType === 'advanceCD' ? 'Payment CD' : 
                              rd.allocateToDiscountType === 'invoiceCloseCD' ? 'Invoice Close CD' : 
                              'Fixed Scheme')
                           : 'All'
@@ -1424,7 +1431,7 @@ export default function DiscountWalletPage({
                           const expectedDisc = expectedDiscounts.find(e => e.id === alloc.expectedDiscountId)
                           if (expectedDisc && filteredExpectedIds.has(alloc.expectedDiscountId)) {
                             const schemeName = expectedDisc.schemeName || 
-                                             (expectedDisc.type === 'paymentCD' ? 'Payment CD' : 
+                                             (expectedDisc.type === 'paymentCD' || expectedDisc.type === 'advanceCD' ? 'Payment CD' : 
                                               expectedDisc.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
                                               'Other')
                             const existing = schemeBreakdown.get(schemeName) || { amount: 0, count: 0 }

@@ -108,7 +108,7 @@ export function exportDiscountWalletPDF(
     .sort((a, b) => new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime())
     .map(pd => {
       const supplier = supplierMap.get(pd.supplierId)
-      const typeLabel = pd.type === 'paymentCD' ? 'Payment CD' : 
+      const typeLabel = pd.type === 'paymentCD' || pd.type === 'advanceCD' ? 'Payment CD' : 
                        pd.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
                        pd.type === 'annual' ? 'Annual Target' :
                        'Fixed Scheme'

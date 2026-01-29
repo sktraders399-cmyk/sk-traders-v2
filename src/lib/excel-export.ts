@@ -88,7 +88,7 @@ export function exportDiscountWalletToExcel(
   } else {
     pendingData.forEach(pd => {
       const supplier = supplierMap.get(pd.supplierId)
-      const typeLabel = pd.type === 'paymentCD' ? 'Payment CD' : 
+      const typeLabel = pd.type === 'paymentCD' || pd.type === 'advanceCD' ? 'Payment CD' : 
                        pd.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
                        'Fixed Scheme'
       csv += `${escapeCSV(supplier?.name || 'Unknown')},`
