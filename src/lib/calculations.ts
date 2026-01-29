@@ -260,16 +260,28 @@ export function calculateExpectedDiscounts(
     const trackingList: PaymentAllocationWithTracking[] = []
     
     for (const allocation of paymentAllocsForThisPayment) {
-      const advancePortionForThisAlloc = Math.min(advanceRemaining, allocation.allocatedAmount)
-      const regularPortionForThisAlloc = allocation.allocatedAmount - advancePortionForThisAlloc
+      const invoice = invoiceMap.get(allocation.invoiceId)
+      if (!invoice) continue
+      
+      const invoiceTimestamp = invoice.createdAt || new Date(invoice.invoiceDate).getTime()
+      const paymentTimestamp = payment.createdAt || new Date(payment.paymentDate).getTime()
+      
+      const invoiceExistedBeforePayment = paymentTimestamp > invoiceTimestamp
+      
+      let advancePortionForThisAlloc = 0
+      let regularPortionForThisAlloc = allocation.allocatedAmount
+      
+      if (!invoiceExistedBeforePayment && advanceRemaining > 0) {
+        advancePortionForThisAlloc = Math.min(advanceRemaining, allocation.allocatedAmount)
+        regularPortionForThisAlloc = allocation.allocatedAmount - advancePortionForThisAlloc
+        advanceRemaining -= advancePortionForThisAlloc
+      }
       
       trackingList.push({
         allocation,
         advanceRemaining: advancePortionForThisAlloc,
         regularRemaining: regularPortionForThisAlloc
       })
-      
-      advanceRemaining -= advancePortionForThisAlloc
     }
     
     paymentAllocationTracking.set(payment.id, trackingList)

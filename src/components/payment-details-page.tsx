@@ -112,10 +112,16 @@ export default function PaymentDetailsPage({
           )
           const days = Math.max(0, calculatedDays)
 
-          const advancePortionForThisAlloc = Math.min(advanceRemaining, alloc.allocatedAmount)
-          const regularPortionForThisAlloc = alloc.allocatedAmount - advancePortionForThisAlloc
+          const invoiceExistedBeforePayment = paymentTimestamp > invoiceTimestamp
           
-          advanceRemaining -= advancePortionForThisAlloc
+          let advancePortionForThisAlloc = 0
+          let regularPortionForThisAlloc = alloc.allocatedAmount
+          
+          if (!invoiceExistedBeforePayment && advanceRemaining > 0) {
+            advancePortionForThisAlloc = Math.min(advanceRemaining, alloc.allocatedAmount)
+            regularPortionForThisAlloc = alloc.allocatedAmount - advancePortionForThisAlloc
+            advanceRemaining -= advancePortionForThisAlloc
+          }
           
           const paymentCDRule = supplier.paymentCDRules?.find(
             rule => days >= rule.minDays && days <= rule.maxDays
