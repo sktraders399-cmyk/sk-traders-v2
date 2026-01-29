@@ -102,7 +102,8 @@ export default function PaymentsPage({ payments, setPayments, invoices, supplier
         amount: parseFloat(formData.get('amount') as string),
         isAdvance: false,
         doNotApplyCD: doNotApplyCD,
-        fy: currentFY
+        fy: currentFY,
+        createdAt: Date.now()
       }
       setPayments((prev) => [...prev, payment])
     }

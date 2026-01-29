@@ -8,15 +8,15 @@
  * 
  * 1. SOURCE DATA (Persisted via useKV):
  *    - Suppliers, Customers, Items
- *    - Purchase Invoices (with orderDate and invoiceDate preserved exactly as entered)
+ *    - Purchase Invoices (with orderDate, invoiceDate, and createdAt timestamp)
  *    - Sales Invoices
- *    - Payments
+ *    - Payments (with createdAt timestamp)
  *    - Received Discounts
  *    - Expense Types & Entries
  *    - Fixed Schemes
  * 
  * 2. COMPUTED DATA (Live calculation via useMemo):
- *    - Payment Allocations (FIFO)
+ *    - Payment Allocations (FIFO, timestamp-aware)
  *    - Expected Discounts
  *    - Pending Discounts
  *    - All Reports
@@ -25,15 +25,31 @@
  *    ✓ Source data is NEVER auto-modified after save
  *    ✓ Source data is preserved EXACTLY during restore/refresh
  *    ✓ All dates (orderDate, invoiceDate, paymentDate) are stored as entered
+ *    ✓ All transactions store createdAt timestamp for chronological ordering
  *    ✓ No automatic recalculation that modifies stored data
  *    ✓ Reports always calculate fresh from source data
  *    ✓ User edits are the ONLY way to modify source data
  * 
- * 4. DISCOUNT CALCULATION RULES:
+ * 4. TIMESTAMP-AWARE LOGIC:
+ *    - Every Invoice and Payment stores a createdAt timestamp (milliseconds)
+ *    - FIFO allocation sorts by (date + timestamp), not date only
+ *    - For same-day transactions, timestamp determines order
+ *    - Advance CD eligibility is determined at payment creation time
+ *    - Once a payment earns Advance CD, it never downgrades to regular CD
+ *    - Ledger UI sorting respects timestamp for same-day entries
+ * 
+ * 5. DISCOUNT CALCULATION RULES:
  *    - Fixed Scheme CD: Uses orderDate (or invoiceDate per scheme config)
- *    - Payment CD: Uses paymentDate
+ *    - Payment CD: Uses paymentDate, day-based (invoice must exist before payment)
+ *    - Advance CD: Uses paymentDate, applies to advance portion only (3%)
  *    - Invoice Close CD: Uses invoice close date (FIFO)
  *    - Annual Discount: Uses orderDate for MT calculation
+ * 
+ * 6. SAME-DAY TRANSACTION RULES:
+ *    - Payment before invoice (by timestamp) → Advance CD
+ *    - Invoice before payment (by timestamp) → Regular CD (0-7 days slab)
+ *    - Timestamp comparison: payment.createdAt vs invoice.createdAt
+ *    - Result: Payments entered before invoices on same day correctly earn Advance CD
  */
 
 import { useState, useRef, useEffect } from 'react'

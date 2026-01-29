@@ -75,6 +75,7 @@ export interface PurchaseInvoice {
   additionalCostRemarks?: string
   roundOffAdjustment?: number
   fy: string
+  createdAt?: number
 }
 
 export interface Payment {
@@ -85,6 +86,8 @@ export interface Payment {
   isAdvance: boolean
   doNotApplyCD?: boolean
   fy: string
+  createdAt?: number
+  advanceCDSnapshot?: number
 }
 
 export interface PaymentAllocation {

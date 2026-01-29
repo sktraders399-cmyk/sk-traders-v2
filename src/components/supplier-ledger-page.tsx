@@ -43,8 +43,11 @@ export default function SupplierLedgerPage({ suppliers, invoices, payments, curr
       pay => pay.supplierId === selectedSupplierId && pay.fy === currentFY
     )
 
+    const entriesWithTimestamp: Array<LedgerEntry & { timestamp: number }> = []
+
     supplierInvoices.forEach(invoice => {
-      entries.push({
+      const timestamp = invoice.createdAt || new Date(invoice.invoiceDate).getTime()
+      entriesWithTimestamp.push({
         date: invoice.invoiceDate,
         description: `Purchase Invoice`,
         invoiceNo: invoice.invoiceNo,
@@ -52,23 +55,37 @@ export default function SupplierLedgerPage({ suppliers, invoices, payments, curr
         credit: invoice.invoiceAmount,
         balance: 0,
         type: 'invoice',
-        refId: invoice.id
+        refId: invoice.id,
+        timestamp
       })
     })
 
     supplierPayments.forEach(payment => {
-      entries.push({
+      const timestamp = payment.createdAt || new Date(payment.paymentDate).getTime()
+      entriesWithTimestamp.push({
         date: payment.paymentDate,
         description: 'Payment',
         debit: payment.amount,
         credit: 0,
         balance: 0,
         type: 'payment',
-        refId: payment.id
+        refId: payment.id,
+        timestamp
       })
     })
 
-    entries.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+    entriesWithTimestamp.sort((a, b) => {
+      const dateA = new Date(a.date).toISOString().split('T')[0]
+      const dateB = new Date(b.date).toISOString().split('T')[0]
+      
+      if (dateA !== dateB) {
+        return new Date(a.date).getTime() - new Date(b.date).getTime()
+      }
+      
+      return a.timestamp - b.timestamp
+    })
+
+    entries.push(...entriesWithTimestamp)
 
     let runningBalance = 0
     entries.forEach(entry => {

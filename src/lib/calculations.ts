@@ -8,16 +8,23 @@
  * These calculations NEVER modify source data - they only read and compute.
  * 
  * Source Data (Read-Only):
- *   - Invoices (orderDate, invoiceDate, items, amounts)
- *   - Payments (paymentDate, amounts, doNotApplyCD flag)
+ *   - Invoices (orderDate, invoiceDate, items, amounts, createdAt timestamp)
+ *   - Payments (paymentDate, amounts, doNotApplyCD flag, createdAt timestamp)
  *   - Suppliers (CD rules, annual targets, advance CD percentage)
  *   - Fixed Schemes (discount rules, date basis)
  * 
  * Computed Data (Live Calculation):
- *   - Payment allocations (FIFO)
+ *   - Payment allocations (FIFO, timestamp-aware)
  *   - Expected discounts (by type)
  *   - Pending discounts
  *   - Month-wise aggregations
+ * 
+ * TIMESTAMP-AWARE LOGIC:
+ *   - Every Invoice and Payment has a createdAt timestamp (milliseconds)
+ *   - FIFO sorting uses (date + timestamp), not date only
+ *   - For same-day transactions, createdAt determines chronological order
+ *   - Advance CD eligibility is determined at payment time using timestamp comparison
+ *   - Once marked as Advance CD, never downgrades to regular CD
  * 
  * Date Usage Rules:
  *   - Fixed Scheme CD: Uses orderDate (or invoiceDate per scheme.dateCalculationBasis)
@@ -28,10 +35,12 @@
  * 
  * Advance Payment CD Rules:
  *   - Advance is any payment amount not mapped to an invoice at payment time
- *   - Advance CD applies to advance portion only (separate slab)
+ *   - Advance CD applies to advance portion only (separate slab, typically 3%)
  *   - Advance CD is NOT day-based
- *   - Same-day logic: payment before invoice = Advance CD, payment after = 0-day slab
+ *   - Same-day logic: payment before invoice (by timestamp) = Advance CD
+ *   - Same-day logic: payment after invoice (by timestamp) = 0-day slab (regular CD)
  *   - System respects transaction timestamps for allocation priority
+ *   - Outstanding balance is calculated from only earlier timestamps
  * 
  * All calculations respect month filters by filtering source data first,
  * then calculating. No pre-computed values are stored.
@@ -64,21 +73,36 @@ export function calculatePaymentAllocations(
     | { type: 'payment'; date: Date; timestamp: number; data: Payment }
   
   const entries: Entry[] = [
-    ...invoices.map(inv => ({ 
-      type: 'invoice' as const, 
-      date: new Date(inv.invoiceDate),
-      timestamp: new Date(inv.invoiceDate).getTime(),
-      data: inv 
-    })),
-    ...payments.map(pay => ({ 
-      type: 'payment' as const, 
-      date: new Date(pay.paymentDate),
-      timestamp: new Date(pay.paymentDate).getTime(),
-      data: pay 
-    }))
+    ...invoices.map(inv => {
+      const dateTimestamp = new Date(inv.invoiceDate).getTime()
+      const timestamp = inv.createdAt || dateTimestamp
+      return { 
+        type: 'invoice' as const, 
+        date: new Date(inv.invoiceDate),
+        timestamp,
+        data: inv 
+      }
+    }),
+    ...payments.map(pay => {
+      const dateTimestamp = new Date(pay.paymentDate).getTime()
+      const timestamp = pay.createdAt || dateTimestamp
+      return { 
+        type: 'payment' as const, 
+        date: new Date(pay.paymentDate),
+        timestamp,
+        data: pay 
+      }
+    })
   ]
   
   entries.sort((a, b) => {
+    const dateA = a.date.toISOString().split('T')[0]
+    const dateB = b.date.toISOString().split('T')[0]
+    
+    if (dateA !== dateB) {
+      return a.timestamp - b.timestamp
+    }
+    
     const timeDiff = a.timestamp - b.timestamp
     if (timeDiff !== 0) return timeDiff
     
@@ -254,10 +278,10 @@ export function calculateExpectedDiscounts(
       const advanceInfo = paymentAdvanceInfo.get(payment.id)
       if (!advanceInfo) continue
       
-      const invoiceTime = new Date(invoice.invoiceDate).getTime()
-      const paymentTime = new Date(payment.paymentDate).getTime()
+      const invoiceTimestamp = invoice.createdAt || new Date(invoice.invoiceDate).getTime()
+      const paymentTimestamp = payment.createdAt || new Date(payment.paymentDate).getTime()
       
-      if (paymentTime < invoiceTime) {
+      if (paymentTimestamp < invoiceTimestamp) {
         continue
       }
       
@@ -271,8 +295,13 @@ export function calculateExpectedDiscounts(
         continue
       }
       
+      const invoiceDate = new Date(invoice.invoiceDate)
+      const paymentDate = new Date(payment.paymentDate)
+      invoiceDate.setHours(0, 0, 0, 0)
+      paymentDate.setHours(0, 0, 0, 0)
+      
       const calculatedDays = Math.floor(
-        (paymentTime - invoiceTime) / (1000 * 60 * 60 * 24)
+        (paymentDate.getTime() - invoiceDate.getTime()) / (1000 * 60 * 60 * 24)
       )
       
       const paymentDays = Math.max(0, calculatedDays)

@@ -84,9 +84,16 @@ export default function PaymentDetailsPage({
         const allocatedInvoices = payAllocations.map(alloc => {
           const invoice = invoices.find(i => i.id === alloc.invoiceId)!
           
+          const invoiceTimestamp = invoice.createdAt || new Date(invoice.invoiceDate).getTime()
+          const paymentTimestamp = payment.createdAt || new Date(payment.paymentDate).getTime()
+          
+          const invoiceDate = new Date(invoice.invoiceDate)
+          const paymentDate = new Date(payment.paymentDate)
+          invoiceDate.setHours(0, 0, 0, 0)
+          paymentDate.setHours(0, 0, 0, 0)
+          
           const calculatedDays = Math.floor(
-            (new Date(payment.paymentDate).getTime() - 
-             new Date(invoice.invoiceDate).getTime()) / 
+            (paymentDate.getTime() - invoiceDate.getTime()) / 
             (1000 * 60 * 60 * 24)
           )
           const days = Math.max(0, calculatedDays)

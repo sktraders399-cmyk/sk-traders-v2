@@ -241,7 +241,8 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         additionalCostBasicRate: additionalCostBasicRate || undefined,
         additionalCostRemarks: additionalCostRemarks || undefined,
         roundOffAdjustment: roundOffAdjustment || undefined,
-        fy: currentFY
+        fy: currentFY,
+        createdAt: Date.now()
       }
       setInvoices((prev) => [...prev, invoice])
       toast.success('Invoice added successfully')
