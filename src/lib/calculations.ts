@@ -491,7 +491,16 @@ export function calculateDiscountAllocations(
     for (const expected of sortedExpected) {
       if (expected.supplierId !== received.supplierId) continue
       
-      if (received.allocateToDiscountType && expected.type !== received.allocateToDiscountType) continue
+      if (received.allocateToDiscountType) {
+        const allocateType = received.allocateToDiscountType
+        const expectedType = expected.type
+        
+        if (allocateType === 'paymentCD') {
+          if (expectedType !== 'paymentCD' && expectedType !== 'advanceCD') continue
+        } else {
+          if (expectedType !== allocateType) continue
+        }
+      }
       
       if (received.allocateToSchemeName && expected.schemeName !== received.allocateToSchemeName) continue
       

@@ -289,12 +289,16 @@ export default function DiscountWalletPage({
     const nameMap = new Map<string, { name: string, amount: number }>()
     
     for (const pd of combinedPending) {
-      if (pd.supplierId !== selectedSupplierForDiscount || pd.type !== selectedDiscountType) {
+      const matchesType = selectedDiscountType === 'paymentCD' 
+        ? (pd.type === 'paymentCD' || pd.type === 'advanceCD')
+        : pd.type === selectedDiscountType
+      
+      if (pd.supplierId !== selectedSupplierForDiscount || !matchesType) {
         continue
       }
 
       const discountName = pd.schemeName || 
-                          (pd.type === 'paymentCD' ? 'Payment CD' : 
+                          (pd.type === 'paymentCD' || pd.type === 'advanceCD' ? 'Payment CD' : 
                            pd.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
                            'Unknown')
       
@@ -513,14 +517,15 @@ export default function DiscountWalletPage({
     const monthLabel = selectedMonths.has('all') 
       ? 'All Months' 
       : Array.from(selectedMonths).map(m => fyMonths.find(fm => fm.value === m)?.label || m).join(', ')
-    const categoryLabel = Array.from(selectedCategories).map(cat => {
-      if (cat === 'paymentCD') return 'Payment CD'
-      if (cat === 'advanceCD') return 'Advance CD'
-      if (cat === 'invoiceCloseCD') return 'Invoice Close CD'
-      if (cat === 'fixedScheme') return 'Fixed Scheme'
-      if (cat === 'annual') return 'Annual Target'
-      return 'All'
-    }).join(', ')
+    const categoryLabel = Array.from(new Set(
+      Array.from(selectedCategories).map(cat => {
+        if (cat === 'paymentCD' || cat === 'advanceCD') return 'Payment CD'
+        if (cat === 'invoiceCloseCD') return 'Invoice Close CD'
+        if (cat === 'fixedScheme') return 'Fixed Scheme'
+        if (cat === 'annual') return 'Annual Target'
+        return 'All'
+      })
+    )).join(', ')
     
     exportPendingStatementPDF(
       'wallet',
@@ -544,14 +549,15 @@ export default function DiscountWalletPage({
     const monthLabel = selectedMonths.has('all') 
       ? 'All Months' 
       : Array.from(selectedMonths).map(m => fyMonths.find(fm => fm.value === m)?.label || m).join(', ')
-    const categoryLabel = Array.from(selectedCategories).map(cat => {
-      if (cat === 'paymentCD') return 'Payment CD'
-      if (cat === 'advanceCD') return 'Advance CD'
-      if (cat === 'invoiceCloseCD') return 'Invoice Close CD'
-      if (cat === 'fixedScheme') return 'Fixed Scheme'
-      if (cat === 'annual') return 'Annual Target'
-      return 'All'
-    }).join(', ')
+    const categoryLabel = Array.from(new Set(
+      Array.from(selectedCategories).map(cat => {
+        if (cat === 'paymentCD' || cat === 'advanceCD') return 'Payment CD'
+        if (cat === 'invoiceCloseCD') return 'Invoice Close CD'
+        if (cat === 'fixedScheme') return 'Fixed Scheme'
+        if (cat === 'annual') return 'Annual Target'
+        return 'All'
+      })
+    )).join(', ')
     
     exportDiscountWalletToExcel(
       groupedPendingByScheme,
@@ -691,12 +697,12 @@ export default function DiscountWalletPage({
                         <SelectValue placeholder={selectedSupplierForDiscount ? "Select discount type" : "Select supplier first"} />
                       </SelectTrigger>
                       <SelectContent>
-                        {(['paymentCD', 'advanceCD', 'invoiceCloseCD', 'fixedScheme'] as const).map(type => {
+                        {(['paymentCD', 'invoiceCloseCD', 'fixedScheme'] as const).map(type => {
                           const pendingAmount = selectedSupplierForDiscount 
-                            ? pendingBySupplierAndType.get(selectedSupplierForDiscount)?.get(type) || 0
+                            ? (pendingBySupplierAndType.get(selectedSupplierForDiscount)?.get(type) || 0) +
+                              (type === 'paymentCD' ? (pendingBySupplierAndType.get(selectedSupplierForDiscount)?.get('advanceCD' as any) || 0) : 0)
                             : 0
                           const typeLabel = type === 'paymentCD' ? 'Payment CD' : 
-                                           type === 'advanceCD' ? 'Advance CD' :
                                            type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
                                            'Fixed Scheme'
                           return (
@@ -914,21 +920,26 @@ export default function DiscountWalletPage({
             <div className="flex items-center justify-between mb-2">
               <Label className="text-xs">Discount Types</Label>
               <div className="text-xs text-muted-foreground font-mono">
-                {selectedCategories.size} of 5 selected
+                {(selectedCategories.has('paymentCD') && selectedCategories.has('advanceCD') ? 1 : 0) +
+                 (selectedCategories.has('invoiceCloseCD') ? 1 : 0) +
+                 (selectedCategories.has('fixedScheme') ? 1 : 0) +
+                 (selectedCategories.has('annual') ? 1 : 0)} of 4 selected
               </div>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <div className="flex items-center space-x-2">
                 <Checkbox
                   id="filter-paymentCD"
-                  checked={selectedCategories.has('paymentCD')}
+                  checked={selectedCategories.has('paymentCD') && selectedCategories.has('advanceCD')}
                   onCheckedChange={(checked) => {
                     setSelectedCategories(prev => {
                       const newSet = new Set(prev)
                       if (checked) {
                         newSet.add('paymentCD')
+                        newSet.add('advanceCD')
                       } else {
                         newSet.delete('paymentCD')
+                        newSet.delete('advanceCD')
                       }
                       return newSet
                     })
@@ -939,30 +950,6 @@ export default function DiscountWalletPage({
                   className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
                 >
                   Payment CD
-                </label>
-              </div>
-              
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="filter-advanceCD"
-                  checked={selectedCategories.has('advanceCD')}
-                  onCheckedChange={(checked) => {
-                    setSelectedCategories(prev => {
-                      const newSet = new Set(prev)
-                      if (checked) {
-                        newSet.add('advanceCD')
-                      } else {
-                        newSet.delete('advanceCD')
-                      }
-                      return newSet
-                    })
-                  }}
-                />
-                <label
-                  htmlFor="filter-advanceCD"
-                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-                >
-                  Advance CD
                 </label>
               </div>
               
