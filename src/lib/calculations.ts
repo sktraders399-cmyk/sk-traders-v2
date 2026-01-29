@@ -271,6 +271,8 @@ export function calculateExpectedDiscounts(
       a => a.invoiceId === invoice.id
     )
     
+    const invoiceTimestamp = invoice.createdAt || new Date(invoice.invoiceDate).getTime()
+    
     for (const allocation of invoiceAllocations) {
       const payment = payments.find(p => p.id === allocation.paymentId)
       if (!payment || payment.doNotApplyCD) continue
@@ -278,20 +280,36 @@ export function calculateExpectedDiscounts(
       const advanceInfo = paymentAdvanceInfo.get(payment.id)
       if (!advanceInfo) continue
       
-      const invoiceTimestamp = invoice.createdAt || new Date(invoice.invoiceDate).getTime()
       const paymentTimestamp = payment.createdAt || new Date(payment.paymentDate).getTime()
-      
-      if (paymentTimestamp < invoiceTimestamp) {
-        continue
-      }
       
       const amountThatWasAdvanceAtPaymentTime = Math.max(0, 
         payment.amount - advanceInfo.outstandingAtPaymentTime
       )
       
-      const wasThisAllocationFromAdvance = allocation.allocatedAmount <= amountThatWasAdvanceAtPaymentTime
+      let isThisAllocationFromAdvancePortion = false
       
-      if (wasThisAllocationFromAdvance) {
+      if (paymentTimestamp < invoiceTimestamp) {
+        isThisAllocationFromAdvancePortion = true
+      } else if (amountThatWasAdvanceAtPaymentTime > 0) {
+        const allAllocationsForPayment = paymentAllocations.filter(a => a.paymentId === payment.id)
+        const allocationsToInvoicesBeforePayment = allAllocationsForPayment.filter(a => {
+          const inv = invoices.find(i => i.id === a.invoiceId)
+          if (!inv) return false
+          const invTs = inv.createdAt || new Date(inv.invoiceDate).getTime()
+          return invTs <= paymentTimestamp
+        })
+        
+        const totalAllocatedToInvoicesBeforePayment = allocationsToInvoicesBeforePayment
+          .reduce((sum, a) => sum + a.allocatedAmount, 0)
+        
+        if (totalAllocatedToInvoicesBeforePayment <= advanceInfo.allocatedAmount) {
+          isThisAllocationFromAdvancePortion = false
+        } else {
+          isThisAllocationFromAdvancePortion = true
+        }
+      }
+      
+      if (isThisAllocationFromAdvancePortion) {
         continue
       }
       
