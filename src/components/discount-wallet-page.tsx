@@ -388,7 +388,7 @@ export default function DiscountWalletPage({
 
     setOpen(false)
     toast.success('Discount recorded successfully', {
-      description: `Allocated to ${newReceived.allocateToSchemeName || (newReceived.allocateToDiscountType === 'paymentCD' ? 'Payment CD' : newReceived.allocateToDiscountType === 'advanceCD' ? 'Advance CD' : newReceived.allocateToDiscountType === 'invoiceCloseCD' ? 'Invoice Close CD' : newReceived.allocateToDiscountType === 'fixedScheme' ? 'Fixed Scheme' : 'all discounts')}`
+      description: `Allocated to ${newReceived.allocateToSchemeName || (newReceived.allocateToDiscountType === 'paymentCD' ? 'Payment CD' : newReceived.allocateToDiscountType === 'advanceCD' ? 'Payment CD' : newReceived.allocateToDiscountType === 'invoiceCloseCD' ? 'Invoice Close CD' : newReceived.allocateToDiscountType === 'fixedScheme' ? 'Fixed Scheme' : 'all discounts')}`
     })
   }
 
@@ -1145,7 +1145,7 @@ export default function DiscountWalletPage({
                 <TableBody>
                   {groupedPendingByScheme.map((group, index) => {
                     const supplier = supplierMap.get(group.supplierId)
-                    const typeLabel = group.type === 'paymentCD' ? 'Payment CD' : 
+                    const typeLabel = group.type === 'paymentCD' || group.type === 'advanceCD' ? 'Payment CD' : 
                                      group.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
                                      group.type === 'annual' ? 'Annual Target' :
                                      'Fixed Scheme'

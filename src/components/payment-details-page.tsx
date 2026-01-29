@@ -456,7 +456,7 @@ export default function PaymentDetailsPage({
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="bg-background rounded-lg p-4 border border-border">
                     <div className="flex items-center justify-between mb-2">
                       <div className="text-sm text-muted-foreground">Total CD Earned</div>
@@ -466,28 +466,15 @@ export default function PaymentDetailsPage({
                     <div className="text-xs text-muted-foreground mt-1">100%</div>
                   </div>
 
-                  <div className="bg-background rounded-lg p-4 border border-warning/50">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="text-sm text-muted-foreground">Advance CD</div>
-                      <TrendUp className="text-warning" size={16} weight="bold" />
-                    </div>
-                    <div className="text-2xl font-bold text-warning">{formatCurrency(summaryStats.totalAdvanceCDEarned)}</div>
-                    <div className="text-xs text-muted-foreground mt-1">
-                      {(summaryStats.totalCDEarned + summaryStats.totalInvoiceCloseCDEarned) > 0 
-                        ? `${((summaryStats.totalAdvanceCDEarned / (summaryStats.totalCDEarned + summaryStats.totalInvoiceCloseCDEarned)) * 100).toFixed(1)}%`
-                        : '0%'}
-                    </div>
-                  </div>
-
                   <div className="bg-background rounded-lg p-4 border border-success/50">
                     <div className="flex items-center justify-between mb-2">
                       <div className="text-sm text-muted-foreground">Payment CD</div>
-                      <TrendDown className="text-success" size={16} weight="bold" />
+                      <TrendUp className="text-success" size={16} weight="bold" />
                     </div>
-                    <div className="text-2xl font-bold text-success">{formatCurrency(summaryStats.totalRegularCDEarned)}</div>
+                    <div className="text-2xl font-bold text-success">{formatCurrency(summaryStats.totalAdvanceCDEarned + summaryStats.totalRegularCDEarned)}</div>
                     <div className="text-xs text-muted-foreground mt-1">
                       {(summaryStats.totalCDEarned + summaryStats.totalInvoiceCloseCDEarned) > 0 
-                        ? `${((summaryStats.totalRegularCDEarned / (summaryStats.totalCDEarned + summaryStats.totalInvoiceCloseCDEarned)) * 100).toFixed(1)}%`
+                        ? `${(((summaryStats.totalAdvanceCDEarned + summaryStats.totalRegularCDEarned) / (summaryStats.totalCDEarned + summaryStats.totalInvoiceCloseCDEarned)) * 100).toFixed(1)}%`
                         : '0%'}
                     </div>
                   </div>
@@ -547,10 +534,11 @@ export default function PaymentDetailsPage({
                           </div>
                           {(detail.totalAdvanceCDEarned > 0 || detail.totalRegularCDEarned > 0) && (
                             <div className="text-xs text-muted-foreground text-right space-y-0.5">
+                              <div className="text-xs font-medium text-muted-foreground mb-1">Payment CD breakdown:</div>
                               {detail.totalAdvanceCDEarned > 0 && (
                                 <div className="flex items-center justify-end gap-1">
-                                  <TrendUp size={12} className="text-warning" />
-                                  <span className="text-warning font-medium">Advance: {formatCurrency(detail.totalAdvanceCDEarned)}</span>
+                                  <TrendUp size={12} className="text-success" />
+                                  <span className="text-success font-medium">Advance: {formatCurrency(detail.totalAdvanceCDEarned)}</span>
                                 </div>
                               )}
                               {detail.totalRegularCDEarned > 0 && (
@@ -627,7 +615,7 @@ export default function PaymentDetailsPage({
                                 {detail.payment.doNotApplyCD ? (
                                   <span className="text-muted-foreground">0%</span>
                                 ) : ai.advanceAmount > 0 ? (
-                                  <span className="font-medium text-warning">{ai.advanceCDPercentage}%</span>
+                                  <span className="font-medium text-success">{ai.advanceCDPercentage}% <span className="text-xs">(Adv)</span></span>
                                 ) : ai.cdPercentage > 0 ? (
                                   <span className="font-medium text-success">{ai.cdPercentage}%</span>
                                 ) : (
@@ -638,10 +626,7 @@ export default function PaymentDetailsPage({
                                 {detail.payment.doNotApplyCD ? (
                                   <span className="text-muted-foreground">₹0</span>
                                 ) : ai.cdEarned > 0 ? (
-                                  <div className={cn(
-                                    "font-semibold",
-                                    ai.advanceAmount > 0 ? "text-warning" : "text-success"
-                                  )}>{formatCurrency(ai.cdEarned)}</div>
+                                  <div className="font-semibold text-success">{formatCurrency(ai.cdEarned)}</div>
                                 ) : (
                                   <span className="text-muted-foreground">-</span>
                                 )}
