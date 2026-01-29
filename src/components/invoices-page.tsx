@@ -269,6 +269,17 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
       setAdditionalCostBasicRate(0)
       setAdditionalCostFinal(0)
       setRoundOffAdjustment(0)
+      
+      setTimeout(() => {
+        const invoiceDateInput = document.getElementById('invoiceDate') as HTMLInputElement
+        const orderDateInput = document.getElementById('orderDate') as HTMLInputElement
+        if (invoiceDateInput) {
+          invoiceDateInput.value = ''
+        }
+        if (orderDateInput) {
+          orderDateInput.value = ''
+        }
+      }, 0)
     } else if (!newOpen) {
       setInvoiceItems([])
       setEditingInvoice(null)
@@ -403,9 +414,11 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                         className="h-9 bg-background text-sm"
                         required
                         onChange={(e) => {
-                          const orderDateInput = document.getElementById('orderDate') as HTMLInputElement
-                          if (orderDateInput && !orderDateInput.value && !editingInvoice) {
-                            orderDateInput.value = e.target.value
+                          if (!editingInvoice) {
+                            const orderDateInput = document.getElementById('orderDate') as HTMLInputElement
+                            if (orderDateInput) {
+                              orderDateInput.value = e.target.value
+                            }
                           }
                         }}
                       />
