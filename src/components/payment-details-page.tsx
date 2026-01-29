@@ -615,7 +615,7 @@ export default function PaymentDetailsPage({
                                 {detail.payment.doNotApplyCD ? (
                                   <span className="text-muted-foreground">0%</span>
                                 ) : ai.advanceAmount > 0 ? (
-                                  <span className="font-medium text-success">{ai.advanceCDPercentage}% <span className="text-xs">(Adv)</span></span>
+                                  <span className="font-medium text-success">{detail.supplier.advanceCDPercentage || 0}% <span className="text-xs">(Adv)</span></span>
                                 ) : ai.cdPercentage > 0 ? (
                                   <span className="font-medium text-success">{ai.cdPercentage}%</span>
                                 ) : (
@@ -625,8 +625,8 @@ export default function PaymentDetailsPage({
                               <TableCell className="text-right">
                                 {detail.payment.doNotApplyCD ? (
                                   <span className="text-muted-foreground">₹0</span>
-                                ) : ai.cdEarned > 0 ? (
-                                  <div className="font-semibold text-success">{formatCurrency(ai.cdEarned)}</div>
+                                ) : ai.advanceCDEarned > 0 || ai.regularCDEarned > 0 ? (
+                                  <div className="font-semibold text-success">{formatCurrency(ai.advanceCDEarned + ai.regularCDEarned)}</div>
                                 ) : (
                                   <span className="text-muted-foreground">-</span>
                                 )}
