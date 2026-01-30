@@ -174,10 +174,11 @@ export default function DiscountWalletPage({
            filteredExpectedAnnual.reduce((sum, exp) => sum + exp.expectedAmount, 0)
   }, [filteredExpected, filteredExpectedAnnual])
 
-  const allReceivedDiscounts = useMemo(() => 
-    [...fyReceivedDiscounts, ...fyReceivedAnnual],
-    [fyReceivedDiscounts, fyReceivedAnnual]
-  )
+  const allReceivedDiscounts = useMemo(() => {
+    const wallet = fyReceivedDiscounts.map(rd => ({ ...rd, type: rd.type || 'wallet' as const }))
+    const annual = fyReceivedAnnual.map(rd => ({ ...rd, type: rd.type || 'annual' as const }))
+    return [...wallet, ...annual]
+  }, [fyReceivedDiscounts, fyReceivedAnnual])
 
   const combinedReceivedStatus = useMemo(() => 
     new Map([...receivedStatus, ...annualReceivedStatus]),
@@ -204,7 +205,8 @@ export default function DiscountWalletPage({
     return allReceivedDiscounts.filter(rd => {
       if (selectedSupplier !== 'all' && rd.supplierId !== selectedSupplier) return false
       
-      if (!receivedTypeFilter.has(rd.type)) return false
+      const discountType = rd.type || 'wallet'
+      if (!receivedTypeFilter.has(discountType)) return false
       
       if (!selectedMonths.has('all')) {
         const receivedDate = new Date(rd.discountReceivedDate)
@@ -355,35 +357,9 @@ export default function DiscountWalletPage({
     }
 
     setReceivedDiscounts((prev) => {
-      const updated = editingDiscount 
+      return editingDiscount 
         ? prev.map(rd => rd.id === editingDiscount.id ? receivedData : rd)
         : [...prev, receivedData]
-      
-      if (discountType === 'wallet') {
-        const { receivedStatus: newStatus } = calculateDiscountAllocations(
-          updated.filter(rd => rd.type === 'wallet'),
-          expectedDiscounts
-        )
-        
-        return updated.map(rd => {
-          if (rd.id !== receivedData.id) return rd
-          const status = newStatus.get(rd.id)
-          if (!status) return { ...rd, status: 'Advance' }
-          return { ...rd, status: status.advance > 0 ? 'Advance' : 'Allocated' }
-        })
-      } else {
-        const { receivedStatus: newStatus } = calculateAnnualDiscountAllocations(
-          updated.filter(rd => rd.type === 'annual'),
-          expectedAnnual
-        )
-        
-        return updated.map(rd => {
-          if (rd.id !== receivedData.id) return rd
-          const status = newStatus.get(rd.id)
-          if (!status) return { ...rd, status: 'Advance' }
-          return { ...rd, status: status.advance > 0 ? 'Advance' : 'Allocated' }
-        })
-      }
     })
 
     setOpen(false)
@@ -401,20 +377,7 @@ export default function DiscountWalletPage({
       return
     }
     if (confirm('Are you sure you want to delete this received discount? This will recalculate all pending amounts.')) {
-      setReceivedDiscounts((prev) => {
-        const filtered = prev.filter(rd => rd.id !== id)
-        const { receivedStatus: newStatus } = calculateDiscountAllocations(
-          filtered.filter(rd => rd.type === 'wallet'),
-          expectedDiscounts
-        )
-        
-        return filtered.map(rd => {
-          if (rd.type !== 'wallet') return rd
-          const status = newStatus.get(rd.id)
-          if (!status) return { ...rd, status: 'Advance' }
-          return { ...rd, status: status.advance > 0 ? 'Advance' : 'Allocated' }
-        })
-      })
+      setReceivedDiscounts((prev) => prev.filter(rd => rd.id !== id))
     }
   }
 
