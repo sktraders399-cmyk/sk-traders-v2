@@ -206,30 +206,15 @@ export default function DiscountWalletPage({
       
       if (!receivedTypeFilter.has(rd.type)) return false
       
-      if (rd.allocateToDiscountType) {
-        const normalizedType = rd.allocateToDiscountType === 'advanceCD' ? 'paymentCD' : rd.allocateToDiscountType
-        if (!selectedCategories.has(normalizedType)) {
-          return false
-        }
-      }
-      
       if (!selectedMonths.has('all')) {
         const receivedDate = new Date(rd.discountReceivedDate)
         const receivedMonth = `${receivedDate.getFullYear()}-${String(receivedDate.getMonth() + 1).padStart(2, '0')}`
         if (!selectedMonths.has(receivedMonth)) return false
       }
       
-      const allocationsForRd = rd.type === 'annual' 
-        ? annualAllocations.filter(a => a.receivedDiscountId === rd.id)
-        : discountAllocations.filter(a => a.receivedDiscountId === rd.id)
-      
-      const hasAllocationToFilteredExpected = allocationsForRd.some(a => 
-        filteredExpectedIds.has(a.expectedDiscountId)
-      )
-      
-      return hasAllocationToFilteredExpected
+      return true
     })
-  }, [allReceivedDiscounts, selectedSupplier, receivedTypeFilter, selectedCategories, selectedMonths, annualAllocations, discountAllocations, filteredExpectedIds])
+  }, [allReceivedDiscounts, selectedSupplier, receivedTypeFilter, selectedMonths])
 
   const filteredPending = useMemo(() => {
     return combinedPending.filter(pd => {
