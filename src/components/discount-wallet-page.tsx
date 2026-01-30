@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
-import { Plus, TrendUp, Trash, FunnelSimple, FilePdf, FileXls, CaretDown, CaretRight, Check } from '@phosphor-icons/react'
+import { Plus, TrendUp, Trash, FunnelSimple, FilePdf, FileXls, CaretDown, CaretRight, Check, Pencil } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -71,6 +71,7 @@ export default function DiscountWalletPage({
     new Set(['annual', 'wallet'])
   )
   const [expandedReceivedRows, setExpandedReceivedRows] = useState<Set<string>>(new Set())
+  const [editingDiscount, setEditingDiscount] = useState<ReceivedDiscount | null>(null)
 
   const fyInvoices = invoices.filter(inv => inv.fy === currentFY)
   const fyPayments = payments.filter(p => p.fy === currentFY)
@@ -355,8 +356,8 @@ export default function DiscountWalletPage({
       return
     }
 
-    const newReceived: ReceivedDiscount = {
-      id: `received-${Date.now()}`,
+    const receivedData: ReceivedDiscount = {
+      id: editingDiscount?.id || `received-${Date.now()}`,
       supplierId: formData.get('supplierId') as string,
       discountReceivedDate: formData.get('discountReceivedDate') as string,
       amount: parseFloat(formData.get('amount') as string),
@@ -369,7 +370,9 @@ export default function DiscountWalletPage({
     }
 
     setReceivedDiscounts((prev) => {
-      const updated = [...prev, newReceived]
+      const updated = editingDiscount 
+        ? prev.map(rd => rd.id === editingDiscount.id ? receivedData : rd)
+        : [...prev, receivedData]
       
       if (discountType === 'wallet') {
         const { receivedStatus: newStatus } = calculateDiscountAllocations(
@@ -378,7 +381,7 @@ export default function DiscountWalletPage({
         )
         
         return updated.map(rd => {
-          if (rd.id !== newReceived.id) return rd
+          if (rd.id !== receivedData.id) return rd
           const status = newStatus.get(rd.id)
           if (!status) return { ...rd, status: 'Advance' }
           return { ...rd, status: status.advance > 0 ? 'Advance' : 'Allocated' }
@@ -390,7 +393,7 @@ export default function DiscountWalletPage({
         )
         
         return updated.map(rd => {
-          if (rd.id !== newReceived.id) return rd
+          if (rd.id !== receivedData.id) return rd
           const status = newStatus.get(rd.id)
           if (!status) return { ...rd, status: 'Advance' }
           return { ...rd, status: status.advance > 0 ? 'Advance' : 'Allocated' }
@@ -399,8 +402,9 @@ export default function DiscountWalletPage({
     })
 
     setOpen(false)
-    toast.success('Discount recorded successfully', {
-      description: `Allocated to ${newReceived.allocateToSchemeName || (newReceived.allocateToDiscountType === 'paymentCD' ? 'Payment CD' : newReceived.allocateToDiscountType === 'advanceCD' ? 'Payment CD' : newReceived.allocateToDiscountType === 'invoiceCloseCD' ? 'Invoice Close CD' : newReceived.allocateToDiscountType === 'fixedScheme' ? 'Fixed Scheme' : 'all discounts')}`
+    setEditingDiscount(null)
+    toast.success(editingDiscount ? 'Discount updated successfully' : 'Discount recorded successfully', {
+      description: `Allocated to ${receivedData.allocateToSchemeName || (receivedData.allocateToDiscountType === 'paymentCD' ? 'Payment CD' : receivedData.allocateToDiscountType === 'advanceCD' ? 'Payment CD' : receivedData.allocateToDiscountType === 'invoiceCloseCD' ? 'Invoice Close CD' : receivedData.allocateToDiscountType === 'fixedScheme' ? 'Fixed Scheme' : 'all discounts')}`
     })
   }
 
@@ -440,6 +444,22 @@ export default function DiscountWalletPage({
     setSelectedSupplierForDiscount('')
     setSelectedDiscountType('')
     setSelectedPendingDiscountName('')
+    setEditingDiscount(null)
+    setOpen(true)
+  }
+
+  const handleEdit = (rd: ReceivedDiscount) => {
+    if (isLocked) {
+      toast.error('Cannot edit in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    setEditingDiscount(rd)
+    setDialogType(rd.type)
+    setSelectedSupplierForDiscount(rd.supplierId)
+    setSelectedDiscountType(rd.allocateToDiscountType || '')
+    setSelectedPendingDiscountName(rd.allocateToSchemeName || '')
     setOpen(true)
   }
 
@@ -639,7 +659,15 @@ export default function DiscountWalletPage({
             <FileXls className="mr-2" size={16} />
             Export Excel
           </Button>
-          <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog open={open} onOpenChange={(isOpen) => {
+            setOpen(isOpen)
+            if (!isOpen) {
+              setEditingDiscount(null)
+              setSelectedSupplierForDiscount('')
+              setSelectedDiscountType('')
+              setSelectedPendingDiscountName('')
+            }
+          }}>
             <DialogTrigger asChild>
               <Button size="sm" onClick={() => handleAdd('wallet')} disabled={suppliers.length === 0}>
                 <Plus className="mr-2" size={16} />
@@ -655,7 +683,10 @@ export default function DiscountWalletPage({
           <DialogContent>
             <DialogHeader>
               <DialogTitle>
-                {dialogType === 'wallet' ? 'Record Other Discounts' : 'Record Annual Discount'}
+                {editingDiscount 
+                  ? (dialogType === 'wallet' ? 'Edit Other Discount' : 'Edit Annual Discount')
+                  : (dialogType === 'wallet' ? 'Record Other Discounts' : 'Record Annual Discount')
+                }
               </DialogTitle>
               <DialogDescription>
                 {dialogType === 'wallet' 
@@ -790,6 +821,7 @@ export default function DiscountWalletPage({
                   type="date"
                   min={minDate}
                   max={maxDate}
+                  defaultValue={editingDiscount ? editingDiscount.discountReceivedDate : undefined}
                   required 
                 />
                 <p className="text-xs text-muted-foreground">Must be within {currentFY}</p>
@@ -802,6 +834,7 @@ export default function DiscountWalletPage({
                   name="amount" 
                   type="number"
                   step="0.01"
+                  defaultValue={editingDiscount ? editingDiscount.amount : undefined}
                   required 
                 />
               </div>
@@ -812,11 +845,12 @@ export default function DiscountWalletPage({
                   id="notes" 
                   name="notes" 
                   placeholder="Optional notes..."
+                  defaultValue={editingDiscount ? editingDiscount.notes : undefined}
                 />
               </div>
 
               <Button type="submit" className="w-full">
-                Record Discount
+                {editingDiscount ? 'Update Discount' : 'Record Discount'}
               </Button>
             </form>
           </DialogContent>
@@ -1389,7 +1423,7 @@ export default function DiscountWalletPage({
                     <TableHead className="text-right">Allocated</TableHead>
                     <TableHead className="text-right">Advance</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="w-[80px]"></TableHead>
+                    <TableHead className="w-[120px]">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1496,13 +1530,24 @@ export default function DiscountWalletPage({
                               )}
                             </TableCell>
                             <TableCell>
-                              <Button 
-                                variant="ghost" 
-                                size="sm"
-                                onClick={() => handleDelete(rd.id)}
-                              >
-                                <Trash size={16} className="text-destructive" />
-                              </Button>
+                              <div className="flex items-center gap-1">
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm"
+                                  onClick={() => handleEdit(rd)}
+                                  title="Edit"
+                                >
+                                  <Pencil size={16} className="text-primary" />
+                                </Button>
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm"
+                                  onClick={() => handleDelete(rd.id)}
+                                  title="Delete"
+                                >
+                                  <Trash size={16} className="text-destructive" />
+                                </Button>
+                              </div>
                             </TableCell>
                           </TableRow>
                           <AnimatePresence>
