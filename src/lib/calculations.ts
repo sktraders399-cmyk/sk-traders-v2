@@ -235,6 +235,14 @@ export function calculatePaymentAllocations(
       const advanceAmount = remainingPayment
       const wasAdvance = advanceAmount > 0
       
+      console.log(`Payment ${payment.id} (${payment.paymentDate}):`, {
+        paymentAmount: payment.amount,
+        outstandingAtPaymentTime,
+        allocatedToExistingInvoices,
+        advanceAmount,
+        advancePercentage: (advanceAmount / payment.amount) * 100
+      })
+      
       paymentAdvanceInfo.set(payment.id, {
         paymentId: payment.id,
         advanceAmount: advanceAmount,
@@ -373,6 +381,12 @@ export function calculateExpectedDiscounts(
     if (supplier.advanceCDPercentage && supplier.advanceCDPercentage > 0) {
       const advanceAmount = advanceInfo.advanceAmount
       const discountAmount = (advanceAmount * supplier.advanceCDPercentage) / 100
+      
+      console.log(`Advance CD for payment ${payment.id}:`, {
+        advanceAmount,
+        advanceCDPercentage: supplier.advanceCDPercentage,
+        discountAmount
+      })
       
       expectedDiscounts.push({
         id: `advanceCD-unallocated-${payment.id}`,

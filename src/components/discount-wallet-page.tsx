@@ -592,7 +592,11 @@ export default function DiscountWalletPage({
         
         if (group.paymentBreakdown) {
           group.paymentBreakdown.forEach(pb => {
-            pb.cdPercentage = (pb.expectedAmount / pb.paymentAmount) * 100
+            if (pb.paymentAmount > 0) {
+              pb.cdPercentage = (pb.expectedAmount / pb.paymentAmount) * 100
+            } else {
+              pb.cdPercentage = 0
+            }
             pb.status = pb.receivedAmount === 0 ? 'Pending' : 
                        pb.receivedAmount >= pb.expectedAmount ? 'Received' : 
                        'Partially Received'
