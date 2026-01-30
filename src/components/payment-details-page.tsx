@@ -670,7 +670,7 @@ export default function PaymentDetailsPage({
                               </TableCell>
                               <TableCell className="text-right font-semibold text-warning">
                               </TableCell>
-                              </TableCell>
+                            </TableRow>
                           )}
                           {detail.totalCDEarned > 0 && (
                             <TableRow className="bg-accent/5">
