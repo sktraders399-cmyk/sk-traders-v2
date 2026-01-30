@@ -243,22 +243,22 @@ export function exportAnnualDiscountPDF(
   doc.setFontSize(10)
   doc.text('Expected:', 16, yPos + 11)
   doc.setFont('helvetica', 'normal')
-  doc.text(`₹${totalExpected.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 16, yPos + 16)
+  doc.text(`Rs.${totalExpected.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 16, yPos + 16)
   
   doc.setFont('helvetica', 'bold')
   doc.text('Received (Allocated):', 70, yPos + 11)
   doc.setFont('helvetica', 'normal')
-  doc.text(`₹${totalAllocated.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 70, yPos + 16)
+  doc.text(`Rs.${totalAllocated.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 70, yPos + 16)
   
   doc.setFont('helvetica', 'bold')
   doc.text('Advance (Unallocated):', 135, yPos + 11)
   doc.setFont('helvetica', 'normal')
-  doc.text(`₹${totalAdvance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 135, yPos + 16)
+  doc.text(`Rs.${totalAdvance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 135, yPos + 16)
   
   doc.setFont('helvetica', 'bold')
   doc.text('Pending Balance:', 200, yPos + 11)
   doc.setFont('helvetica', 'normal')
-  doc.text(`₹${totalPending.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 200, yPos + 16)
+  doc.text(`Rs.${totalPending.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 200, yPos + 16)
 
   let tableYPos = yPos + 30
 
