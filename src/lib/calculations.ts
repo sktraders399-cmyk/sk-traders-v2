@@ -336,9 +336,9 @@ export function calculateExpectedDiscounts(
       const invoice = invoiceMap.get(allocation.invoiceId)
       if (!invoice) continue
       
-      const totalRemainingAmount = tracking.advanceRemaining + tracking.regularRemaining
+      const regularAmount = tracking.regularRemaining
       
-      if (totalRemainingAmount > 0) {
+      if (regularAmount > 0) {
         const invoiceDate = new Date(invoice.invoiceDate)
         const paymentDate = new Date(payment.paymentDate)
         invoiceDate.setHours(0, 0, 0, 0)
@@ -355,7 +355,7 @@ export function calculateExpectedDiscounts(
         )
         
         if (paymentCDRule) {
-          const discountAmount = (totalRemainingAmount * paymentCDRule.percentageRate) / 100
+          const discountAmount = (regularAmount * paymentCDRule.percentageRate) / 100
           
           expectedDiscounts.push({
             id: `paymentCD-${allocation.id}`,
