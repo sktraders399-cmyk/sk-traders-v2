@@ -390,6 +390,21 @@ export function calculateExpectedDiscounts(
     }
   }
   
+  const supplierInvoicesByDate = new Map<string, PurchaseInvoice[]>()
+  for (const invoice of invoices) {
+    const key = invoice.supplierId
+    if (!supplierInvoicesByDate.has(key)) {
+      supplierInvoicesByDate.set(key, [])
+    }
+    supplierInvoicesByDate.get(key)!.push(invoice)
+  }
+  
+  for (const [supplierId, supplierInvoices] of supplierInvoicesByDate.entries()) {
+    supplierInvoices.sort((a, b) => new Date(a.invoiceDate).getTime() - new Date(b.invoiceDate).getTime())
+  }
+  
+  const bookingConsumptionCache = new Map<string, number>()
+  
   for (const invoice of invoices) {
     const supplier = supplierMap.get(invoice.supplierId)
     if (!supplier) continue
@@ -452,20 +467,30 @@ export function calculateExpectedDiscounts(
     const invoiceDate = new Date(invoice.invoiceDate)
     let remainingInvoiceMT = invoice.quantityMT
     
+    const sortedSupplierInvoices = supplierInvoicesByDate.get(invoice.supplierId) || []
+    const currentInvoiceIndex = sortedSupplierInvoices.findIndex(inv => inv.id === invoice.id)
+    
     for (const booking of sortedBookingsForSupplier) {
       if (remainingInvoiceMT <= 0) break
       
       const consumeStartDate = new Date(booking.consumeStartDate)
       if (invoiceDate < consumeStartDate) continue
       
-      const earlierInvoices = invoices.filter(inv => {
-        if (inv.id === invoice.id) return false
-        if (inv.supplierId !== supplier.id) return false
-        const invDate = new Date(inv.invoiceDate)
-        return invDate >= consumeStartDate && invDate < invoiceDate
-      })
+      const cacheKey = `${booking.id}-${invoice.id}`
+      let consumedByEarlier = bookingConsumptionCache.get(cacheKey)
       
-      const consumedByEarlier = earlierInvoices.reduce((sum, inv) => sum + inv.quantityMT, 0)
+      if (consumedByEarlier === undefined) {
+        consumedByEarlier = 0
+        for (let i = 0; i < currentInvoiceIndex; i++) {
+          const earlierInv = sortedSupplierInvoices[i]
+          const earlierInvDate = new Date(earlierInv.invoiceDate)
+          if (earlierInvDate >= consumeStartDate) {
+            consumedByEarlier += earlierInv.quantityMT
+          }
+        }
+        bookingConsumptionCache.set(cacheKey, consumedByEarlier)
+      }
+      
       const bookingRemaining = Math.max(0, booking.bookedMT - consumedByEarlier)
       
       if (bookingRemaining > 0 && booking.lockedRatePerMT) {
@@ -487,6 +512,9 @@ export function calculateExpectedDiscounts(
         })
         
         remainingInvoiceMT -= mtToConsumeFromBooking
+        
+        const newCacheKey = `${booking.id}-${invoice.id}-consumed`
+        bookingConsumptionCache.set(newCacheKey, consumedByEarlier + mtToConsumeFromBooking)
       }
     }
     

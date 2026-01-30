@@ -256,7 +256,7 @@ function App() {
   const [tempFY, setTempFY] = useState('')
   const [tempGstPercentage, setTempGstPercentage] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [sidebarExpanded, setSidebarExpanded] = useState(true)
+  const [sidebarExpanded, setSidebarExpanded] = useState(false)
   const [isHoveringsidebar, setIsHoveringsidebar] = useState(false)
   const sidebarRef = useRef<HTMLElement>(null)
   const [shortcutsDialogOpen, setShortcutsDialogOpen] = useState(false)
