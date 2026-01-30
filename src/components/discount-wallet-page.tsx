@@ -472,7 +472,7 @@ export default function DiscountWalletPage({
           group.receivedAmount += pd.receivedAmount
           group.pendingAmount += pd.pendingAmount
           
-          if (pd.invoiceNo) {
+          if (pd.invoiceNo && pd.invoiceId && !group.invoiceDetails.some(inv => inv.invoiceId === pd.invoiceId)) {
             group.invoiceDetails.push({
               ...pd,
               type: normalizedType
@@ -517,13 +517,15 @@ export default function DiscountWalletPage({
         group.eligibleQuantityMT += pd.eligibleQuantityMT
         
         if (!pd.isAnnual) {
-          if (pd.invoiceNo) {
-            group.invoiceCount += 1
-            group.invoices.push(pd.invoiceNo)
-            group.invoiceDetails.push({
-              ...pd,
-              type: normalizedType
-            })
+          if (pd.invoiceNo && pd.invoiceId) {
+            if (!group.invoices.includes(pd.invoiceId)) {
+              group.invoiceCount += 1
+              group.invoices.push(pd.invoiceId)
+              group.invoiceDetails.push({
+                ...pd,
+                type: normalizedType
+              })
+            }
           }
         }
         
@@ -556,7 +558,7 @@ export default function DiscountWalletPage({
       if (aOrder !== bOrder) return aOrder - bOrder
       return new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime()
     })
-  }, [filteredPending, selectedMonths, expectedDiscounts, fyPayments, supplierMap, paymentAdvanceInfo, paymentAllocations])
+  }, [filteredPending, selectedMonths, expectedDiscounts, fyPayments])
 
   const fyDateRange = getFYDateRange(currentFY)
   const minDate = fyDateRange ? formatDateForInput(fyDateRange.startDate) : undefined
