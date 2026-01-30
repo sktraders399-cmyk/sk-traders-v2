@@ -48,6 +48,10 @@ const formatCurrency = (value: number): string => {
   return `₹${value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
+const formatCurrencyForPDF = (value: number): string => {
+  return `Rs. ${value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+
 const formatDate = (dateStr: string): string => {
   const date = new Date(dateStr)
   return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -342,7 +346,7 @@ export default function MTBookingsPage({
         booking.consumedMT.toFixed(3),
         booking.remainingMT.toFixed(3),
         schemeNames,
-        booking.totalLockedRate ? formatCurrency(booking.totalLockedRate) : '-',
+        booking.totalLockedRate ? formatCurrencyForPDF(booking.totalLockedRate) : '-',
         booking.status
       ]
     })
