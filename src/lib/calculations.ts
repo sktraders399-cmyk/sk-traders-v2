@@ -312,10 +312,12 @@ export function calculateExpectedDiscounts(
       const invoice = invoiceMap.get(allocation.invoiceId)
       if (!invoice) continue
       
+      const isAdvanceAllocation = advanceInfo.allocationIsAdvanceMap.get(allocation.id) === true
+      
       trackingList.push({
         allocation,
-        advanceRemaining: 0,
-        regularRemaining: allocation.allocatedAmount
+        advanceRemaining: isAdvanceAllocation ? allocation.allocatedAmount : 0,
+        regularRemaining: isAdvanceAllocation ? 0 : allocation.allocatedAmount
       })
     }
     
@@ -367,6 +369,25 @@ export function calculateExpectedDiscounts(
             invoiceNo: invoice.invoiceNo
           })
         }
+      }
+      
+      if (tracking.advanceRemaining > 0 && supplier.advanceCDPercentage && supplier.advanceCDPercentage > 0) {
+        const discountAmount = (tracking.advanceRemaining * supplier.advanceCDPercentage) / 100
+        
+        expectedDiscounts.push({
+          id: `advanceCD-${allocation.id}`,
+          supplierId: supplier.id,
+          invoiceId: invoice.id,
+          paymentId: payment.id,
+          type: 'advanceCD',
+          earnedDate: payment.paymentDate,
+          invoiceDate: invoice.invoiceDate,
+          eligibleQuantityMT: 0,
+          ratePerMT: 0,
+          expectedAmount: discountAmount,
+          invoiceNo: invoice.invoiceNo,
+          schemeName: `Advance Payment (${supplier.advanceCDPercentage}%)`
+        })
       }
     }
   }
