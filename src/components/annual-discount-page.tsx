@@ -5,15 +5,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Target, FilePdf, FileXls } from '@phosphor-icons/react'
-import { toast } from 'sonner'
+import { Target, FilePdf } from '@phosphor-icons/react'
 import { 
   formatCurrency,
   formatMT,
   calculateExpectedAnnualDiscounts
 } from '@/lib/calculations'
 import { exportAnnualDiscountPDF } from '@/lib/pdf-export'
-import { exportAnnualDiscountToExcel } from '@/lib/excel-export'
 
 interface AnnualDiscountPageProps {
   suppliers: Supplier[]
@@ -71,18 +69,6 @@ export default function AnnualDiscountPage({
     )
   }
 
-  const handleExportExcel = () => {
-    exportAnnualDiscountToExcel(
-      pendingForExport,
-      [],
-      suppliers,
-      currentFY,
-      businessName || 'SK TRADERS',
-      selectedSupplier
-    )
-    toast.success('Excel exported successfully')
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -92,26 +78,15 @@ export default function AnnualDiscountPage({
             Track volume-based annual target achievement (MT). Discount entries are managed in Discount Wallet.
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button 
-            variant="outline" 
-            size="sm"
-            onClick={handleExportPDF}
-            disabled={filteredExpected.length === 0}
-          >
-            <FilePdf className="mr-2" size={16} />
-            Export PDF
-          </Button>
-          <Button 
-            variant="outline" 
-            size="sm"
-            onClick={handleExportExcel}
-            disabled={filteredExpected.length === 0}
-          >
-            <FileXls className="mr-2" size={16} />
-            Export Excel
-          </Button>
-        </div>
+        <Button 
+          variant="outline" 
+          size="sm"
+          onClick={handleExportPDF}
+          disabled={filteredExpected.length === 0}
+        >
+          <FilePdf className="mr-2" size={16} />
+          Export PDF
+        </Button>
       </div>
 
       <Card className="border-accent/20">

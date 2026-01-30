@@ -272,10 +272,10 @@ export function exportAnnualDiscountPDF(
       pd.supplierName,
       `${pd.targetMT.toFixed(2)} MT`,
       `${pd.achievedMT.toFixed(2)} MT`,
-      pd.ratePerMT.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-      pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-      pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-      pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      pd.ratePerMT.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','),
+      pd.expectedAmount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','),
+      pd.receivedAmount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','),
+      pd.pendingAmount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','),
       pd.status
     ])
 
@@ -314,7 +314,7 @@ export function exportAnnualDiscountPDF(
         supplier?.name || 'Unknown',
         new Date(rd.discountReceivedDate).toLocaleDateString('en-IN'),
         rd.notes || '-',
-        rd.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        rd.amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','),
         rd.status
       ]
     })
@@ -799,5 +799,128 @@ export function exportItemReportToPDF(options: ItemReportOptions) {
     ? `Item_Sales_Report_${options.itemName.replace(/\s+/g, '_')}_${options.fy}_${new Date().toISOString().split('T')[0]}.pdf`
     : `Item_Transactions_${options.itemName.replace(/\s+/g, '_')}_${options.fy}_${new Date().toISOString().split('T')[0]}.pdf`
   
+  doc.save(fileName)
+}
+
+export interface SupplierLedgerEntry {
+  date: string
+  description: string
+  invoiceNo?: string
+  debit: number
+  credit: number
+  balance: number
+  type: 'invoice' | 'payment'
+  refId: string
+}
+
+export interface SupplierLedgerExportOptions {
+  supplierName: string
+  fy: string
+  businessName?: string
+  totalDebit: number
+  totalCredit: number
+  closingBalance: number
+  openingBalance: number
+}
+
+export function exportSupplierLedgerPDF(
+  entries: SupplierLedgerEntry[],
+  options: SupplierLedgerExportOptions
+) {
+  const doc = new jsPDF('landscape')
+  
+  doc.setFontSize(18)
+  doc.setFont('helvetica', 'bold')
+  doc.text(options.businessName || 'Steel Trading ERP', 14, 15)
+  
+  doc.setFontSize(14)
+  doc.text('Supplier Ledger Report', 14, 23)
+  
+  doc.setFontSize(9)
+  doc.setFont('helvetica', 'normal')
+  doc.text(`Financial Year: ${options.fy}`, 14, 30)
+  doc.text(`Supplier: ${options.supplierName}`, 14, 35)
+  doc.text(`Generated: ${new Date().toLocaleString('en-IN')}`, 14, 40)
+
+  let yPos = 47
+
+  doc.setFillColor(245, 245, 250)
+  doc.rect(14, yPos, 268, 18, 'F')
+  
+  doc.setFontSize(8)
+  doc.setFont('helvetica', 'bold')
+  doc.text('SUMMARY', 16, yPos + 5)
+  
+  doc.setFontSize(10)
+  doc.text('Total Payments:', 16, yPos + 11)
+  doc.setFont('helvetica', 'normal')
+  doc.text(`Rs ${options.totalDebit.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`, 16, yPos + 15)
+  
+  doc.setFont('helvetica', 'bold')
+  doc.text('Total Purchases:', 80, yPos + 11)
+  doc.setFont('helvetica', 'normal')
+  doc.text(`Rs ${options.totalCredit.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`, 80, yPos + 15)
+  
+  doc.setFont('helvetica', 'bold')
+  doc.text('Outstanding Balance:', 155, yPos + 11)
+  doc.setFont('helvetica', 'normal')
+  const balanceText = options.closingBalance > 0 
+    ? `Rs ${Math.abs(options.closingBalance).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} Cr` 
+    : options.closingBalance < 0 
+    ? `Rs ${Math.abs(options.closingBalance).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} Dr`
+    : 'Rs 0.00'
+  doc.text(balanceText, 155, yPos + 15)
+
+  yPos += 22
+
+  doc.setFontSize(11)
+  doc.setFont('helvetica', 'bold')
+  doc.text('Ledger Entries', 14, yPos)
+  yPos += 2
+
+  const tableData = entries.map(entry => {
+    const balance = Math.abs(entry.balance)
+    const balanceStr = entry.balance > 0 
+      ? `${balance.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} Cr` 
+      : entry.balance < 0 
+      ? `${balance.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} Dr`
+      : '0.00'
+    
+    return [
+      new Date(entry.date).toLocaleDateString('en-IN'),
+      entry.description,
+      entry.invoiceNo || '-',
+      entry.debit > 0 ? entry.debit.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '-',
+      entry.credit > 0 ? entry.credit.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '-',
+      balanceStr
+    ]
+  })
+
+  const totalRow = [
+    { content: 'TOTAL', colSpan: 3, styles: { halign: 'right', fontStyle: 'bold' } },
+    options.totalDebit.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','),
+    options.totalCredit.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','),
+    balanceText.replace('Rs ', '')
+  ]
+
+  autoTable(doc, {
+    startY: yPos,
+    head: [['Date', 'Description', 'Invoice No', 'Debit (Rs)', 'Credit (Rs)', 'Balance (Rs)']],
+    body: tableData.length > 0 ? [...tableData, totalRow as any] : [['No transactions', '', '', '', '', '']],
+    theme: 'grid',
+    headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
+    bodyStyles: { fontSize: 8, valign: 'middle' },
+    columnStyles: {
+      0: { cellWidth: 30, halign: 'center' },
+      1: { cellWidth: 60, halign: 'left' },
+      2: { cellWidth: 40, halign: 'center' },
+      3: { cellWidth: 40, halign: 'right', fontStyle: 'bold' },
+      4: { cellWidth: 40, halign: 'right', fontStyle: 'bold' },
+      5: { cellWidth: 52, halign: 'right', fontStyle: 'bold' }
+    },
+    margin: { left: 14, right: 14 },
+  })
+
+  const fileName = `Supplier_Ledger_${options.supplierName.replace(/\s+/g, '_')}_${options.fy}_${new Date().toISOString().split('T')[0]}.pdf`
   doc.save(fileName)
 }

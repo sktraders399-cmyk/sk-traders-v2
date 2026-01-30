@@ -6,8 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Item, PurchaseInvoice, SalesInvoice } from '@/lib/types'
 import { calculateInventoryReport, InventoryData } from '@/lib/report-calculations'
 import { formatCurrency, formatMT } from '@/lib/calculations'
-import { exportInventoryToExcel } from '@/lib/excel-export'
-import { Package, TrendUp, TrendDown, FilePdf, FileXls } from '@phosphor-icons/react'
+import { Package, TrendUp, TrendDown, FilePdf } from '@phosphor-icons/react'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { toast } from 'sonner'
@@ -127,11 +126,6 @@ export default function InventoryReportPage({
     toast.success('PDF exported successfully')
   }
 
-  const handleExportExcel = () => {
-    exportInventoryToExcel(inventoryData, currentFY, businessName)
-    toast.success('Excel exported successfully')
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -151,16 +145,6 @@ export default function InventoryReportPage({
           >
             <FilePdf className="h-4 w-4" />
             Export PDF
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleExportExcel}
-            className="gap-2"
-            disabled={inventoryData.length === 0}
-          >
-            <FileXls className="h-4 w-4" />
-            Export Excel
           </Button>
           <Badge variant="outline" className="text-sm px-3 py-1.5 font-mono">
             {currentFY}

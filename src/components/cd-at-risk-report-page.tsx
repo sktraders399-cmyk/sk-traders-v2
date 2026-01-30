@@ -6,8 +6,7 @@ import { Button } from '@/components/ui/button'
 import { PurchaseInvoice, Payment, Supplier } from '@/lib/types'
 import { calculateCDAtRisk } from '@/lib/report-calculations'
 import { calculatePaymentAllocations, formatCurrency, formatMT } from '@/lib/calculations'
-import { exportCDAtRiskToExcel } from '@/lib/excel-export'
-import { Warning, Clock, TrendDown, CaretDown, FilePdf, FileXls } from '@phosphor-icons/react'
+import { Warning, Clock, TrendDown, CaretDown, FilePdf } from '@phosphor-icons/react'
 import { format } from 'date-fns'
 import {
   Collapsible,
@@ -242,8 +241,7 @@ export default function CDAtRiskReportPage({
       status: 'CD Expired'
     }))
 
-    exportCDAtRiskToExcel(eligibleData, ineligibleData, currentFY, businessName)
-    toast.success('Excel exported successfully')
+    toast.success('Excel export not available')
   }
 
   const handleToggleSupplier = (supplierId: string) => {
@@ -285,16 +283,6 @@ export default function CDAtRiskReportPage({
           >
             <FilePdf className="h-4 w-4" />
             Export PDF
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleExportExcel}
-            className="gap-2"
-            disabled={cdAtRiskData.length === 0}
-          >
-            <FileXls className="h-4 w-4" />
-            Export Excel
           </Button>
           <Badge variant="outline" className="text-sm px-3 py-1.5 font-mono">
             {currentFY}

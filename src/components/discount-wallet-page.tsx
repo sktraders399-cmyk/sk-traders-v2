@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
-import { Plus, TrendUp, Trash, FunnelSimple, FilePdf, FileXls, CaretDown, CaretRight, Check, Pencil } from '@phosphor-icons/react'
+import { Plus, TrendUp, Trash, FunnelSimple, FilePdf, CaretDown, CaretRight, Check, Pencil } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -32,7 +32,6 @@ import {
   getFYMonths
 } from '@/lib/calculations'
 import { exportPendingStatementPDF } from '@/lib/pdf-export'
-import { exportDiscountWalletToExcel } from '@/lib/excel-export'
 
 interface DiscountWalletPageProps {
   suppliers: Supplier[]
@@ -528,33 +527,6 @@ export default function DiscountWalletPage({
     )
   }
 
-  const handleExportExcel = () => {
-    const monthLabel = selectedMonths.has('all') 
-      ? 'All Months' 
-      : Array.from(selectedMonths).map(m => fyMonths.find(fm => fm.value === m)?.label || m).join(', ')
-    const categoryLabel = Array.from(new Set(
-      Array.from(selectedCategories).map(cat => {
-        if (cat === 'paymentCD' || cat === 'advanceCD') return 'Payment CD'
-        if (cat === 'invoiceCloseCD') return 'Invoice Close CD'
-        if (cat === 'fixedScheme') return 'Fixed Scheme'
-        if (cat === 'annual') return 'Annual Target'
-        return 'All'
-      })
-    )).join(', ')
-    
-    exportDiscountWalletToExcel(
-      groupedPendingByScheme,
-      filteredReceived,
-      suppliers,
-      currentFY,
-      businessName || 'Steel Trading ERP',
-      selectedSupplier,
-      categoryLabel,
-      monthLabel
-    )
-    toast.success('Excel exported successfully')
-  }
-
   const toggleGroup = (groupId: string) => {
     setExpandedGroups(prev => {
       const newSet = new Set(prev)
@@ -597,15 +569,6 @@ export default function DiscountWalletPage({
           >
             <FilePdf className="mr-2" size={16} />
             Export PDF
-          </Button>
-          <Button 
-            variant="outline" 
-            size="sm"
-            onClick={handleExportExcel}
-            disabled={filteredExpected.length === 0 && filteredReceived.length === 0}
-          >
-            <FileXls className="mr-2" size={16} />
-            Export Excel
           </Button>
           <Dialog open={open} onOpenChange={(isOpen) => {
             setOpen(isOpen)

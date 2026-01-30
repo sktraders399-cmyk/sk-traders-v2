@@ -723,6 +723,7 @@ function App() {
               invoices={safeInvoices}
               payments={safePayments}
               currentFY={safeCurrentFY}
+              businessName={safeBusinessName}
             />
           )
         case 'customer-ledger':

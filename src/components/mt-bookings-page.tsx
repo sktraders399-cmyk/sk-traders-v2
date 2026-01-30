@@ -38,7 +38,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Plus, Pencil, Trash, BookBookmark, Lock, Funnel, X, FilePdf, FileXls } from '@phosphor-icons/react'
+import { Plus, Pencil, Trash, BookBookmark, Lock, Funnel, X, FilePdf } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { MTBooking, Supplier, FixedScheme, PurchaseInvoice } from '@/lib/types'
 import jsPDF from 'jspdf'
@@ -574,18 +574,6 @@ export default function MTBookingsPage({
               >
                 <FilePdf className="h-4 w-4" weight="duotone" />
                 <span className="hidden sm:inline text-responsive-xs">PDF</span>
-              </Button>
-              
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleExportExcel}
-                disabled={sortedBookings.length === 0}
-                className="gap-2 h-9"
-                title="Export to Excel"
-              >
-                <FileXls className="h-4 w-4" weight="duotone" />
-                <span className="hidden sm:inline text-responsive-xs">Excel</span>
               </Button>
             </div>
           </div>

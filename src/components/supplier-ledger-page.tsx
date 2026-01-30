@@ -3,17 +3,21 @@ import { Supplier, PurchaseInvoice, Payment, LedgerEntry } from '@/lib/types'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { BookOpen, TrendUp, TrendDown } from '@phosphor-icons/react'
+import { Button } from '@/components/ui/button'
+import { BookOpen, TrendUp, TrendDown, FilePdf } from '@phosphor-icons/react'
 import { formatCurrency } from '@/lib/calculations'
+import { exportSupplierLedgerPDF, SupplierLedgerEntry } from '@/lib/pdf-export'
+import { toast } from 'sonner'
 
 interface SupplierLedgerPageProps {
   suppliers: Supplier[]
   invoices: PurchaseInvoice[]
   payments: Payment[]
   currentFY: string
+  businessName?: string
 }
 
-export default function SupplierLedgerPage({ suppliers, invoices, payments, currentFY }: SupplierLedgerPageProps) {
+export default function SupplierLedgerPage({ suppliers, invoices, payments, currentFY, businessName }: SupplierLedgerPageProps) {
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>('')
 
   const ledgerEntries = useMemo(() => {
@@ -106,8 +110,62 @@ export default function SupplierLedgerPage({ suppliers, invoices, payments, curr
 
   const selectedSupplier = suppliers.find(s => s.id === selectedSupplierId)
 
+  const handleExportPDF = () => {
+    if (!selectedSupplier) {
+      toast.error('Please select a supplier first')
+      return
+    }
+
+    if (ledgerEntries.length === 0) {
+      toast.error('No transactions to export')
+      return
+    }
+
+    const exportEntries: SupplierLedgerEntry[] = ledgerEntries.map(entry => ({
+      date: entry.date,
+      description: entry.description,
+      invoiceNo: entry.invoiceNo,
+      debit: entry.debit,
+      credit: entry.credit,
+      balance: entry.balance,
+      type: entry.type,
+      refId: entry.refId
+    }))
+
+    exportSupplierLedgerPDF(exportEntries, {
+      supplierName: selectedSupplier.name,
+      fy: currentFY,
+      businessName,
+      totalDebit: summary.totalDebit,
+      totalCredit: summary.totalCredit,
+      closingBalance: summary.closingBalance,
+      openingBalance: selectedSupplier.openingBalance || 0
+    })
+
+    toast.success('PDF exported successfully')
+  }
+
   return (
     <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight">Supplier Ledger</h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            View supplier transaction history and outstanding balances
+          </p>
+        </div>
+        {selectedSupplierId && ledgerEntries.length > 0 && (
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={handleExportPDF}
+          >
+            <FilePdf className="mr-2" size={16} />
+            Export PDF
+          </Button>
+        )}
+      </div>
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
