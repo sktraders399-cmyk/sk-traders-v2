@@ -814,7 +814,9 @@ export default function DiscountWalletPage({
               )}
 
               <div className="space-y-2">
-                  required 
+                <Label htmlFor="discountReceivedDate">
+                  Discount Received Date <span className="text-destructive">*</span>
+                </Label>
                 <Input 
                   id="discountReceivedDate" 
                   name="discountReceivedDate" 
@@ -826,9 +828,11 @@ export default function DiscountWalletPage({
                 />
                 <p className="text-xs text-muted-foreground">Must be within {currentFY}</p>
               </div>
-                  defaultValue={editingDiscount ? editingDiscount.amount : undefined}
+
               <div className="space-y-2">
-                />
+                <Label htmlFor="amount">
+                  Amount <span className="text-destructive">*</span>
+                </Label>
                 <Input 
                   id="amount" 
                   name="amount" 
@@ -837,15 +841,15 @@ export default function DiscountWalletPage({
                   defaultValue={editingDiscount ? editingDiscount.amount : undefined}
                   required 
                 />
-                  defaultValue={editingDiscount ? editingDiscount.notes : undefined}
+              </div>
 
               <div className="space-y-2">
-
+                <Label htmlFor="notes">Notes</Label>
                 <Textarea 
-                {editingDiscount ? 'Update Discount' : 'Record Discount'}
+                  id="notes"
                   name="notes" 
                   placeholder="Optional notes..."
-          </DialogContent>
+                  defaultValue={editingDiscount ? editingDiscount.notes : undefined}
                 />
               </div>
 
@@ -854,7 +858,7 @@ export default function DiscountWalletPage({
               </Button>
             </form>
           </DialogContent>
-          </Dialog>
+        </Dialog>
         </div>
       </div>
 
@@ -1522,24 +1526,34 @@ export default function DiscountWalletPage({
                             <TableCell className="text-right font-mono font-semibold">{formatCurrency(rd.amount)}</TableCell>
                             <TableCell className="text-right font-mono text-success">{formatCurrency(allocatedAmt)}</TableCell>
                             <TableCell className="text-right font-mono text-accent">{formatCurrency(advanceAmt)}</TableCell>
+                            <TableCell>
+                              {advanceAmt > 0 ? (
+                                <Badge variant="secondary" className="bg-accent/10 text-accent border-accent/20">Advance</Badge>
                               ) : (
                                 <Badge className="bg-success text-success-foreground">Allocated</Badge>
                               )}
                             </TableCell>
                             <TableCell>
-                              <div className="flex items-center gap-1">
-                                <Button 
-                                  variant="ghost" 
-                                  size="sm"
-                                  onClick={() => handleEdit(rd)}
-                                  title="Edit"
-                                >
-                                  <Pencil size={16} className="text-primary" />
-                                </Button>
-                                <Button 
-                                  variant="ghost" 
-                                  size="sm"
-                                  onClick={() => handleDelete(rd.id)}
+                              {!isLocked && (
+                                <div className="flex items-center gap-1">
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm"
+                                    onClick={() => handleEdit(rd)}
+                                    title="Edit"
+                                  >
+                                    <Pencil size={16} className="text-primary" />
+                                  </Button>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm"
+                                    onClick={() => handleDelete(rd.id)}
+                                    title="Delete"
+                                  >
+                                    <Trash size={16} className="text-destructive" />
+                                  </Button>
+                                </div>
+                              )}
                             </TableCell>
                           </TableRow>
                           <AnimatePresence>
@@ -1549,11 +1563,6 @@ export default function DiscountWalletPage({
                                   <motion.div
                                     initial={{ height: 0, opacity: 0 }}
                                     animate={{ 
-                                      height: "auto", 
-                                      opacity: 1,
-                                      transition: {
-                                        height: { 
-                                          type: "spring",
                                       height: "auto", 
                                       opacity: 1,
                                       transition: {
