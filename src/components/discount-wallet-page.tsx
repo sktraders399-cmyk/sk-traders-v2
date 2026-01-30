@@ -1568,6 +1568,11 @@ export default function DiscountWalletPage({
                                       transition: {
                                         height: { 
                                           type: "spring",
+                                      height: "auto", 
+                                      opacity: 1,
+                                      transition: {
+                                        height: { 
+                                          type: "spring",
                                           stiffness: 300,
                                           damping: 30
                                         },
