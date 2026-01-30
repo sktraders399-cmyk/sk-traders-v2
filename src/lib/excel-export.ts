@@ -157,7 +157,7 @@ export function exportAnnualDiscountToExcel(
   csv += `Pending Balance,${formatCurrency(totalPending)}\n`
   
   csv += `\nEARNED ANNUAL DISCOUNTS\n`
-  csv += `Supplier,Target MT,Achieved MT,Rate/MT,Expected,Received,Pending,Status\n`
+  csv += `Supplier,Target MT,Achieved MT,Rate per MT,Expected,Received,Pending,Status\n`
   
   const pendingData = pendingAnnual
   

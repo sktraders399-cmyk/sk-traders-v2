@@ -172,7 +172,7 @@ export default function AnnualDiscountPage({
                       <TableHead className="text-right">Target MT</TableHead>
                       <TableHead className="text-right">Achieved MT</TableHead>
                       <TableHead className="text-right">Progress %</TableHead>
-                      <TableHead className="text-right">Rate/MT</TableHead>
+                      <TableHead className="text-right">Rate per MT</TableHead>
                       <TableHead className="text-right">Expected Discount</TableHead>
                     </TableRow>
                   </TableHeader>

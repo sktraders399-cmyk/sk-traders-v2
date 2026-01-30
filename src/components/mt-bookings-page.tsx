@@ -353,7 +353,7 @@ export default function MTBookingsPage({
     
     autoTable(doc, {
       startY: yPos,
-      head: [['Supplier', 'Order Date', 'Consume From', 'Booked MT', 'Consumed MT', 'Remaining MT', 'Locked Scheme', 'Rate/MT', 'Status']],
+      head: [['Supplier', 'Order Date', 'Consume From', 'Booked MT', 'Consumed MT', 'Remaining MT', 'Locked Scheme', 'Rate per MT', 'Status']],
       body: tableData,
       theme: 'grid',
       headStyles: {
@@ -402,7 +402,7 @@ export default function MTBookingsPage({
   }
 
   const handleExportExcel = () => {
-    const headers = ['Supplier', 'Order Date', 'Consume From', 'Booked MT', 'Consumed MT', 'Remaining MT', 'Locked Scheme', 'Rate/MT', 'Status', 'Notes']
+    const headers = ['Supplier', 'Order Date', 'Consume From', 'Booked MT', 'Consumed MT', 'Remaining MT', 'Locked Scheme', 'Rate per MT', 'Status', 'Notes']
     
     const rows = sortedBookings.map(booking => {
       const schemeNames = booking.lockedSchemes && booking.lockedSchemes.length > 0
@@ -602,7 +602,7 @@ export default function MTBookingsPage({
                 <TableHead className="text-responsive-sm text-right">Consumed MT</TableHead>
                 <TableHead className="text-responsive-sm text-right">Remaining MT</TableHead>
                 <TableHead className="text-responsive-sm">Locked Scheme</TableHead>
-                <TableHead className="text-responsive-sm text-right">Rate/MT</TableHead>
+                <TableHead className="text-responsive-sm text-right">Rate per MT</TableHead>
                 <TableHead className="text-responsive-sm">Status</TableHead>
                 <TableHead className="text-responsive-sm text-right">Actions</TableHead>
               </TableRow>

@@ -281,7 +281,7 @@ export function exportAnnualDiscountPDF(
 
   autoTable(doc, {
     startY: tableYPos,
-    head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate/MT', 'Expected', 'Received', 'Pending', 'Status']],
+    head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate per MT', 'Expected', 'Received', 'Pending', 'Status']],
     body: pendingTableData.length > 0 ? pendingTableData : [['No earned annual discounts', '', '', '', '', '', '', '']],
     theme: 'grid',
     headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
@@ -540,7 +540,7 @@ export function exportPendingStatementPDF(
 
     autoTable(doc, {
       startY: yPos + 22,
-      head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate/MT', 'Expected', 'Received', 'Pending', 'Status']],
+      head: [['Supplier', 'Target MT', 'Achieved MT', 'Rate per MT', 'Expected', 'Received', 'Pending', 'Status']],
       body: tableData.length > 0 ? tableData : [['No earned annual discounts', '', '', '', '', '', '', '']],
       theme: 'grid',
       headStyles: { fillColor: [64, 44, 120], fontSize: 9, fontStyle: 'bold', halign: 'center' },
@@ -655,13 +655,13 @@ export function exportItemReportToPDF(options: ItemReportOptions) {
     doc.setFont('helvetica', 'bold')
     doc.text('Avg Rate:', 135, yPos + 11)
     doc.setFont('helvetica', 'normal')
-    doc.text(totalQty > 0 ? formatCurrency(totalAmt / totalQty) + '/MT' : '-', 135, yPos + 15)
+    doc.text(totalQty > 0 ? formatCurrency(totalAmt / totalQty) + ' per MT' : '-', 135, yPos + 15)
 
     const tableData = purchaseDetails.map(d => [
       d.itemName,
       formatMT(d.totalQuantity),
       formatCurrency(d.totalAmount),
-      formatCurrency(d.avgRate) + '/MT',
+      formatCurrency(d.avgRate) + ' per MT',
       d.invoiceCount.toString(),
       d.supplierCount.toString(),
       new Date(d.firstPurchaseDate).toLocaleDateString('en-IN'),
@@ -709,13 +709,13 @@ export function exportItemReportToPDF(options: ItemReportOptions) {
     doc.setFont('helvetica', 'bold')
     doc.text('Avg Rate:', 135, yPos + 11)
     doc.setFont('helvetica', 'normal')
-    doc.text(totalQty > 0 ? formatCurrency(totalAmt / totalQty) + '/MT' : '-', 135, yPos + 15)
+    doc.text(totalQty > 0 ? formatCurrency(totalAmt / totalQty) + ' per MT' : '-', 135, yPos + 15)
 
     const tableData = salesDetails.map(d => [
       d.itemName,
       formatMT(d.totalQuantity),
       formatCurrency(d.totalAmount),
-      formatCurrency(d.avgRate) + '/MT',
+      formatCurrency(d.avgRate) + ' per MT',
       d.invoiceCount.toString(),
       d.customerCount.toString(),
       new Date(d.firstSaleDate).toLocaleDateString('en-IN'),
@@ -773,7 +773,7 @@ export function exportItemReportToPDF(options: ItemReportOptions) {
       t.invoiceNo,
       t.partyName,
       formatMT(t.quantity),
-      formatCurrency(t.rate) + '/MT',
+      formatCurrency(t.rate) + ' per MT',
       formatCurrency(t.amount)
     ])
 
