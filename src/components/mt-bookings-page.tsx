@@ -38,9 +38,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Plus, Pencil, Trash, BookBookmark, Lock, Funnel, X } from '@phosphor-icons/react'
+import { Plus, Pencil, Trash, BookBookmark, Lock, Funnel, X, FilePdf, FileXls } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { MTBooking, Supplier, FixedScheme, PurchaseInvoice } from '@/lib/types'
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
 
 const formatCurrency = (value: number): string => {
   return `₹${value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -301,6 +303,171 @@ export default function MTBookingsPage({
     return count
   }, [filterSupplier, filterStatus])
 
+  const handleExportPDF = () => {
+    const doc = new jsPDF('landscape')
+    const pageWidth = doc.internal.pageSize.getWidth()
+    
+    doc.setFontSize(18)
+    doc.setFont('helvetica', 'bold')
+    doc.text('MT Booking Report', pageWidth / 2, 15, { align: 'center' })
+    
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'normal')
+    doc.text(`Financial Year: ${currentFY}`, pageWidth / 2, 22, { align: 'center' })
+    
+    let yPos = 30
+    
+    doc.setFontSize(9)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Filters Applied:', 14, yPos)
+    yPos += 5
+    
+    doc.setFont('helvetica', 'normal')
+    const supplierName = filterSupplier === 'all' ? 'All Suppliers' : getSupplierName(filterSupplier)
+    doc.text(`Supplier: ${supplierName}`, 14, yPos)
+    yPos += 5
+    doc.text(`Status: ${filterStatus === 'all' ? 'All Status' : filterStatus}`, 14, yPos)
+    yPos += 8
+    
+    const tableData = sortedBookings.map(booking => {
+      const schemeNames = booking.lockedSchemes && booking.lockedSchemes.length > 0
+        ? booking.lockedSchemes.map(s => s.schemeName).join(', ')
+        : 'No scheme'
+      
+      return [
+        getSupplierName(booking.supplierId),
+        formatDate(booking.orderDate),
+        formatDate(booking.consumeStartDate),
+        booking.bookedMT.toFixed(3),
+        booking.consumedMT.toFixed(3),
+        booking.remainingMT.toFixed(3),
+        schemeNames,
+        booking.totalLockedRate ? formatCurrency(booking.totalLockedRate) : '-',
+        booking.status
+      ]
+    })
+    
+    autoTable(doc, {
+      startY: yPos,
+      head: [['Supplier', 'Order Date', 'Consume From', 'Booked MT', 'Consumed MT', 'Remaining MT', 'Locked Scheme', 'Rate/MT', 'Status']],
+      body: tableData,
+      theme: 'grid',
+      headStyles: {
+        fillColor: [59, 130, 246],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 8,
+        halign: 'center'
+      },
+      bodyStyles: {
+        fontSize: 8
+      },
+      columnStyles: {
+        0: { halign: 'left', cellWidth: 35 },
+        1: { halign: 'center', cellWidth: 22 },
+        2: { halign: 'center', cellWidth: 22 },
+        3: { halign: 'right', cellWidth: 20 },
+        4: { halign: 'right', cellWidth: 20 },
+        5: { halign: 'right', cellWidth: 20 },
+        6: { halign: 'left', cellWidth: 45 },
+        7: { halign: 'right', cellWidth: 25 },
+        8: { halign: 'center', cellWidth: 18 }
+      },
+      margin: { left: 14, right: 14 }
+    })
+    
+    const finalY = (doc as any).lastAutoTable.finalY || yPos + 20
+    
+    doc.setFontSize(9)
+    doc.setFont('helvetica', 'bold')
+    doc.text(`Total Bookings: ${sortedBookings.length}`, 14, finalY + 10)
+    doc.text(`Active: ${sortedBookings.filter(b => b.status === 'Active').length}`, 14, finalY + 15)
+    doc.text(`Consumed: ${sortedBookings.filter(b => b.status === 'Consumed').length}`, 14, finalY + 20)
+    
+    const totalBookedMT = sortedBookings.reduce((sum, b) => sum + b.bookedMT, 0)
+    const totalConsumedMT = sortedBookings.reduce((sum, b) => sum + b.consumedMT, 0)
+    const totalRemainingMT = sortedBookings.reduce((sum, b) => sum + b.remainingMT, 0)
+    
+    doc.text(`Total Booked MT: ${totalBookedMT.toFixed(3)}`, pageWidth - 80, finalY + 10)
+    doc.text(`Total Consumed MT: ${totalConsumedMT.toFixed(3)}`, pageWidth - 80, finalY + 15)
+    doc.text(`Total Remaining MT: ${totalRemainingMT.toFixed(3)}`, pageWidth - 80, finalY + 20)
+    
+    const fileName = `MT_Booking_Report_${currentFY}_${new Date().toISOString().split('T')[0]}.pdf`
+    doc.save(fileName)
+    toast.success('PDF report downloaded successfully')
+  }
+
+  const handleExportExcel = () => {
+    const headers = ['Supplier', 'Order Date', 'Consume From', 'Booked MT', 'Consumed MT', 'Remaining MT', 'Locked Scheme', 'Rate/MT', 'Status', 'Notes']
+    
+    const rows = sortedBookings.map(booking => {
+      const schemeNames = booking.lockedSchemes && booking.lockedSchemes.length > 0
+        ? booking.lockedSchemes.map(s => `${s.schemeName} (${formatCurrency(s.ratePerMT)}/MT)`).join('; ')
+        : 'No scheme'
+      
+      return [
+        getSupplierName(booking.supplierId),
+        formatDate(booking.orderDate),
+        formatDate(booking.consumeStartDate),
+        booking.bookedMT.toFixed(3),
+        booking.consumedMT.toFixed(3),
+        booking.remainingMT.toFixed(3),
+        schemeNames,
+        booking.totalLockedRate ? booking.totalLockedRate.toFixed(2) : '0.00',
+        booking.status,
+        booking.notes || ''
+      ]
+    })
+    
+    const supplierName = filterSupplier === 'all' ? 'All Suppliers' : getSupplierName(filterSupplier)
+    const statusFilter = filterStatus === 'all' ? 'All Status' : filterStatus
+    
+    const totalBookedMT = sortedBookings.reduce((sum, b) => sum + b.bookedMT, 0)
+    const totalConsumedMT = sortedBookings.reduce((sum, b) => sum + b.consumedMT, 0)
+    const totalRemainingMT = sortedBookings.reduce((sum, b) => sum + b.remainingMT, 0)
+    
+    let csvContent = 'MT Booking Report\n'
+    csvContent += `Financial Year: ${currentFY}\n`
+    csvContent += `Generated on: ${new Date().toLocaleDateString('en-IN')} ${new Date().toLocaleTimeString('en-IN')}\n\n`
+    csvContent += 'Filters Applied:\n'
+    csvContent += `Supplier: ${supplierName}\n`
+    csvContent += `Status: ${statusFilter}\n\n`
+    csvContent += `${headers.join(',')}\n`
+    
+    rows.forEach(row => {
+      const escapedRow = row.map(cell => {
+        const cellStr = String(cell)
+        if (cellStr.includes(',') || cellStr.includes('"') || cellStr.includes('\n')) {
+          return `"${cellStr.replace(/"/g, '""')}"`
+        }
+        return cellStr
+      })
+      csvContent += `${escapedRow.join(',')}\n`
+    })
+    
+    csvContent += '\nSummary:\n'
+    csvContent += `Total Bookings,${sortedBookings.length}\n`
+    csvContent += `Active Bookings,${sortedBookings.filter(b => b.status === 'Active').length}\n`
+    csvContent += `Consumed Bookings,${sortedBookings.filter(b => b.status === 'Consumed').length}\n`
+    csvContent += `Total Booked MT,${totalBookedMT.toFixed(3)}\n`
+    csvContent += `Total Consumed MT,${totalConsumedMT.toFixed(3)}\n`
+    csvContent += `Total Remaining MT,${totalRemainingMT.toFixed(3)}\n`
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const link = document.createElement('a')
+    const url = URL.createObjectURL(blob)
+    const fileName = `MT_Booking_Report_${currentFY}_${new Date().toISOString().split('T')[0]}.csv`
+    
+    link.setAttribute('href', url)
+    link.setAttribute('download', fileName)
+    link.style.visibility = 'hidden'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    
+    toast.success('Excel report downloaded successfully')
+  }
+
   return (
     <div className="space-y-responsive-lg">
       <Card className="card-spacing-responsive shadow-professional">
@@ -387,8 +554,36 @@ export default function MTBookingsPage({
             </Button>
           )}
 
-          <div className="ml-auto text-responsive-xs text-muted-foreground">
-            Showing <strong>{sortedBookings.length}</strong> of <strong>{enrichedBookings.length}</strong> bookings
+          <div className="ml-auto flex items-center gap-2">
+            <span className="text-responsive-xs text-muted-foreground">
+              Showing <strong>{sortedBookings.length}</strong> of <strong>{enrichedBookings.length}</strong> bookings
+            </span>
+            
+            <div className="flex gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleExportPDF}
+                disabled={sortedBookings.length === 0}
+                className="gap-2 h-9"
+                title="Export to PDF"
+              >
+                <FilePdf className="h-4 w-4" weight="duotone" />
+                <span className="hidden sm:inline text-responsive-xs">PDF</span>
+              </Button>
+              
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleExportExcel}
+                disabled={sortedBookings.length === 0}
+                className="gap-2 h-9"
+                title="Export to Excel"
+              >
+                <FileXls className="h-4 w-4" weight="duotone" />
+                <span className="hidden sm:inline text-responsive-xs">Excel</span>
+              </Button>
+            </div>
           </div>
         </div>
 
