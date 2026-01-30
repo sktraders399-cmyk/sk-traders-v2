@@ -142,10 +142,19 @@ export function calculatePaymentAllocations(
       
       const state = supplierState.get(supplierId)!
       let remainingInvoice = invoice.invoiceAmount
+      let loopCounter = 0
+      const maxLoops = 10000
       
-      while (state.advancePayments.length > 0 && remainingInvoice > 0) {
+      while (state.advancePayments.length > 0 && remainingInvoice > 0 && loopCounter < maxLoops) {
+        loopCounter++
         const advancePayment = state.advancePayments[0]
+        if (!advancePayment || advancePayment.balance <= 0) {
+          state.advancePayments.shift()
+          continue
+        }
         const allocationAmount = Math.min(remainingInvoice, advancePayment.balance)
+        
+        if (allocationAmount <= 0) break
         
         const allocationId = `${advancePayment.payment.id}-${invoice.id}-${allocations.length}`
         
@@ -187,10 +196,19 @@ export function calculatePaymentAllocations(
       const outstandingAtPaymentTime = state.totalOutstanding
       let remainingPayment = payment.amount
       let allocatedToExistingInvoices = 0
+      let loopCounter = 0
+      const maxLoops = 10000
       
-      while (state.pendingInvoices.length > 0 && remainingPayment > 0) {
+      while (state.pendingInvoices.length > 0 && remainingPayment > 0 && loopCounter < maxLoops) {
+        loopCounter++
         const pendingInvoice = state.pendingInvoices[0]
+        if (!pendingInvoice || pendingInvoice.balance <= 0) {
+          state.pendingInvoices.shift()
+          continue
+        }
         const allocationAmount = Math.min(remainingPayment, pendingInvoice.balance)
+        
+        if (allocationAmount <= 0) break
         
         const allocationId = `${payment.id}-${pendingInvoice.invoice.id}-${allocations.length}`
         
@@ -470,6 +488,8 @@ export function calculateExpectedDiscounts(
     const sortedSupplierInvoices = supplierInvoicesByDate.get(invoice.supplierId) || []
     const currentInvoiceIndex = sortedSupplierInvoices.findIndex(inv => inv.id === invoice.id)
     
+    if (currentInvoiceIndex === -1) continue
+    
     for (const booking of sortedBookingsForSupplier) {
       if (remainingInvoiceMT <= 0) break
       
@@ -481,17 +501,19 @@ export function calculateExpectedDiscounts(
       
       if (consumedByEarlier === undefined) {
         consumedByEarlier = 0
-        for (let i = 0; i < currentInvoiceIndex; i++) {
+        const maxIterations = Math.min(currentInvoiceIndex, 10000)
+        for (let i = 0; i < maxIterations; i++) {
           const earlierInv = sortedSupplierInvoices[i]
+          if (!earlierInv) break
           const earlierInvDate = new Date(earlierInv.invoiceDate)
           if (earlierInvDate >= consumeStartDate) {
-            consumedByEarlier += earlierInv.quantityMT
+            consumedByEarlier += earlierInv.quantityMT || 0
           }
         }
         bookingConsumptionCache.set(cacheKey, consumedByEarlier)
       }
       
-      const bookingRemaining = Math.max(0, booking.bookedMT - consumedByEarlier)
+      const bookingRemaining = Math.max(0, (booking.bookedMT || 0) - consumedByEarlier)
       
       if (bookingRemaining > 0 && booking.lockedRatePerMT) {
         const mtToConsumeFromBooking = Math.min(remainingInvoiceMT, bookingRemaining)
