@@ -113,31 +113,31 @@ export default function MTBookingsPage({
   }
 
   const calculateConsumedMT = (bookingId: string): number => {
-    return invoices
-      .filter(inv => {
-        const booking = mtBookings.find(b => b.id === bookingId)
-        if (!booking) return false
-        
-        const invDate = new Date(inv.invoiceDate)
-        const consumeStart = new Date(booking.consumeStartDate)
-        
-        return inv.supplierId === booking.supplierId && invDate >= consumeStart
-      })
-      .reduce((sum, inv) => {
-        const mtFromThisBooking = Math.min(
-          inv.quantityMT,
-          getRemainingMTForInvoice(bookingId, inv.id)
-        )
-        return sum + mtFromThisBooking
-      }, 0)
-  }
-
-  const getRemainingMTForInvoice = (bookingId: string, invoiceId: string): number => {
     const booking = mtBookings.find(b => b.id === bookingId)
     if (!booking) return 0
-    
-    const consumed = calculateConsumedMT(bookingId)
-    return Math.max(0, booking.bookedMT - consumed)
+
+    const eligibleInvoices = invoices
+      .filter(inv => {
+        const invDate = new Date(inv.invoiceDate)
+        const consumeStart = new Date(booking.consumeStartDate)
+        return inv.supplierId === booking.supplierId && invDate >= consumeStart
+      })
+      .sort((a, b) => {
+        const dateA = new Date(a.invoiceDate).getTime()
+        const dateB = new Date(b.invoiceDate).getTime()
+        return dateA - dateB
+      })
+
+    let totalConsumed = 0
+    for (const inv of eligibleInvoices) {
+      const remainingInBooking = booking.bookedMT - totalConsumed
+      if (remainingInBooking <= 0) break
+      
+      const mtFromThisInvoice = Math.min(inv.quantityMT, remainingInBooking)
+      totalConsumed += mtFromThisInvoice
+    }
+
+    return totalConsumed
   }
 
   const enrichedBookings = useMemo(() => {
