@@ -53,6 +53,7 @@ interface PaymentDetails {
   unallocatedAmount: number
   isAdvance: boolean
   totalCDEarned: number
+  totalPaymentCDEarned: number
   totalAdvanceCDEarned: number
   totalRegularCDEarned: number
   totalInvoiceCloseCDEarned: number
@@ -207,7 +208,8 @@ export default function PaymentDetailsPage({
         const totalRegularCDEarned = allocatedInvoices.reduce((sum, ai) => sum + ai.regularCDEarned, 0)
         const totalAdvanceCDEarned = allocatedAdvanceCDEarned + unallocatedAdvanceCDEarned
         const totalInvoiceCloseCDEarned = allocatedInvoices.reduce((sum, ai) => sum + ai.invoiceCloseCDEarned, 0)
-        const totalCDEarned = totalRegularCDEarned + totalAdvanceCDEarned
+        const totalPaymentCDEarned = totalRegularCDEarned + totalAdvanceCDEarned
+        const totalCDEarned = totalPaymentCDEarned + totalInvoiceCloseCDEarned
 
         return {
           payment,
@@ -217,6 +219,7 @@ export default function PaymentDetailsPage({
           unallocatedAmount,
           isAdvance: isAdvancePayment,
           totalCDEarned,
+          totalPaymentCDEarned,
           totalAdvanceCDEarned,
           totalRegularCDEarned,
           totalInvoiceCloseCDEarned
@@ -245,6 +248,7 @@ export default function PaymentDetailsPage({
     const totalAllocated = filteredPaymentDetails.reduce((sum, d) => sum + d.allocatedAmount, 0)
     const totalUnallocated = filteredPaymentDetails.reduce((sum, d) => sum + d.unallocatedAmount, 0)
     const totalCDEarned = filteredPaymentDetails.reduce((sum, d) => sum + d.totalCDEarned, 0)
+    const totalPaymentCDEarned = filteredPaymentDetails.reduce((sum, d) => sum + d.totalPaymentCDEarned, 0)
     const totalAdvanceCDEarned = filteredPaymentDetails.reduce((sum, d) => sum + d.totalAdvanceCDEarned, 0)
     const totalRegularCDEarned = filteredPaymentDetails.reduce((sum, d) => sum + d.totalRegularCDEarned, 0)
     const totalInvoiceCloseCDEarned = filteredPaymentDetails.reduce((sum, d) => sum + d.totalInvoiceCloseCDEarned, 0)
@@ -257,6 +261,7 @@ export default function PaymentDetailsPage({
       totalAllocated,
       totalUnallocated,
       totalCDEarned,
+      totalPaymentCDEarned,
       totalAdvanceCDEarned,
       totalRegularCDEarned,
       totalInvoiceCloseCDEarned,
@@ -467,7 +472,7 @@ export default function PaymentDetailsPage({
                       <div className="text-sm text-muted-foreground">Total CD Earned</div>
                       <Coins className="text-accent" size={16} />
                     </div>
-                    <div className="text-2xl font-bold text-accent">{formatCurrency(summaryStats.totalCDEarned + summaryStats.totalInvoiceCloseCDEarned)}</div>
+                    <div className="text-2xl font-bold text-accent">{formatCurrency(summaryStats.totalCDEarned)}</div>
                     <div className="text-xs text-muted-foreground mt-1">100%</div>
                   </div>
 
@@ -476,10 +481,10 @@ export default function PaymentDetailsPage({
                       <div className="text-sm text-muted-foreground">Payment CD</div>
                       <TrendUp className="text-success" size={16} weight="bold" />
                     </div>
-                    <div className="text-2xl font-bold text-success">{formatCurrency(summaryStats.totalAdvanceCDEarned + summaryStats.totalRegularCDEarned)}</div>
+                    <div className="text-2xl font-bold text-success">{formatCurrency(summaryStats.totalPaymentCDEarned)}</div>
                     <div className="text-xs text-muted-foreground mt-1">
-                      {(summaryStats.totalCDEarned + summaryStats.totalInvoiceCloseCDEarned) > 0 
-                        ? `${(((summaryStats.totalAdvanceCDEarned + summaryStats.totalRegularCDEarned) / (summaryStats.totalCDEarned + summaryStats.totalInvoiceCloseCDEarned)) * 100).toFixed(1)}%`
+                      {summaryStats.totalCDEarned > 0 
+                        ? `${((summaryStats.totalPaymentCDEarned / summaryStats.totalCDEarned) * 100).toFixed(1)}%`
                         : '0%'}
                     </div>
                   </div>
@@ -491,8 +496,8 @@ export default function PaymentDetailsPage({
                     </div>
                     <div className="text-2xl font-bold text-primary">{formatCurrency(summaryStats.totalInvoiceCloseCDEarned)}</div>
                     <div className="text-xs text-muted-foreground mt-1">
-                      {(summaryStats.totalCDEarned + summaryStats.totalInvoiceCloseCDEarned) > 0 
-                        ? `${((summaryStats.totalInvoiceCloseCDEarned / (summaryStats.totalCDEarned + summaryStats.totalInvoiceCloseCDEarned)) * 100).toFixed(1)}%`
+                      {summaryStats.totalCDEarned > 0 
+                        ? `${((summaryStats.totalInvoiceCloseCDEarned / summaryStats.totalCDEarned) * 100).toFixed(1)}%`
                         : '0%'}
                     </div>
                   </div>
