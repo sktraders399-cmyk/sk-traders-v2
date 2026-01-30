@@ -669,9 +669,8 @@ export default function PaymentDetailsPage({
                                 <span className="font-medium text-warning">{detail.supplier.advanceCDPercentage || 0}%</span>
                               </TableCell>
                               <TableCell className="text-right font-semibold text-warning">
-                                {formatCurrency(detail.unallocatedAdvanceCDEarned)}
                               </TableCell>
-                            </TableRow>
+                              </TableCell>
                           )}
                           {detail.totalCDEarned > 0 && (
                             <TableRow className="bg-accent/5">
