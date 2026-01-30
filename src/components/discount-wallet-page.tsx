@@ -438,6 +438,8 @@ export default function DiscountWalletPage({
       }>
     }>()
 
+    const processedPayments = new Set<string>()
+    
     for (const pd of filteredPending) {
       const isPaymentCDType = pd.type === 'paymentCD' || pd.type === 'advanceCD'
       const normalizedType = isPaymentCDType ? 'paymentCD' : pd.type
@@ -484,7 +486,6 @@ export default function DiscountWalletPage({
           group.expectedAmount += pd.expectedAmount
           group.receivedAmount += pd.receivedAmount
           group.pendingAmount += pd.pendingAmount
-          group.paymentAmount! += payment.amount
           
           let paymentBreakdownEntry = group.paymentBreakdown!.find(pb => pb.paymentId === payment.id)
           if (!paymentBreakdownEntry) {
@@ -500,6 +501,12 @@ export default function DiscountWalletPage({
               status: 'Pending'
             }
             group.paymentBreakdown!.push(paymentBreakdownEntry)
+            
+            const paymentKey = `${pd.supplierId}-${payment.id}`
+            if (!processedPayments.has(paymentKey)) {
+              group.paymentAmount! += payment.amount
+              processedPayments.add(paymentKey)
+            }
           }
           
           paymentBreakdownEntry.expectedAmount += pd.expectedAmount
