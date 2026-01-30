@@ -38,7 +38,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Plus, Pencil, Trash, BookBookmark, Lock } from '@phosphor-icons/react'
+import { Plus, Pencil, Trash, BookBookmark, Lock, Funnel, X } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { MTBooking, Supplier, FixedScheme, PurchaseInvoice } from '@/lib/types'
 
@@ -82,6 +82,9 @@ export default function MTBookingsPage({
   const [editingBooking, setEditingBooking] = useState<MTBooking | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [bookingToDelete, setBookingToDelete] = useState<MTBooking | null>(null)
+
+  const [filterSupplier, setFilterSupplier] = useState<string>('all')
+  const [filterStatus, setFilterStatus] = useState<string>('all')
 
   const [formData, setFormData] = useState<BookingFormData>({
     supplierId: '',
@@ -260,13 +263,39 @@ export default function MTBookingsPage({
     setBookingToDelete(null)
   }
 
+  const filteredBookings = useMemo(() => {
+    let filtered = [...enrichedBookings]
+
+    if (filterSupplier !== 'all') {
+      filtered = filtered.filter(b => b.supplierId === filterSupplier)
+    }
+
+    if (filterStatus !== 'all') {
+      filtered = filtered.filter(b => b.status === filterStatus)
+    }
+
+    return filtered
+  }, [enrichedBookings, filterSupplier, filterStatus])
+
   const sortedBookings = useMemo(() => {
-    return [...enrichedBookings].sort((a, b) => {
+    return [...filteredBookings].sort((a, b) => {
       const dateA = new Date(a.orderDate).getTime()
       const dateB = new Date(b.orderDate).getTime()
       return dateB - dateA
     })
-  }, [enrichedBookings])
+  }, [filteredBookings])
+
+  const handleClearFilters = () => {
+    setFilterSupplier('all')
+    setFilterStatus('all')
+  }
+
+  const activeFiltersCount = useMemo(() => {
+    let count = 0
+    if (filterSupplier !== 'all') count++
+    if (filterStatus !== 'all') count++
+    return count
+  }, [filterSupplier, filterStatus])
 
   return (
     <div className="space-y-responsive-lg">
@@ -301,6 +330,63 @@ export default function MTBookingsPage({
             </span>
           </div>
         )}
+
+        <div className="mb-responsive-md flex flex-wrap items-center gap-responsive-sm">
+          <div className="flex items-center gap-2">
+            <Funnel className="h-4 w-4 text-muted-foreground" weight="duotone" />
+            <span className="text-responsive-sm font-semibold text-foreground">Filters:</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Label className="text-responsive-xs text-muted-foreground">Supplier:</Label>
+            <Select value={filterSupplier} onValueChange={setFilterSupplier}>
+              <SelectTrigger className="w-48 h-9 text-responsive-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Suppliers</SelectItem>
+                {suppliers.map(supplier => (
+                  <SelectItem key={supplier.id} value={supplier.id}>
+                    {supplier.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Label className="text-responsive-xs text-muted-foreground">Status:</Label>
+            <Select value={filterStatus} onValueChange={setFilterStatus}>
+              <SelectTrigger className="w-40 h-9 text-responsive-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="Active">Active</SelectItem>
+                <SelectItem value="Consumed">Consumed</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {activeFiltersCount > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleClearFilters}
+              className="gap-2 h-9"
+            >
+              <X className="h-3.5 w-3.5" />
+              Clear Filters
+              <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
+                {activeFiltersCount}
+              </Badge>
+            </Button>
+          )}
+
+          <div className="ml-auto text-responsive-xs text-muted-foreground">
+            Showing <strong>{sortedBookings.length}</strong> of <strong>{enrichedBookings.length}</strong> bookings
+          </div>
+        </div>
 
         <div className="rounded-lg border border-border overflow-hidden">
           <Table>
