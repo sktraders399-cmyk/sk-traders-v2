@@ -123,7 +123,7 @@ export default function CDAtRiskReportPage({
     doc.text(`Rs ${formatAmount(summary.totalAtRisk)}`, 16, yPos + 15)
     
     doc.setFont('helvetica', 'bold')
-    doc.text('Payment CD Loss:', 70, yPos + 11)
+    doc.text('TOTAL CD RISK:', 70, yPos + 11)
     doc.setFont('helvetica', 'normal')
     doc.text(`Rs ${formatAmount(summary.totalPaymentCDAtCurrentSlab)}`, 70, yPos + 15)
     
@@ -161,7 +161,7 @@ export default function CDAtRiskReportPage({
 
     autoTable(doc, {
       startY: yPos + 28,
-      head: [['Invoice No', 'Supplier', 'Date', 'Days', 'Pending (Rs)', 'Payment CD Loss (Rs)', 'Invoice CD Loss (Rs)', 'Total Loss (Rs)', 'Next Slab', 'Next CD %']],
+      head: [['Invoice No', 'Supplier', 'Date', 'Days', 'Pending (Rs)', 'TOTAL CD RISK (Rs)', 'Invoice CD Loss (Rs)', 'CURRENT SLAB RISK (Rs)', 'Next Slab', 'Next CD %']],
       body: eligibleTableData.length > 0 ? eligibleTableData : [['No eligible invoices', '', '', '', '', '', '', '', '', '']],
       theme: 'grid',
       headStyles: { fillColor: [64, 44, 120], fontSize: 8, fontStyle: 'bold', halign: 'center' },
@@ -398,7 +398,7 @@ export default function CDAtRiskReportPage({
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Payment CD Loss</CardTitle>
+            <CardTitle className="text-sm font-medium">TOTAL CD RISK</CardTitle>
             <TrendDown className="h-4 w-4 text-warning" />
           </CardHeader>
           <CardContent>
@@ -469,9 +469,9 @@ export default function CDAtRiskReportPage({
                 <TableHead>Invoice Date</TableHead>
                 <TableHead className="text-right">Days</TableHead>
                 <TableHead className="text-right">Pending Amt</TableHead>
-                <TableHead className="text-right">Payment CD Loss</TableHead>
+                <TableHead className="text-right">TOTAL CD RISK</TableHead>
                 <TableHead className="text-right">Invoice CD Loss</TableHead>
-                <TableHead className="text-right">Total CD Loss</TableHead>
+                <TableHead className="text-right">CURRENT SLAB RISK</TableHead>
                 <TableHead className="text-right">Next Slab</TableHead>
                 <TableHead className="text-right">Next CD %</TableHead>
               </TableRow>
