@@ -419,64 +419,141 @@ export default function DiscountWalletPage({
       invoiceDetails: PendingDiscount[]
       isAnnual?: boolean
       earnedMonthDisplay?: string
+      paymentDate?: string
+      paymentAmount?: number
+      cdPercentage?: number
+      paymentId?: string
+      isPaymentWise?: boolean
     }>()
 
     for (const pd of filteredPending) {
-      const normalizedType = pd.type === 'advanceCD' ? 'paymentCD' : pd.type
+      const isPaymentCDType = pd.type === 'paymentCD' || pd.type === 'advanceCD'
+      const normalizedType = isPaymentCDType ? 'paymentCD' : pd.type
       
       const schemeName = normalizedType === 'paymentCD' ? 'Payment CD' : 
                         normalizedType === 'invoiceCloseCD' ? 'Invoice Close CD' : 
                         normalizedType === 'annual' ? 'Annual Target' :
                         pd.schemeName || 'Unknown'
       
-      const key = `${pd.supplierId}-${normalizedType}-${normalizedType === 'paymentCD' ? 'Payment CD' : schemeName}`
-      
-      if (!groups.has(key)) {
-        groups.set(key, {
-          ...pd,
-          id: key,
-          type: normalizedType,
-          schemeName,
-          expectedAmount: 0,
-          receivedAmount: 0,
-          pendingAmount: 0,
-          invoiceCount: 0,
-          invoices: [],
-          invoiceDetails: [],
-          eligibleQuantityMT: 0,
-          ratePerMT: 0,
-          isAnnual: pd.isAnnual,
-          earnedMonthDisplay: !selectedMonths.has('all') ? Array.from(selectedMonths).join(', ') : undefined
-        })
-      }
-
-      const group = groups.get(key)!
-      group.expectedAmount += pd.expectedAmount
-      group.receivedAmount += pd.receivedAmount
-      group.pendingAmount += pd.pendingAmount
-      group.eligibleQuantityMT += pd.eligibleQuantityMT
-      
-      if (!pd.isAnnual) {
-        if (pd.invoiceNo) {
-          group.invoiceCount += 1
-          group.invoices.push(pd.invoiceNo)
-          group.invoiceDetails.push({
+      if (isPaymentCDType) {
+        const expectedDiscount = expectedDiscounts.find(ed => ed.id === pd.id)
+        const paymentId = expectedDiscount?.paymentId
+        const payment = paymentId ? fyPayments.find(p => p.id === paymentId) : null
+        
+        if (payment) {
+          const key = `${pd.supplierId}-paymentCD-${payment.id}`
+          
+          if (!groups.has(key)) {
+            const supplier = supplierMap.get(pd.supplierId)
+            const advanceInfo = paymentAdvanceInfo.get(payment.id)
+            
+            let cdPercentage = 0
+            if (pd.type === 'advanceCD') {
+              cdPercentage = supplier?.advanceCDPercentage || 0
+            } else {
+              const allCDsForPayment = expectedDiscounts.filter(
+                ed => ed.paymentId === payment.id && (ed.type === 'paymentCD' || ed.type === 'advanceCD')
+              )
+              const totalCDForPayment = allCDsForPayment.reduce((sum, ed) => sum + ed.expectedAmount, 0)
+              if (payment.amount > 0 && totalCDForPayment > 0) {
+                cdPercentage = (totalCDForPayment / payment.amount) * 100
+              }
+            }
+            
+            groups.set(key, {
+              ...pd,
+              id: key,
+              type: normalizedType,
+              schemeName: 'Payment CD',
+              expectedAmount: 0,
+              receivedAmount: 0,
+              pendingAmount: 0,
+              invoiceCount: 0,
+              invoices: [],
+              invoiceDetails: [],
+              eligibleQuantityMT: 0,
+              ratePerMT: 0,
+              isAnnual: false,
+              earnedMonthDisplay: !selectedMonths.has('all') ? Array.from(selectedMonths).join(', ') : undefined,
+              paymentDate: payment.paymentDate,
+              paymentAmount: payment.amount,
+              cdPercentage: cdPercentage,
+              paymentId: payment.id,
+              isPaymentWise: true
+            })
+          }
+          
+          const group = groups.get(key)!
+          group.expectedAmount += pd.expectedAmount
+          group.receivedAmount += pd.receivedAmount
+          group.pendingAmount += pd.pendingAmount
+          
+          if (pd.invoiceNo) {
+            group.invoiceDetails.push({
+              ...pd,
+              type: normalizedType
+            })
+          }
+          
+          if (!group.earnedDate || new Date(pd.earnedDate) < new Date(group.earnedDate)) {
+            group.earnedDate = pd.earnedDate
+          }
+          
+          group.status = group.receivedAmount === 0 ? 'Pending' : 
+                         group.receivedAmount >= group.expectedAmount ? 'Received' : 
+                         'Partially Received'
+        }
+      } else {
+        const key = `${pd.supplierId}-${normalizedType}-${normalizedType === 'paymentCD' ? 'Payment CD' : schemeName}`
+        
+        if (!groups.has(key)) {
+          groups.set(key, {
             ...pd,
-            type: normalizedType
+            id: key,
+            type: normalizedType,
+            schemeName,
+            expectedAmount: 0,
+            receivedAmount: 0,
+            pendingAmount: 0,
+            invoiceCount: 0,
+            invoices: [],
+            invoiceDetails: [],
+            eligibleQuantityMT: 0,
+            ratePerMT: 0,
+            isAnnual: pd.isAnnual,
+            earnedMonthDisplay: !selectedMonths.has('all') ? Array.from(selectedMonths).join(', ') : undefined,
+            isPaymentWise: false
           })
         }
-      }
-      
-      if (!group.earnedDate || new Date(pd.earnedDate) < new Date(group.earnedDate)) {
-        group.earnedDate = pd.earnedDate
-      }
-      
-      group.status = group.receivedAmount === 0 ? 'Pending' : 
-                     group.receivedAmount >= group.expectedAmount ? 'Received' : 
-                     'Partially Received'
-      
-      if (group.eligibleQuantityMT > 0 && group.expectedAmount > 0) {
-        group.ratePerMT = group.expectedAmount / group.eligibleQuantityMT
+
+        const group = groups.get(key)!
+        group.expectedAmount += pd.expectedAmount
+        group.receivedAmount += pd.receivedAmount
+        group.pendingAmount += pd.pendingAmount
+        group.eligibleQuantityMT += pd.eligibleQuantityMT
+        
+        if (!pd.isAnnual) {
+          if (pd.invoiceNo) {
+            group.invoiceCount += 1
+            group.invoices.push(pd.invoiceNo)
+            group.invoiceDetails.push({
+              ...pd,
+              type: normalizedType
+            })
+          }
+        }
+        
+        if (!group.earnedDate || new Date(pd.earnedDate) < new Date(group.earnedDate)) {
+          group.earnedDate = pd.earnedDate
+        }
+        
+        group.status = group.receivedAmount === 0 ? 'Pending' : 
+                       group.receivedAmount >= group.expectedAmount ? 'Received' : 
+                       'Partially Received'
+        
+        if (group.eligibleQuantityMT > 0 && group.expectedAmount > 0) {
+          group.ratePerMT = group.expectedAmount / group.eligibleQuantityMT
+        }
       }
     }
 
@@ -487,7 +564,7 @@ export default function DiscountWalletPage({
       if (aOrder !== bOrder) return aOrder - bOrder
       return new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime()
     })
-  }, [filteredPending, selectedMonths])
+  }, [filteredPending, selectedMonths, expectedDiscounts, fyPayments, supplierMap, paymentAdvanceInfo, paymentAllocations])
 
   const fyDateRange = getFYDateRange(currentFY)
   const minDate = fyDateRange ? formatDateForInput(fyDateRange.startDate) : undefined
@@ -1094,9 +1171,9 @@ export default function DiscountWalletPage({
                   <TableRow>
                     <TableHead className="w-[50px]"></TableHead>
                     <TableHead>Supplier</TableHead>
-                    <TableHead>Scheme Name</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Invoice Count</TableHead>
+                    <TableHead>Payment Date / Scheme</TableHead>
+                    <TableHead>Type / CD %</TableHead>
+                    <TableHead>Details</TableHead>
                     <TableHead className="text-right">Expected</TableHead>
                     <TableHead className="text-right">Received</TableHead>
                     <TableHead className="text-right">Pending</TableHead>
@@ -1112,7 +1189,8 @@ export default function DiscountWalletPage({
                                      'Fixed Scheme'
                     const groupId = `${group.supplierId}-${group.type}-${group.schemeName}-${index}`
                     const isExpanded = expandedGroups.has(groupId)
-                    const canExpand = !group.isAnnual && group.invoiceCount > 0
+                    const canExpand = (!group.isAnnual && group.invoiceDetails && group.invoiceDetails.length > 0) || 
+                                     (group.isPaymentWise && group.invoiceDetails && group.invoiceDetails.length > 0)
                     
                     return (
                       <>
@@ -1143,13 +1221,33 @@ export default function DiscountWalletPage({
                             ) : null}
                           </TableCell>
                           <TableCell>{supplier?.name || 'Unknown'}</TableCell>
-                          <TableCell className="font-medium">{group.schemeName}</TableCell>
+                          <TableCell className="font-medium">
+                            {group.isPaymentWise ? (
+                              <div className="flex flex-col gap-0.5">
+                                <span className="text-sm">{new Date(group.paymentDate!).toLocaleDateString('en-IN')}</span>
+                                <span className="text-xs text-muted-foreground">Amount: {formatCurrency(group.paymentAmount!)}</span>
+                              </div>
+                            ) : (
+                              group.schemeName
+                            )}
+                          </TableCell>
                           <TableCell>
-                            <Badge variant="outline" className="text-xs">{typeLabel}</Badge>
+                            <div className="flex flex-col gap-1">
+                              <Badge variant="outline" className="text-xs w-fit">{typeLabel}</Badge>
+                              {group.isPaymentWise && group.cdPercentage && (
+                                <Badge variant="secondary" className="text-xs w-fit font-mono">
+                                  {group.cdPercentage.toFixed(2)}%
+                                </Badge>
+                              )}
+                            </div>
                           </TableCell>
                           <TableCell>
                             {group.isAnnual ? (
                               <Badge variant="secondary" className="text-xs font-mono">{formatMT(group.eligibleQuantityMT)} MT</Badge>
+                            ) : group.isPaymentWise ? (
+                              <Badge variant="secondary" className="text-xs font-mono">
+                                {group.invoiceDetails.length > 0 ? `${group.invoiceDetails.length} inv` : '-'}
+                              </Badge>
                             ) : (
                               <Badge variant="secondary" className="text-xs font-mono">{group.invoiceCount} inv</Badge>
                             )}
@@ -1189,7 +1287,10 @@ export default function DiscountWalletPage({
                                 >
                                   <div className="p-4">
                                     <div className="text-xs font-semibold text-muted-foreground mb-3 uppercase tracking-wider">
-                                      Individual Invoices ({group.invoiceCount})
+                                      {group.isPaymentWise 
+                                        ? `Invoice Allocations (${group.invoiceDetails.length})`
+                                        : `Individual Invoices (${group.invoiceCount})`
+                                      }
                                     </div>
                                     <div className="bg-card rounded-lg border overflow-hidden">
                                       <Table>
@@ -1197,7 +1298,8 @@ export default function DiscountWalletPage({
                                           <TableRow>
                                             <TableHead className="text-xs">Invoice No</TableHead>
                                             <TableHead className="text-xs">Invoice Date</TableHead>
-                                            <TableHead className="text-xs text-right">Qty (MT)</TableHead>
+                                            {!group.isPaymentWise && <TableHead className="text-xs text-right">Qty (MT)</TableHead>}
+                                            {group.isPaymentWise && <TableHead className="text-xs text-right">Allocated Amount</TableHead>}
                                             <TableHead className="text-xs text-right">Expected</TableHead>
                                             <TableHead className="text-xs text-right">Received</TableHead>
                                             <TableHead className="text-xs text-right">Pending</TableHead>
@@ -1207,34 +1309,48 @@ export default function DiscountWalletPage({
                                         <TableBody>
                                           {group.invoiceDetails
                                             .sort((a, b) => new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime())
-                                            .map((invoice, idx) => (
-                                            <motion.tr
-                                              key={`${invoice.invoiceNo}-${idx}`}
-                                              initial={{ opacity: 0, x: -10 }}
-                                              animate={{ 
-                                                opacity: 1, 
-                                                x: 0,
-                                                transition: {
-                                                  delay: idx * 0.03,
-                                                  duration: 0.2,
-                                                  ease: "easeOut"
-                                                }
-                                              }}
-                                              className="border-b border-border last:border-0"
-                                            >
-                                              <TableCell className="text-sm font-mono">{invoice.invoiceNo}</TableCell>
-                                              <TableCell className="text-sm">{invoice.invoiceDate ? new Date(invoice.invoiceDate).toLocaleDateString('en-IN') : '-'}</TableCell>
-                                              <TableCell className="text-sm text-right font-mono">{invoice.eligibleQuantityMT.toFixed(3)}</TableCell>
-                                              <TableCell className="text-sm text-right font-mono">{formatCurrency(invoice.expectedAmount)}</TableCell>
-                                              <TableCell className="text-sm text-right font-mono text-success">{formatCurrency(invoice.receivedAmount)}</TableCell>
-                                              <TableCell className="text-sm text-right font-mono text-warning">{formatCurrency(invoice.pendingAmount)}</TableCell>
-                                              <TableCell className="text-sm">
-                                                {invoice.status === 'Pending' && <Badge variant="outline" className="text-xs border-warning text-warning">Pending</Badge>}
-                                                {invoice.status === 'Partially Received' && <Badge className="text-xs bg-warning text-warning-foreground">Partial</Badge>}
-                                                {invoice.status === 'Received' && <Badge className="text-xs bg-success text-success-foreground">Received</Badge>}
-                                              </TableCell>
-                                            </motion.tr>
-                                          ))}
+                                            .map((invoice, idx) => {
+                                              const allocation = group.isPaymentWise 
+                                                ? paymentAllocations.find(pa => 
+                                                    pa.paymentId === group.paymentId && 
+                                                    pa.invoiceId === invoice.invoiceId
+                                                  )
+                                                : null
+                                              
+                                              return (
+                                                <motion.tr
+                                                  key={`${invoice.invoiceNo}-${idx}`}
+                                                  initial={{ opacity: 0, x: -10 }}
+                                                  animate={{ 
+                                                    opacity: 1, 
+                                                    x: 0,
+                                                    transition: {
+                                                      delay: idx * 0.03,
+                                                      duration: 0.2,
+                                                      ease: "easeOut"
+                                                    }
+                                                  }}
+                                                  className="border-b border-border last:border-0"
+                                                >
+                                                  <TableCell className="text-sm font-mono">{invoice.invoiceNo}</TableCell>
+                                                  <TableCell className="text-sm">{invoice.invoiceDate ? new Date(invoice.invoiceDate).toLocaleDateString('en-IN') : '-'}</TableCell>
+                                                  {!group.isPaymentWise && <TableCell className="text-sm text-right font-mono">{invoice.eligibleQuantityMT.toFixed(3)}</TableCell>}
+                                                  {group.isPaymentWise && (
+                                                    <TableCell className="text-sm text-right font-mono">
+                                                      {allocation ? formatCurrency(allocation.allocatedAmount) : '-'}
+                                                    </TableCell>
+                                                  )}
+                                                  <TableCell className="text-sm text-right font-mono">{formatCurrency(invoice.expectedAmount)}</TableCell>
+                                                  <TableCell className="text-sm text-right font-mono text-success">{formatCurrency(invoice.receivedAmount)}</TableCell>
+                                                  <TableCell className="text-sm text-right font-mono text-warning">{formatCurrency(invoice.pendingAmount)}</TableCell>
+                                                  <TableCell className="text-sm">
+                                                    {invoice.status === 'Pending' && <Badge variant="outline" className="text-xs border-warning text-warning">Pending</Badge>}
+                                                    {invoice.status === 'Partially Received' && <Badge className="text-xs bg-warning text-warning-foreground">Partial</Badge>}
+                                                    {invoice.status === 'Received' && <Badge className="text-xs bg-success text-success-foreground">Received</Badge>}
+                                                  </TableCell>
+                                                </motion.tr>
+                                              )
+                                            })}
                                         </TableBody>
                                       </Table>
                                     </div>
