@@ -593,7 +593,47 @@ export default function DiscountWalletPage({
         if (group.paymentBreakdown) {
           group.paymentBreakdown.forEach(pb => {
             if (pb.paymentAmount > 0) {
-              pb.cdPercentage = (pb.expectedAmount / pb.paymentAmount) * 100
+              const payment = fyPayments.find(p => p.id === pb.paymentId)
+              if (payment) {
+                const allocations = paymentAllocations.filter(pa => pa.paymentId === pb.paymentId)
+                const supplier = supplierMap.get(payment.supplierId)
+                
+                if (supplier && allocations.length > 0) {
+                  const paymentInfo = paymentAdvanceInfo.get(payment.id)
+                  let totalCDEarned = 0
+                  
+                  for (const allocation of allocations) {
+                    const invoice = fyInvoices.find(inv => inv.id === allocation.invoiceId)
+                    if (!invoice) continue
+                    
+                    const isAdvanceAllocation = paymentInfo?.allocationIsAdvanceMap.get(allocation.id) || false
+                    let cdPercentage = 0
+                    
+                    if (isAdvanceAllocation) {
+                      cdPercentage = supplier.advanceCDPercentage || 3
+                    } else {
+                      const paymentDate = new Date(payment.paymentDate)
+                      const invoiceDate = new Date(invoice.invoiceDate)
+                      const daysDiff = Math.floor((paymentDate.getTime() - invoiceDate.getTime()) / (1000 * 60 * 60 * 24))
+                      
+                      for (const rule of supplier.paymentCDRules) {
+                        if (daysDiff >= rule.minDays && daysDiff <= rule.maxDays) {
+                          cdPercentage = rule.percentageRate
+                          break
+                        }
+                      }
+                    }
+                    
+                    totalCDEarned += (allocation.allocatedAmount * cdPercentage / 100)
+                  }
+                  
+                  pb.cdPercentage = (totalCDEarned / pb.paymentAmount) * 100
+                } else {
+                  pb.cdPercentage = 0
+                }
+              } else {
+                pb.cdPercentage = 0
+              }
             } else {
               pb.cdPercentage = 0
             }
