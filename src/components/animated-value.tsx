@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect } from 'react'
 import { motion, useSpring, useTransform } from 'framer-motion'
 
 interface AnimatedValueProps {
@@ -9,8 +9,7 @@ interface AnimatedValueProps {
 }
 
 export function AnimatedValue({ value, formatFn, className, duration = 0.8 }: AnimatedValueProps) {
-  const [prevValue, setPrevValue] = useState(value)
-  const spring = useSpring(prevValue, { 
+  const spring = useSpring(value, { 
     stiffness: 100, 
     damping: 30,
     mass: 0.8
@@ -20,11 +19,8 @@ export function AnimatedValue({ value, formatFn, className, duration = 0.8 }: An
   )
 
   useEffect(() => {
-    if (value !== prevValue) {
-      spring.set(value)
-      setPrevValue(value)
-    }
-  }, [value, prevValue, spring])
+    spring.set(value)
+  }, [value])
 
   return (
     <motion.div
