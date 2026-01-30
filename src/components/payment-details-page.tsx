@@ -57,6 +57,7 @@ interface PaymentDetails {
   totalAdvanceCDEarned: number
   totalRegularCDEarned: number
   totalInvoiceCloseCDEarned: number
+  unallocatedAdvanceCDEarned: number
 }
 
 export default function PaymentDetailsPage({
@@ -191,14 +192,6 @@ export default function PaymentDetailsPage({
         })
         .filter((ai): ai is NonNullable<typeof ai> => ai !== null)
         
-        const unallocatedAdvanceCDEarned = payment.doNotApplyCD ? 0 : expectedDiscounts
-          .filter(ed => ed.paymentId === payment.id && ed.type === 'advanceCD' && ed.id.includes('unallocated'))
-          .reduce((sum, cd) => sum + cd.expectedAmount, 0)
-        
-        const allocatedAdvanceCDEarned = expectedDiscounts
-          .filter(ed => ed.paymentId === payment.id && ed.type === 'advanceCD' && !ed.id.includes('unallocated'))
-          .reduce((sum, cd) => sum + cd.expectedAmount, 0)
-
         const allocatedAmount = payAllocations.reduce((sum, a) => sum + a.allocatedAmount, 0)
         const unallocatedAmount = payment.amount - allocatedAmount
         
@@ -206,7 +199,14 @@ export default function PaymentDetailsPage({
           .filter(ed => ed.paymentId === payment.id && ed.type === 'paymentCD')
           .reduce((sum, cd) => sum + cd.expectedAmount, 0)
         
-        const totalAdvanceCDEarned = allocatedAdvanceCDEarned + unallocatedAdvanceCDEarned
+        const totalAdvanceCDEarned = payment.doNotApplyCD ? 0 : expectedDiscounts
+          .filter(ed => ed.paymentId === payment.id && ed.type === 'advanceCD')
+          .reduce((sum, cd) => sum + cd.expectedAmount, 0)
+        
+        const unallocatedAdvanceCDEarned = payment.doNotApplyCD ? 0 : expectedDiscounts
+          .filter(ed => ed.paymentId === payment.id && ed.type === 'advanceCD' && ed.id.includes('unallocated'))
+          .reduce((sum, cd) => sum + cd.expectedAmount, 0)
+        
         const totalInvoiceCloseCDEarned = allocatedInvoices.reduce((sum, ai) => sum + ai.invoiceCloseCDEarned, 0)
         const totalPaymentCDEarned = totalRegularCDEarned + totalAdvanceCDEarned
         const totalCDEarned = totalPaymentCDEarned + totalInvoiceCloseCDEarned
@@ -222,7 +222,8 @@ export default function PaymentDetailsPage({
           totalPaymentCDEarned,
           totalAdvanceCDEarned,
           totalRegularCDEarned,
-          totalInvoiceCloseCDEarned
+          totalInvoiceCloseCDEarned,
+          unallocatedAdvanceCDEarned
         }
       })
       .filter((detail): detail is NonNullable<typeof detail> => detail !== null)
@@ -668,7 +669,7 @@ export default function PaymentDetailsPage({
                                 <span className="font-medium text-warning">{detail.supplier.advanceCDPercentage || 0}%</span>
                               </TableCell>
                               <TableCell className="text-right font-semibold text-warning">
-                                {formatCurrency((detail.unallocatedAmount * (detail.supplier.advanceCDPercentage || 0)) / 100)}
+                                {formatCurrency(detail.unallocatedAdvanceCDEarned)}
                               </TableCell>
                             </TableRow>
                           )}
