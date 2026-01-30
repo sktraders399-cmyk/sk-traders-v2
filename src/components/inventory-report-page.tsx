@@ -47,7 +47,8 @@ export default function InventoryReportPage({
     const doc = new jsPDF('landscape')
     
     const formatAmount = (amount: number): string => {
-      return `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+      const formatted = amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+      return `Rs.${formatted}`
     }
     
     doc.setFontSize(18)

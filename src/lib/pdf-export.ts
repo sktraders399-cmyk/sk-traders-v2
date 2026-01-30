@@ -8,6 +8,11 @@ import {
 } from './types'
 import { formatCurrency, formatMT } from './calculations'
 
+function formatAmountForPDF(amount: number): string {
+  const formatted = amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  return `Rs.${formatted}`
+}
+
 interface PDFExportOptions {
   title: string
   fy: string
@@ -118,9 +123,9 @@ export function exportDiscountWalletPDF(
         pd.invoiceNo || pd.schemeName || '-',
         typeLabel,
         new Date(pd.earnedDate).toLocaleDateString('en-IN'),
-        pd.expectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-        pd.receivedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-        pd.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        formatAmountForPDF(pd.expectedAmount),
+        formatAmountForPDF(pd.receivedAmount),
+        formatAmountForPDF(pd.pendingAmount),
         pd.status
       ]
     })
