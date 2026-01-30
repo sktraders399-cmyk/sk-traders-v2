@@ -138,16 +138,16 @@ export default function CDAtRiskReportPage({
       format(new Date(data.invoiceDate), 'dd MMM yyyy'),
       `${data.daysSinceInvoice}d`,
       formatAmount(data.pendingAmount),
-      `${formatAmount(data.potentialPaymentCD)} (${data.expectedPaymentCDRate}%)`,
-      `${formatAmount(data.potentialInvoiceCloseCD)} (Rs ${data.expectedInvoiceCloseCDRate}/MT)`,
+      `${formatAmount(data.paymentCDRisk)} (${data.currentSlabPaymentCDRate}% → ${data.nextSlabPaymentCDRate}%)`,
+      `${formatAmount(data.invoiceCloseCDRisk)} (Rs ${data.currentSlabInvoiceCloseCDRate}/MT → Rs ${data.nextSlabInvoiceCloseCDRate}/MT)`,
       formatAmount(data.totalCDAtRisk),
       data.nextSlabDays > 0 ? `${data.nextSlabDays}d` : 'Max',
-      data.nextSlabPaymentCD > 0 ? `${data.nextSlabPaymentCD}%` : '-'
+      data.nextSlabPaymentCDRate > 0 ? `${data.nextSlabPaymentCDRate}%` : '-'
     ])
 
     autoTable(doc, {
       startY: yPos + 28,
-      head: [['Invoice No', 'Supplier', 'Date', 'Days', 'Pending (Rs)', 'Payment CD (Rs)', 'Invoice CD (Rs)', 'Total at Risk (Rs)', 'Next Slab', 'Next CD %']],
+      head: [['Invoice No', 'Supplier', 'Date', 'Days', 'Pending (Rs)', 'Payment CD Loss (Rs)', 'Invoice CD Loss (Rs)', 'Total Loss (Rs)', 'Next Slab', 'Next CD %']],
       body: eligibleTableData.length > 0 ? eligibleTableData : [['No eligible invoices', '', '', '', '', '', '', '', '', '']],
       theme: 'grid',
       headStyles: { fillColor: [64, 44, 120], fontSize: 8, fontStyle: 'bold', halign: 'center' },
@@ -217,11 +217,11 @@ export default function CDAtRiskReportPage({
       lastPaymentDate: null,
       daysElapsed: data.daysSinceInvoice,
       currentSlabDays: data.daysSinceInvoice,
-      currentCDRate: data.expectedPaymentCDRate,
+      currentCDRate: data.currentSlabPaymentCDRate,
       nextSlabDays: data.nextSlabDays || null,
-      nextCDRate: data.nextSlabPaymentCD || null,
+      nextCDRate: data.nextSlabPaymentCDRate || null,
       daysToNextSlab: data.nextSlabDays || null,
-      currentCDEarned: data.potentialPaymentCD + data.potentialInvoiceCloseCD,
+      currentCDEarned: data.paymentCDRisk + data.invoiceCloseCDRisk,
       potentialCDLoss: data.totalCDAtRisk,
       status: data.totalCDAtRisk > 10000 ? 'Critical' : 'At Risk'
     }))
@@ -440,9 +440,9 @@ export default function CDAtRiskReportPage({
                 <TableHead>Invoice Date</TableHead>
                 <TableHead className="text-right">Days</TableHead>
                 <TableHead className="text-right">Pending Amt</TableHead>
-                <TableHead className="text-right">Payment CD</TableHead>
-                <TableHead className="text-right">Invoice CD</TableHead>
-                <TableHead className="text-right">Total at Risk</TableHead>
+                <TableHead className="text-right">Payment CD Loss</TableHead>
+                <TableHead className="text-right">Invoice CD Loss</TableHead>
+                <TableHead className="text-right">Total CD Loss</TableHead>
                 <TableHead className="text-right">Next Slab</TableHead>
                 <TableHead className="text-right">Next CD %</TableHead>
               </TableRow>
@@ -469,17 +469,17 @@ export default function CDAtRiskReportPage({
                     </TableCell>
                     <TableCell className="text-right font-mono">
                       <div className="flex flex-col items-end">
-                        <span>{formatCurrency(data.potentialPaymentCD)}</span>
+                        <span>{formatCurrency(data.paymentCDRisk)}</span>
                         <span className="text-xs text-muted-foreground">
-                          ({data.expectedPaymentCDRate}%)
+                          ({data.currentSlabPaymentCDRate}% → {data.nextSlabPaymentCDRate}%)
                         </span>
                       </div>
                     </TableCell>
                     <TableCell className="text-right font-mono">
                       <div className="flex flex-col items-end">
-                        <span>{formatCurrency(data.potentialInvoiceCloseCD)}</span>
+                        <span>{formatCurrency(data.invoiceCloseCDRisk)}</span>
                         <span className="text-xs text-muted-foreground">
-                          (₹{data.expectedInvoiceCloseCDRate}/MT)
+                          (₹{data.currentSlabInvoiceCloseCDRate}/MT → ₹{data.nextSlabInvoiceCloseCDRate}/MT)
                         </span>
                       </div>
                     </TableCell>
@@ -498,9 +498,9 @@ export default function CDAtRiskReportPage({
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      {data.nextSlabPaymentCD > 0 ? (
+                      {data.nextSlabPaymentCDRate > 0 ? (
                         <span className="font-mono text-sm font-medium">
-                          {data.nextSlabPaymentCD}%
+                          {data.nextSlabPaymentCDRate}%
                         </span>
                       ) : (
                         <span className="text-xs text-muted-foreground">-</span>

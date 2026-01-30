@@ -1,3 +1,37 @@
+/*
+ * REPORT CALCULATIONS MODULE
+ * ==========================
+ * 
+ * This module contains calculation functions for reports that must remain consistent
+ * with the Dashboard and all other views.
+ * 
+ * CRITICAL: CD AT RISK CALCULATION (Single Source of Truth)
+ * ==========================================================
+ * 
+ * The CD at Risk calculation uses SLAB-DIFFERENCE logic:
+ * 
+ * Risk = (Current Slab CD - Next Slab CD)
+ * 
+ * This represents the LOSS due to slab downgrade, NOT the full potential CD amount.
+ * 
+ * Example:
+ *   - Invoice with pending ₹1,00,000
+ *   - Current slab: 0-7 days = 2.75% → ₹2,750
+ *   - Next slab: 8-10 days = 2.5% → ₹2,500
+ *   - CD at Risk = ₹2,750 - ₹2,500 = ₹250 (NOT ₹2,750)
+ * 
+ * This logic is used by:
+ *   - Dashboard → CD Expiry Alerts (cd-expiry-alert.tsx)
+ *   - CD at Risk Report → Summary & Details (cd-at-risk-report-page.tsx)
+ *   - All other views referencing CD risk
+ * 
+ * DO NOT create parallel/duplicate calculation logic elsewhere.
+ * DO NOT calculate CD risk as full CD amount.
+ * 
+ * The calculateCDAtRisk() function below is the ONLY place where
+ * total CD risk should be calculated.
+ */
+
 import {
   PurchaseInvoice,
   SalesInvoice,
@@ -43,14 +77,15 @@ export interface CDAtRisk {
   paidAmount: number
   pendingAmount: number
   daysSinceInvoice: number
-  expectedPaymentCDRate: number
-  expectedInvoiceCloseCDRate: number
-  potentialPaymentCD: number
-  potentialInvoiceCloseCD: number
+  currentSlabPaymentCDRate: number
+  currentSlabInvoiceCloseCDRate: number
+  nextSlabPaymentCDRate: number
+  nextSlabInvoiceCloseCDRate: number
+  paymentCDRisk: number
+  invoiceCloseCDRisk: number
   totalCDAtRisk: number
   nextSlabDays: number
-  nextSlabPaymentCD: number
-  nextSlabInvoiceCloseCD: number
+  daysUntilNextSlab: number
 }
 
 export function calculateInventoryReport(
@@ -161,6 +196,20 @@ export function calculateInventoryReport(
   return inventory.filter(inv => inv.openingStockMT > 0 || inv.totalPurchaseMT > 0 || inv.totalSalesMT > 0)
 }
 
+/**
+ * Calculate CD at Risk using slab-difference logic
+ * 
+ * IMPORTANT: This function calculates the LOSS due to slab downgrade,
+ * not the full potential CD amount.
+ * 
+ * For each invoice with pending amount:
+ * - Payment CD Risk = (Current Slab % × Pending) - (Next Slab % × Pending)
+ * - Invoice Close CD Risk = (Current Slab Rate/MT × Qty) - (Next Slab Rate/MT × Qty)
+ * - Total Risk = Payment CD Risk + Invoice Close CD Risk
+ * 
+ * This is the SINGLE SOURCE OF TRUTH for CD risk calculations.
+ * Used by Dashboard alerts and CD at Risk reports.
+ */
 export function calculateCDAtRisk(
   purchaseInvoices: PurchaseInvoice[],
   payments: Payment[],
@@ -194,11 +243,8 @@ export function calculateCDAtRisk(
         rule => daysSinceInvoice >= rule.minDays && daysSinceInvoice <= rule.maxDays
       )
 
-      const expectedPaymentCDRate = currentPaymentCDRule?.percentageRate || 0
-      const expectedInvoiceCloseCDRate = currentInvoiceCloseCDRule?.ratePerMT || 0
-
-      const potentialPaymentCD = (pendingAmount * expectedPaymentCDRate) / 100
-      const potentialInvoiceCloseCD = invoice.quantityMT * expectedInvoiceCloseCDRate
+      const currentSlabPaymentCDRate = currentPaymentCDRule?.percentageRate || 0
+      const currentSlabInvoiceCloseCDRate = currentInvoiceCloseCDRule?.ratePerMT || 0
 
       const nextPaymentCDSlab = supplier.paymentCDRules
         ?.filter(rule => rule.minDays > daysSinceInvoice)
@@ -208,7 +254,24 @@ export function calculateCDAtRisk(
         ?.filter(rule => rule.minDays > daysSinceInvoice)
         .sort((a, b) => a.minDays - b.minDays)[0]
 
+      const nextSlabPaymentCDRate = nextPaymentCDSlab?.percentageRate || 0
+      const nextSlabInvoiceCloseCDRate = nextInvoiceCloseCDSlab?.ratePerMT || 0
+
       const nextSlabDays = nextPaymentCDSlab?.minDays || nextInvoiceCloseCDSlab?.minDays || 0
+      const daysUntilNextSlab = nextSlabDays > 0 ? nextSlabDays - daysSinceInvoice : 0
+
+      // Calculate Payment CD risk (slab difference, not full amount)
+      const currentPaymentCD = (pendingAmount * currentSlabPaymentCDRate) / 100
+      const nextPaymentCD = (pendingAmount * nextSlabPaymentCDRate) / 100
+      const paymentCDRisk = currentPaymentCD - nextPaymentCD  // LOSS due to downgrade
+
+      // Calculate Invoice Close CD risk (slab difference, not full amount)
+      const currentInvoiceCloseCD = invoice.quantityMT * currentSlabInvoiceCloseCDRate
+      const nextInvoiceCloseCD = invoice.quantityMT * nextSlabInvoiceCloseCDRate
+      const invoiceCloseCDRisk = currentInvoiceCloseCD - nextInvoiceCloseCD  // LOSS due to downgrade
+
+      // Total risk is sum of both losses
+      const totalCDAtRisk = paymentCDRisk + invoiceCloseCDRisk
 
       cdAtRisk.push({
         invoiceId: invoice.id,
@@ -221,14 +284,15 @@ export function calculateCDAtRisk(
         paidAmount: allocatedAmount,
         pendingAmount,
         daysSinceInvoice,
-        expectedPaymentCDRate,
-        expectedInvoiceCloseCDRate,
-        potentialPaymentCD,
-        potentialInvoiceCloseCD,
-        totalCDAtRisk: potentialPaymentCD + potentialInvoiceCloseCD,
+        currentSlabPaymentCDRate,
+        currentSlabInvoiceCloseCDRate,
+        nextSlabPaymentCDRate,
+        nextSlabInvoiceCloseCDRate,
+        paymentCDRisk,
+        invoiceCloseCDRisk,
+        totalCDAtRisk,
         nextSlabDays,
-        nextSlabPaymentCD: nextPaymentCDSlab?.percentageRate || 0,
-        nextSlabInvoiceCloseCD: nextInvoiceCloseCDSlab?.ratePerMT || 0
+        daysUntilNextSlab
       })
     }
   })
