@@ -347,7 +347,7 @@ function App() {
     }
   }
 
-  const handleBackup = () => {
+  const handleBackup = useCallback(() => {
     const backup = createBackup(
       safeCurrentFY,
       safeSuppliers,
@@ -365,7 +365,21 @@ function App() {
     )
     downloadBackup(backup)
     toast.success('Backup downloaded successfully')
-  }
+  }, [
+    safeCurrentFY,
+    safeSuppliers,
+    safeCustomers,
+    safeItems,
+    safeInvoices,
+    safePayments,
+    safeReceivedDiscounts,
+    safeSalesInvoices,
+    safeCustomerPayments,
+    safeExpenseTypes,
+    safeExpenseEntries,
+    safeFixedSchemes,
+    safeMTBookings
+  ])
 
   const handleRestoreFile = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -423,12 +437,12 @@ function App() {
     return years
   }
 
-  const handleSettingsOpen = () => {
+  const handleSettingsOpen = useCallback(() => {
     setTempBusinessName(safeBusinessName)
     setTempFY(safeCurrentFY)
     setTempGstPercentage(safeGstPercentage.toString())
     setSettingsDialogOpen(true)
-  }
+  }, [safeBusinessName, safeCurrentFY, safeGstPercentage])
 
   const handleToggleLock = () => {
     setIsLocked((prev) => !prev)
@@ -581,7 +595,7 @@ function App() {
         toast.success(`Navigating to ${viewNames[action]}`, { duration: 1500 })
         break
     }
-  }, [totalDataCount])
+  }, [totalDataCount, handleBackup, handleSettingsOpen])
 
   useKeyboardShortcuts(handleShortcut, !settingsDialogOpen && !restoreDialogOpen && !shortcutsDialogOpen)
 
