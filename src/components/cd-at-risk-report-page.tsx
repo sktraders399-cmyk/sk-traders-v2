@@ -74,11 +74,15 @@ export default function CDAtRiskReportPage({
 
   const summary = useMemo(() => {
     const totalAtRisk = eligibleInvoices.reduce((sum, d) => sum + d.totalCDAtRisk, 0)
+    const totalPaymentCDRisk = eligibleInvoices.reduce((sum, d) => sum + d.paymentCDRisk, 0)
+    const totalInvoiceCDRisk = eligibleInvoices.reduce((sum, d) => sum + d.invoiceCloseCDRisk, 0)
     const totalPending = cdAtRiskData.reduce((sum, d) => sum + d.pendingAmount, 0)
     const criticalCount = eligibleInvoices.filter(d => d.totalCDAtRisk > 10000).length
 
     return {
       totalAtRisk,
+      totalPaymentCDRisk,
+      totalInvoiceCDRisk,
       totalPending,
       criticalCount,
       totalEligible: eligibleInvoices.length,
@@ -119,14 +123,24 @@ export default function CDAtRiskReportPage({
     doc.text(`Rs ${formatAmount(summary.totalAtRisk)}`, 16, yPos + 15)
     
     doc.setFont('helvetica', 'bold')
-    doc.text('Pending Amount:', 70, yPos + 11)
+    doc.text('Payment CD Loss:', 70, yPos + 11)
     doc.setFont('helvetica', 'normal')
-    doc.text(`Rs ${formatAmount(summary.totalPending)}`, 70, yPos + 15)
+    doc.text(`Rs ${formatAmount(summary.totalPaymentCDRisk)}`, 70, yPos + 15)
     
     doc.setFont('helvetica', 'bold')
-    doc.text('Eligible Invoices:', 135, yPos + 11)
+    doc.text('Invoice CD Loss:', 125, yPos + 11)
     doc.setFont('helvetica', 'normal')
-    doc.text(summary.totalEligible.toString(), 135, yPos + 15)
+    doc.text(`Rs ${formatAmount(summary.totalInvoiceCDRisk)}`, 125, yPos + 15)
+    
+    doc.setFont('helvetica', 'bold')
+    doc.text('Pending Amount:', 180, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(`Rs ${formatAmount(summary.totalPending)}`, 180, yPos + 15)
+    
+    doc.setFont('helvetica', 'bold')
+    doc.text('Eligible Invoices:', 235, yPos + 11)
+    doc.setFont('helvetica', 'normal')
+    doc.text(summary.totalEligible.toString(), 235, yPos + 15)
 
     doc.setFontSize(11)
     doc.setFont('helvetica', 'bold')
@@ -366,7 +380,7 @@ export default function CDAtRiskReportPage({
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-5">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total CD at Risk</CardTitle>
@@ -378,6 +392,21 @@ export default function CDAtRiskReportPage({
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               Potential discount loss
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Payment CD Loss</CardTitle>
+            <TrendDown className="h-4 w-4 text-warning" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-mono font-semibold text-warning">
+              {formatCurrency(summary.totalPaymentCDRisk)}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Payment slab downgrade
             </p>
           </CardContent>
         </Card>
