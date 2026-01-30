@@ -99,8 +99,9 @@ export default function MTBookingsPage({
     return supplier?.name || 'Unknown'
   }
 
-  const getActiveSchemeForDate = (supplierId: string, orderDate: string): FixedScheme | null => {
+  const getActiveSchemesForDate = (supplierId: string, orderDate: string): { schemes: any[], totalRate: number } => {
     const supplierSchemes = fixedSchemes.filter(fs => fs.supplierId === supplierId)
+    const activeSchemes: any[] = []
     
     for (const scheme of supplierSchemes) {
       const schemeFrom = new Date(scheme.fromDate)
@@ -108,11 +109,16 @@ export default function MTBookingsPage({
       const order = new Date(orderDate)
       
       if (order >= schemeFrom && order <= schemeTo) {
-        return scheme
+        activeSchemes.push({
+          schemeId: scheme.id,
+          schemeName: scheme.schemeName,
+          ratePerMT: scheme.ratePerMT
+        })
       }
     }
     
-    return null
+    const totalRate = activeSchemes.reduce((sum, s) => sum + s.ratePerMT, 0)
+    return { schemes: activeSchemes, totalRate }
   }
 
   const calculateConsumedMT = (bookingId: string): number => {
@@ -210,7 +216,7 @@ export default function MTBookingsPage({
       return
     }
 
-    const activeScheme = getActiveSchemeForDate(formData.supplierId, formData.orderDate)
+    const { schemes, totalRate } = getActiveSchemesForDate(formData.supplierId, formData.orderDate)
     
     if (editingBooking) {
       setMTBookings(prev => prev.map(booking =>
@@ -222,9 +228,8 @@ export default function MTBookingsPage({
               consumeStartDate: formData.consumeStartDate,
               bookedMT,
               notes: formData.notes,
-              lockedSchemeId: activeScheme?.id,
-              lockedRatePerMT: activeScheme?.ratePerMT,
-              lockedSchemeName: activeScheme?.schemeName
+              lockedSchemes: schemes,
+              totalLockedRate: totalRate
             }
           : booking
       ))
@@ -238,9 +243,8 @@ export default function MTBookingsPage({
         bookedMT,
         notes: formData.notes,
         fy: currentFY,
-        lockedSchemeId: activeScheme?.id,
-        lockedRatePerMT: activeScheme?.ratePerMT,
-        lockedSchemeName: activeScheme?.schemeName
+        lockedSchemes: schemes,
+        totalLockedRate: totalRate
       }
       setMTBookings(prev => [...prev, newBooking])
       toast.success('MT Booking created successfully')
@@ -433,17 +437,21 @@ export default function MTBookingsPage({
                       {booking.remainingMT.toFixed(3)}
                     </TableCell>
                     <TableCell className="text-responsive-sm">
-                      {booking.lockedSchemeName ? (
-                        <div className="flex items-center gap-1">
-                          <Lock className="h-3 w-3 text-primary" weight="fill" />
-                          <span>{booking.lockedSchemeName}</span>
+                      {booking.lockedSchemes && booking.lockedSchemes.length > 0 ? (
+                        <div className="flex flex-col gap-0.5">
+                          {booking.lockedSchemes.map((scheme, idx) => (
+                            <div key={idx} className="flex items-center gap-1">
+                              <Lock className="h-3 w-3 text-primary" weight="fill" />
+                              <span>{scheme.schemeName}</span>
+                            </div>
+                          ))}
                         </div>
                       ) : (
                         <span className="text-muted-foreground">No scheme</span>
                       )}
                     </TableCell>
                     <TableCell className="text-right font-mono text-responsive-sm">
-                      {booking.lockedRatePerMT ? formatCurrency(booking.lockedRatePerMT) : '-'}
+                      {booking.totalLockedRate ? formatCurrency(booking.totalLockedRate) : '-'}
                     </TableCell>
                     <TableCell>
                       <Badge
@@ -596,19 +604,23 @@ export default function MTBookingsPage({
               <div className="p-3 bg-muted/50 rounded-lg space-y-1">
                 <p className="text-xs font-semibold text-foreground">Locked Scheme Info:</p>
                 {(() => {
-                  const scheme = getActiveSchemeForDate(formData.supplierId, formData.orderDate)
-                  if (scheme) {
+                  const { schemes, totalRate } = getActiveSchemesForDate(formData.supplierId, formData.orderDate)
+                  if (schemes.length > 0) {
                     return (
-                      <div className="text-xs text-muted-foreground space-y-0.5">
-                        <p><strong>Scheme:</strong> {scheme.schemeName}</p>
-                        <p><strong>Rate:</strong> {formatCurrency(scheme.ratePerMT)}/MT</p>
-                        <p><strong>Valid:</strong> {formatDate(scheme.fromDate)} to {formatDate(scheme.toDate)}</p>
+                      <div className="text-xs text-muted-foreground space-y-1">
+                        {schemes.map((scheme, idx) => (
+                          <div key={idx} className="flex items-center gap-1">
+                            <Lock className="h-3 w-3 text-primary" weight="fill" />
+                            <span><strong>{scheme.schemeName}:</strong> {formatCurrency(scheme.ratePerMT)}/MT</span>
+                          </div>
+                        ))}
+                        <p className="pt-1 font-semibold text-foreground"><strong>Total Rate:</strong> {formatCurrency(totalRate)}/MT</p>
                       </div>
                     )
                   } else {
                     return (
                       <p className="text-xs text-warning">
-                        ⚠️ No active scheme found for this supplier on {formatDate(formData.orderDate)}
+                        ⚠️ No active schemes found for this supplier on {formatDate(formData.orderDate)}
                       </p>
                     )
                   }

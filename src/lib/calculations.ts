@@ -515,23 +515,25 @@ export function calculateExpectedDiscounts(
       
       const bookingRemaining = Math.max(0, (booking.bookedMT || 0) - consumedByEarlier)
       
-      if (bookingRemaining > 0 && booking.lockedRatePerMT) {
+      if (bookingRemaining > 0 && booking.lockedSchemes && booking.lockedSchemes.length > 0) {
         const mtToConsumeFromBooking = Math.min(remainingInvoiceMT, bookingRemaining)
         
-        expectedDiscounts.push({
-          id: `fixedScheme-booking-${invoice.id}-${booking.id}`,
-          supplierId: supplier.id,
-          invoiceId: invoice.id,
-          schemeId: booking.lockedSchemeId,
-          type: 'fixedScheme',
-          earnedDate: invoice.orderDate || invoice.invoiceDate,
-          invoiceDate: invoice.invoiceDate,
-          eligibleQuantityMT: mtToConsumeFromBooking,
-          ratePerMT: booking.lockedRatePerMT,
-          expectedAmount: mtToConsumeFromBooking * booking.lockedRatePerMT,
-          invoiceNo: invoice.invoiceNo,
-          schemeName: booking.lockedSchemeName || 'Booked MT'
-        })
+        for (const lockedScheme of booking.lockedSchemes) {
+          expectedDiscounts.push({
+            id: `fixedScheme-booking-${invoice.id}-${booking.id}-${lockedScheme.schemeId}`,
+            supplierId: supplier.id,
+            invoiceId: invoice.id,
+            schemeId: lockedScheme.schemeId,
+            type: 'fixedScheme',
+            earnedDate: invoice.orderDate || invoice.invoiceDate,
+            invoiceDate: invoice.invoiceDate,
+            eligibleQuantityMT: mtToConsumeFromBooking,
+            ratePerMT: lockedScheme.ratePerMT,
+            expectedAmount: mtToConsumeFromBooking * lockedScheme.ratePerMT,
+            invoiceNo: invoice.invoiceNo,
+            schemeName: lockedScheme.schemeName || 'Booked MT'
+          })
+        }
         
         remainingInvoiceMT -= mtToConsumeFromBooking
         

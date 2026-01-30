@@ -215,6 +215,12 @@ export interface ExpenseEntry {
   fy: string
 }
 
+export interface LockedScheme {
+  schemeId: string
+  schemeName: string
+  ratePerMT: number
+}
+
 export interface MTBooking {
   id: string
   supplierId: string
@@ -223,9 +229,8 @@ export interface MTBooking {
   bookedMT: number
   notes?: string
   fy: string
-  lockedSchemeId?: string
-  lockedRatePerMT?: number
-  lockedSchemeName?: string
+  lockedSchemes?: LockedScheme[]
+  totalLockedRate?: number
 }
 
 export interface MTBookingConsumption {
