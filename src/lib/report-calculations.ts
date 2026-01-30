@@ -86,6 +86,7 @@ export interface CDAtRisk {
   totalCDAtRisk: number
   nextSlabDays: number
   daysUntilNextSlab: number
+  totalPaymentCDAtCurrentSlab: number
 }
 
 export function calculateInventoryReport(
@@ -260,6 +261,9 @@ export function calculateCDAtRisk(
       const nextSlabDays = nextPaymentCDSlab?.minDays || nextInvoiceCloseCDSlab?.minDays || 0
       const daysUntilNextSlab = nextSlabDays > 0 ? nextSlabDays - daysSinceInvoice : 0
 
+      // Calculate total Payment CD at current slab (full amount)
+      const totalPaymentCDAtCurrentSlab = (pendingAmount * currentSlabPaymentCDRate) / 100
+      
       // Calculate Payment CD risk (slab difference, not full amount)
       const currentPaymentCD = (pendingAmount * currentSlabPaymentCDRate) / 100
       const nextPaymentCD = (pendingAmount * nextSlabPaymentCDRate) / 100
@@ -292,7 +296,8 @@ export function calculateCDAtRisk(
         invoiceCloseCDRisk,
         totalCDAtRisk,
         nextSlabDays,
-        daysUntilNextSlab
+        daysUntilNextSlab,
+        totalPaymentCDAtCurrentSlab
       })
     }
   })

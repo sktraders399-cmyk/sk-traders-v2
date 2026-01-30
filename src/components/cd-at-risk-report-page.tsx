@@ -74,14 +74,14 @@ export default function CDAtRiskReportPage({
 
   const summary = useMemo(() => {
     const totalAtRisk = eligibleInvoices.reduce((sum, d) => sum + d.totalCDAtRisk, 0)
-    const totalPaymentCDRisk = eligibleInvoices.reduce((sum, d) => sum + d.paymentCDRisk, 0)
+    const totalPaymentCDAtCurrentSlab = eligibleInvoices.reduce((sum, d) => sum + d.totalPaymentCDAtCurrentSlab, 0)
     const totalInvoiceCDRisk = eligibleInvoices.reduce((sum, d) => sum + d.invoiceCloseCDRisk, 0)
     const totalPending = cdAtRiskData.reduce((sum, d) => sum + d.pendingAmount, 0)
     const criticalCount = eligibleInvoices.filter(d => d.totalCDAtRisk > 10000).length
 
     return {
       totalAtRisk,
-      totalPaymentCDRisk,
+      totalPaymentCDAtCurrentSlab,
       totalInvoiceCDRisk,
       totalPending,
       criticalCount,
@@ -125,7 +125,7 @@ export default function CDAtRiskReportPage({
     doc.setFont('helvetica', 'bold')
     doc.text('Payment CD Loss:', 70, yPos + 11)
     doc.setFont('helvetica', 'normal')
-    doc.text(`Rs ${formatAmount(summary.totalPaymentCDRisk)}`, 70, yPos + 15)
+    doc.text(`Rs ${formatAmount(summary.totalPaymentCDAtCurrentSlab)}`, 70, yPos + 15)
     
     doc.setFont('helvetica', 'bold')
     doc.text('Invoice CD Loss:', 125, yPos + 11)
@@ -152,7 +152,7 @@ export default function CDAtRiskReportPage({
       format(new Date(data.invoiceDate), 'dd MMM yyyy'),
       `${data.daysSinceInvoice}d`,
       formatAmount(data.pendingAmount),
-      `${formatAmount(data.paymentCDRisk)} (${data.currentSlabPaymentCDRate}% → ${data.nextSlabPaymentCDRate}%)`,
+      `${formatAmount(data.totalPaymentCDAtCurrentSlab)} (${data.currentSlabPaymentCDRate}%)`,
       `${formatAmount(data.invoiceCloseCDRisk)} (Rs ${data.currentSlabInvoiceCloseCDRate}/MT → Rs ${data.nextSlabInvoiceCloseCDRate}/MT)`,
       formatAmount(data.totalCDAtRisk),
       data.nextSlabDays > 0 ? `${data.nextSlabDays}d` : 'Max',
@@ -403,10 +403,10 @@ export default function CDAtRiskReportPage({
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-mono font-semibold text-warning">
-              {formatCurrency(summary.totalPaymentCDRisk)}
+              {formatCurrency(summary.totalPaymentCDAtCurrentSlab)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Payment slab downgrade
+              Total CD at current slab
             </p>
           </CardContent>
         </Card>
@@ -498,9 +498,9 @@ export default function CDAtRiskReportPage({
                     </TableCell>
                     <TableCell className="text-right font-mono">
                       <div className="flex flex-col items-end">
-                        <span>{formatCurrency(data.paymentCDRisk)}</span>
+                        <span>{formatCurrency(data.totalPaymentCDAtCurrentSlab)}</span>
                         <span className="text-xs text-muted-foreground">
-                          ({data.currentSlabPaymentCDRate}% → {data.nextSlabPaymentCDRate}%)
+                          ({data.currentSlabPaymentCDRate}%)
                         </span>
                       </div>
                     </TableCell>
