@@ -118,29 +118,25 @@ export default function CDAtRiskReportPage({
     doc.text('SUMMARY', 16, yPos + 5)
     
     doc.setFontSize(10)
-    doc.text('Total CD at Risk:', 16, yPos + 11)
+    doc.setFont('helvetica', 'bold')
+    doc.text('TOTAL CD RISK:', 16, yPos + 11)
     doc.setFont('helvetica', 'normal')
-    doc.text(`Rs ${formatAmount(summary.totalAtRisk)}`, 16, yPos + 15)
+    doc.text(`Rs ${formatAmount(summary.totalPaymentCDAtCurrentSlab)}`, 16, yPos + 15)
     
     doc.setFont('helvetica', 'bold')
-    doc.text('TOTAL CD RISK:', 70, yPos + 11)
+    doc.text('Invoice CD Loss:', 80, yPos + 11)
     doc.setFont('helvetica', 'normal')
-    doc.text(`Rs ${formatAmount(summary.totalPaymentCDAtCurrentSlab)}`, 70, yPos + 15)
+    doc.text(`Rs ${formatAmount(summary.totalInvoiceCDRisk)}`, 80, yPos + 15)
     
     doc.setFont('helvetica', 'bold')
-    doc.text('Invoice CD Loss:', 125, yPos + 11)
+    doc.text('Pending Amount:', 145, yPos + 11)
     doc.setFont('helvetica', 'normal')
-    doc.text(`Rs ${formatAmount(summary.totalInvoiceCDRisk)}`, 125, yPos + 15)
+    doc.text(`Rs ${formatAmount(summary.totalPending)}`, 145, yPos + 15)
     
     doc.setFont('helvetica', 'bold')
-    doc.text('Pending Amount:', 180, yPos + 11)
+    doc.text('Eligible Invoices:', 210, yPos + 11)
     doc.setFont('helvetica', 'normal')
-    doc.text(`Rs ${formatAmount(summary.totalPending)}`, 180, yPos + 15)
-    
-    doc.setFont('helvetica', 'bold')
-    doc.text('Eligible Invoices:', 235, yPos + 11)
-    doc.setFont('helvetica', 'normal')
-    doc.text(summary.totalEligible.toString(), 235, yPos + 15)
+    doc.text(summary.totalEligible.toString(), 210, yPos + 15)
 
     doc.setFontSize(11)
     doc.setFont('helvetica', 'bold')
@@ -380,22 +376,7 @@ export default function CDAtRiskReportPage({
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-5">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total CD at Risk</CardTitle>
-            <Warning className="h-4 w-4 text-warning" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-mono font-semibold text-warning">
-              {formatCurrency(summary.totalAtRisk)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Potential discount loss
-            </p>
-          </CardContent>
-        </Card>
-
+      <div className="grid gap-4 md:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">TOTAL CD RISK</CardTitle>
@@ -406,7 +387,7 @@ export default function CDAtRiskReportPage({
               {formatCurrency(summary.totalPaymentCDAtCurrentSlab)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Total CD at current slab
+              Payment CD at risk
             </p>
           </CardContent>
         </Card>
