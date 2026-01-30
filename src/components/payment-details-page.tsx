@@ -207,7 +207,7 @@ export default function PaymentDetailsPage({
         const totalRegularCDEarned = allocatedInvoices.reduce((sum, ai) => sum + ai.regularCDEarned, 0)
         const totalAdvanceCDEarned = allocatedAdvanceCDEarned + unallocatedAdvanceCDEarned
         const totalInvoiceCloseCDEarned = allocatedInvoices.reduce((sum, ai) => sum + ai.invoiceCloseCDEarned, 0)
-        const totalCDEarned = totalRegularCDEarned + totalAdvanceCDEarned + totalInvoiceCloseCDEarned
+        const totalCDEarned = totalRegularCDEarned + totalAdvanceCDEarned
 
         return {
           payment,
