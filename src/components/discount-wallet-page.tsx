@@ -457,14 +457,14 @@ export default function DiscountWalletPage({
       group.eligibleQuantityMT += pd.eligibleQuantityMT
       
       if (!pd.isAnnual) {
-        group.invoiceCount += 1
         if (pd.invoiceNo) {
+          group.invoiceCount += 1
           group.invoices.push(pd.invoiceNo)
+          group.invoiceDetails.push({
+            ...pd,
+            type: normalizedType
+          })
         }
-        group.invoiceDetails.push({
-          ...pd,
-          type: normalizedType
-        })
       }
       
       if (!group.earnedDate || new Date(pd.earnedDate) < new Date(group.earnedDate)) {
