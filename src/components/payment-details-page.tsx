@@ -116,25 +116,19 @@ export default function PaymentDetailsPage({
           )
           const days = Math.max(0, calculatedDays)
           
-          let regularCDPercentage = 0
-          let advanceCDEarnedForAlloc = 0
-          let regularCDEarnedForAlloc = 0
+          const advanceCDForThisAlloc = expectedDiscounts.find(
+            ed => ed.id === `advanceCD-${alloc.id}` && ed.type === 'advanceCD'
+          )
+          const regularCDForThisAlloc = expectedDiscounts.find(
+            ed => ed.id === `paymentCD-${alloc.id}` && ed.type === 'paymentCD'
+          )
           
-          if (payment.doNotApplyCD) {
-            regularCDPercentage = 0
-            advanceCDEarnedForAlloc = 0
-            regularCDEarnedForAlloc = 0
-          } else if (wasAdvanceAllocation) {
-            regularCDPercentage = 0
-            advanceCDEarnedForAlloc = (alloc.allocatedAmount * advanceCDPercentage) / 100
-            regularCDEarnedForAlloc = 0
-          } else {
-            const paymentCDRule = supplier.paymentCDRules?.find(
-              rule => days >= rule.minDays && days <= rule.maxDays
-            )
-            regularCDPercentage = paymentCDRule?.percentageRate || 0
-            advanceCDEarnedForAlloc = 0
-            regularCDEarnedForAlloc = (alloc.allocatedAmount * regularCDPercentage) / 100
+          const advanceCDEarnedForAlloc = advanceCDForThisAlloc?.expectedAmount || 0
+          const regularCDEarnedForAlloc = regularCDForThisAlloc?.expectedAmount || 0
+          
+          let regularCDPercentage = 0
+          if (regularCDEarnedForAlloc > 0 && alloc.allocatedAmount > 0) {
+            regularCDPercentage = (regularCDEarnedForAlloc / alloc.allocatedAmount) * 100
           }
           
           const cdEarned = advanceCDEarnedForAlloc + regularCDEarnedForAlloc
@@ -201,11 +195,17 @@ export default function PaymentDetailsPage({
           .filter(ed => ed.paymentId === payment.id && ed.type === 'advanceCD' && ed.id.includes('unallocated'))
           .reduce((sum, cd) => sum + cd.expectedAmount, 0)
         
-        const allocatedAdvanceCDEarned = allocatedInvoices.reduce((sum, ai) => sum + ai.advanceCDEarned, 0)
+        const allocatedAdvanceCDEarned = expectedDiscounts
+          .filter(ed => ed.paymentId === payment.id && ed.type === 'advanceCD' && !ed.id.includes('unallocated'))
+          .reduce((sum, cd) => sum + cd.expectedAmount, 0)
 
         const allocatedAmount = payAllocations.reduce((sum, a) => sum + a.allocatedAmount, 0)
         const unallocatedAmount = payment.amount - allocatedAmount
-        const totalRegularCDEarned = allocatedInvoices.reduce((sum, ai) => sum + ai.regularCDEarned, 0)
+        
+        const totalRegularCDEarned = expectedDiscounts
+          .filter(ed => ed.paymentId === payment.id && ed.type === 'paymentCD')
+          .reduce((sum, cd) => sum + cd.expectedAmount, 0)
+        
         const totalAdvanceCDEarned = allocatedAdvanceCDEarned + unallocatedAdvanceCDEarned
         const totalInvoiceCloseCDEarned = allocatedInvoices.reduce((sum, ai) => sum + ai.invoiceCloseCDEarned, 0)
         const totalPaymentCDEarned = totalRegularCDEarned + totalAdvanceCDEarned
