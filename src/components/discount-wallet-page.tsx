@@ -814,7 +814,7 @@ export default function DiscountWalletPage({
               )}
 
               <div className="space-y-2">
-                <Label htmlFor="discountReceivedDate">Discount Received Date</Label>
+                  required 
                 <Input 
                   id="discountReceivedDate" 
                   name="discountReceivedDate" 
@@ -826,9 +826,9 @@ export default function DiscountWalletPage({
                 />
                 <p className="text-xs text-muted-foreground">Must be within {currentFY}</p>
               </div>
-
+                  defaultValue={editingDiscount ? editingDiscount.amount : undefined}
               <div className="space-y-2">
-                <Label htmlFor="amount">Amount (₹)</Label>
+                />
                 <Input 
                   id="amount" 
                   name="amount" 
@@ -837,15 +837,15 @@ export default function DiscountWalletPage({
                   defaultValue={editingDiscount ? editingDiscount.amount : undefined}
                   required 
                 />
-              </div>
+                  defaultValue={editingDiscount ? editingDiscount.notes : undefined}
 
               <div className="space-y-2">
-                <Label htmlFor="notes">Notes</Label>
+
                 <Textarea 
-                  id="notes" 
+                {editingDiscount ? 'Update Discount' : 'Record Discount'}
                   name="notes" 
                   placeholder="Optional notes..."
-                  defaultValue={editingDiscount ? editingDiscount.notes : undefined}
+          </DialogContent>
                 />
               </div>
 
@@ -1522,9 +1522,6 @@ export default function DiscountWalletPage({
                             <TableCell className="text-right font-mono font-semibold">{formatCurrency(rd.amount)}</TableCell>
                             <TableCell className="text-right font-mono text-success">{formatCurrency(allocatedAmt)}</TableCell>
                             <TableCell className="text-right font-mono text-accent">{formatCurrency(advanceAmt)}</TableCell>
-                            <TableCell>
-                              {advanceAmt > 0 ? (
-                                <Badge className="bg-accent text-accent-foreground">Advance</Badge>
                               ) : (
                                 <Badge className="bg-success text-success-foreground">Allocated</Badge>
                               )}
@@ -1543,11 +1540,6 @@ export default function DiscountWalletPage({
                                   variant="ghost" 
                                   size="sm"
                                   onClick={() => handleDelete(rd.id)}
-                                  title="Delete"
-                                >
-                                  <Trash size={16} className="text-destructive" />
-                                </Button>
-                              </div>
                             </TableCell>
                           </TableRow>
                           <AnimatePresence>
@@ -1557,6 +1549,11 @@ export default function DiscountWalletPage({
                                   <motion.div
                                     initial={{ height: 0, opacity: 0 }}
                                     animate={{ 
+                                      height: "auto", 
+                                      opacity: 1,
+                                      transition: {
+                                        height: { 
+                                          type: "spring",
                                       height: "auto", 
                                       opacity: 1,
                                       transition: {
