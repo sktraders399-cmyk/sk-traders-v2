@@ -444,22 +444,6 @@ export default function DiscountWalletPage({
           const key = `${pd.supplierId}-paymentCD-${payment.id}`
           
           if (!groups.has(key)) {
-            const supplier = supplierMap.get(pd.supplierId)
-            const advanceInfo = paymentAdvanceInfo.get(payment.id)
-            
-            let cdPercentage = 0
-            if (pd.type === 'advanceCD') {
-              cdPercentage = supplier?.advanceCDPercentage || 0
-            } else {
-              const allCDsForPayment = expectedDiscounts.filter(
-                ed => ed.paymentId === payment.id && (ed.type === 'paymentCD' || ed.type === 'advanceCD')
-              )
-              const totalCDForPayment = allCDsForPayment.reduce((sum, ed) => sum + ed.expectedAmount, 0)
-              if (payment.amount > 0 && totalCDForPayment > 0) {
-                cdPercentage = (totalCDForPayment / payment.amount) * 100
-              }
-            }
-            
             groups.set(key, {
               ...pd,
               id: key,
@@ -477,7 +461,7 @@ export default function DiscountWalletPage({
               earnedMonthDisplay: !selectedMonths.has('all') ? Array.from(selectedMonths).join(', ') : undefined,
               paymentDate: payment.paymentDate,
               paymentAmount: payment.amount,
-              cdPercentage: cdPercentage,
+              cdPercentage: 0,
               paymentId: payment.id,
               isPaymentWise: true
             })
@@ -557,7 +541,15 @@ export default function DiscountWalletPage({
       }
     }
 
-    return Array.from(groups.values()).sort((a, b) => {
+    const result = Array.from(groups.values())
+    
+    result.forEach(group => {
+      if (group.isPaymentWise && group.paymentAmount && group.paymentAmount > 0) {
+        group.cdPercentage = (group.expectedAmount / group.paymentAmount) * 100
+      }
+    })
+    
+    return result.sort((a, b) => {
       const typeOrder = { 'paymentCD': 1, 'invoiceCloseCD': 2, 'fixedScheme': 3, 'annual': 4 }
       const aOrder = typeOrder[a.type] || 99
       const bOrder = typeOrder[b.type] || 99
