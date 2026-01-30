@@ -541,9 +541,9 @@ export function calculateExpectedDiscounts(
     }
     
     if (remainingInvoiceMT > 0) {
-      const applicableSchemes = fixedSchemes.filter(scheme => scheme.supplierId === supplier.id)
-      
-      for (const scheme of applicableSchemes) {
+      const applicableSchemes = fixedSchemes.filter(scheme => {
+        if (scheme.supplierId !== supplier.id) return false
+        
         const dateBasis = scheme.dateBasis || 'orderDate'
         const dateForSchemeEligibility = dateBasis === 'invoiceDate' 
           ? invoice.invoiceDate 
@@ -553,22 +553,29 @@ export function calculateExpectedDiscounts(
         const fromDate = new Date(scheme.fromDate)
         const toDate = new Date(scheme.toDate)
         
-        if (checkDate >= fromDate && checkDate <= toDate) {
-          expectedDiscounts.push({
-            id: `fixedScheme-${invoice.id}-${scheme.id}`,
-            supplierId: supplier.id,
-            invoiceId: invoice.id,
-            schemeId: scheme.id,
-            type: 'fixedScheme',
-            earnedDate: dateForSchemeEligibility,
-            invoiceDate: invoice.invoiceDate,
-            eligibleQuantityMT: remainingInvoiceMT,
-            ratePerMT: scheme.ratePerMT,
-            expectedAmount: remainingInvoiceMT * scheme.ratePerMT,
-            invoiceNo: invoice.invoiceNo,
-            schemeName: scheme.schemeName
-          })
-        }
+        return checkDate >= fromDate && checkDate <= toDate
+      })
+      
+      for (const scheme of applicableSchemes) {
+        const dateBasis = scheme.dateBasis || 'orderDate'
+        const dateForSchemeEligibility = dateBasis === 'invoiceDate' 
+          ? invoice.invoiceDate 
+          : (invoice.orderDate || invoice.invoiceDate)
+        
+        expectedDiscounts.push({
+          id: `fixedScheme-${invoice.id}-${scheme.id}`,
+          supplierId: supplier.id,
+          invoiceId: invoice.id,
+          schemeId: scheme.id,
+          type: 'fixedScheme',
+          earnedDate: dateForSchemeEligibility,
+          invoiceDate: invoice.invoiceDate,
+          eligibleQuantityMT: remainingInvoiceMT,
+          ratePerMT: scheme.ratePerMT,
+          expectedAmount: remainingInvoiceMT * scheme.ratePerMT,
+          invoiceNo: invoice.invoiceNo,
+          schemeName: scheme.schemeName
+        })
       }
     }
   }
