@@ -607,51 +607,122 @@ export function calculateDiscountAllocations(
       new Date(a.discountReceivedDate).getTime() - new Date(b.discountReceivedDate).getTime()
     )
   
-  const sortedExpected = [...expectedDiscounts].sort((a, b) => 
-    new Date(a.earnedDate).getTime() - new Date(b.earnedDate).getTime()
-  )
+  type SchemeWallet = {
+    supplierId: string
+    schemeKey: string
+    expectedEntries: Array<{
+      expected: ExpectedDiscount
+      remainingBalance: number
+    }>
+    totalExpected: number
+  }
   
-  const expectedBalances = new Map(
-    sortedExpected.map(exp => [exp.id, exp.expectedAmount])
-  )
+  const schemeWallets = new Map<string, SchemeWallet>()
+  
+  for (const expected of expectedDiscounts) {
+    let schemeKey: string
+    
+    if (expected.type === 'paymentCD' || expected.type === 'advanceCD') {
+      schemeKey = 'paymentCD'
+    } else if (expected.type === 'fixedScheme') {
+      schemeKey = `fixedScheme:${expected.schemeName || 'unknown'}`
+    } else if (expected.type === 'invoiceCloseCD') {
+      schemeKey = 'invoiceCloseCD'
+    } else {
+      continue
+    }
+    
+    const walletKey = `${expected.supplierId}|${schemeKey}`
+    
+    if (!schemeWallets.has(walletKey)) {
+      schemeWallets.set(walletKey, {
+        supplierId: expected.supplierId,
+        schemeKey,
+        expectedEntries: [],
+        totalExpected: 0
+      })
+    }
+    
+    const wallet = schemeWallets.get(walletKey)!
+    wallet.expectedEntries.push({
+      expected,
+      remainingBalance: expected.expectedAmount
+    })
+    wallet.totalExpected += expected.expectedAmount
+  }
+  
+  for (const wallet of schemeWallets.values()) {
+    wallet.expectedEntries.sort((a, b) => 
+      new Date(a.expected.earnedDate).getTime() - new Date(b.expected.earnedDate).getTime()
+    )
+  }
   
   for (const received of sortedReceived) {
     const receivedAmount = received.amount
     let allocatedAmount = 0
     
-    for (const expected of sortedExpected) {
-      if (expected.supplierId !== received.supplierId) continue
+    let targetSchemeKey: string | null = null
+    if (received.allocateToDiscountType) {
+      const allocateType = received.allocateToDiscountType
       
-      if (received.allocateToDiscountType) {
-        const allocateType = received.allocateToDiscountType
-        const expectedType = expected.type
-        
-        if (allocateType === 'paymentCD') {
-          if (expectedType !== 'paymentCD' && expectedType !== 'advanceCD') continue
+      if (allocateType === 'paymentCD' || allocateType === 'advanceCD') {
+        targetSchemeKey = 'paymentCD'
+      } else if (allocateType === 'fixedScheme') {
+        if (received.allocateToSchemeName) {
+          targetSchemeKey = `fixedScheme:${received.allocateToSchemeName}`
         } else {
-          if (expectedType !== allocateType) continue
+          targetSchemeKey = 'fixedScheme:'
+        }
+      } else if (allocateType === 'invoiceCloseCD') {
+        targetSchemeKey = 'invoiceCloseCD'
+      }
+    }
+    
+    const eligibleWallets: SchemeWallet[] = []
+    for (const wallet of schemeWallets.values()) {
+      if (wallet.supplierId !== received.supplierId) continue
+      
+      if (targetSchemeKey !== null) {
+        if (targetSchemeKey.startsWith('fixedScheme:') && wallet.schemeKey.startsWith('fixedScheme:')) {
+          if (received.allocateToSchemeName) {
+            if (wallet.schemeKey !== targetSchemeKey) continue
+          }
+        } else if (wallet.schemeKey !== targetSchemeKey) {
+          continue
         }
       }
       
-      if (received.allocateToSchemeName && expected.schemeName !== received.allocateToSchemeName) continue
+      eligibleWallets.push(wallet)
+    }
+    
+    eligibleWallets.sort((a, b) => {
+      const aFirstDate = a.expectedEntries[0]?.expected.earnedDate || ''
+      const bFirstDate = b.expectedEntries[0]?.expected.earnedDate || ''
+      return new Date(aFirstDate).getTime() - new Date(bFirstDate).getTime()
+    })
+    
+    for (const wallet of eligibleWallets) {
+      if (allocatedAmount >= receivedAmount) break
       
-      const expectedBalance = expectedBalances.get(expected.id) || 0
-      if (expectedBalance <= 0) continue
-      
-      const remainingToAllocate = receivedAmount - allocatedAmount
-      if (remainingToAllocate <= 0) break
-      
-      const allocationAmount = Math.min(remainingToAllocate, expectedBalance)
-      
-      allocations.push({
-        id: `${received.id}-${expected.id}-${allocations.length}`,
-        receivedDiscountId: received.id,
-        expectedDiscountId: expected.id,
-        allocatedAmount: allocationAmount
-      })
-      
-      expectedBalances.set(expected.id, expectedBalance - allocationAmount)
-      allocatedAmount += allocationAmount
+      for (const entry of wallet.expectedEntries) {
+        if (allocatedAmount >= receivedAmount) break
+        if (entry.remainingBalance <= 0) continue
+        
+        const remainingToAllocate = receivedAmount - allocatedAmount
+        const allocationAmount = Math.min(remainingToAllocate, entry.remainingBalance)
+        
+        if (allocationAmount > 0) {
+          allocations.push({
+            id: `${received.id}-${entry.expected.id}-${allocations.length}`,
+            receivedDiscountId: received.id,
+            expectedDiscountId: entry.expected.id,
+            allocatedAmount: allocationAmount
+          })
+          
+          entry.remainingBalance -= allocationAmount
+          allocatedAmount += allocationAmount
+        }
+      }
     }
     
     const advance = receivedAmount - allocatedAmount

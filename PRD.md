@@ -257,3 +257,78 @@ The application uses `clamp()` CSS functions to create fluid spacing that scales
 
 ### Mobile:
 This is a **desktop-first ERP** - mobile optimization is not a priority. Layouts may scroll horizontally on small screens. Focus on 1280px+ viewports where business users will operate.
+
+## Received Discount Allocation Logic (Wallet-Based)
+
+### Architecture Principle: Scheme-Level Wallet Management
+
+The system implements a **wallet-based allocation** approach for Received Discounts, treating each discount scheme as a separate wallet for more accurate month-wise tracking and simplified allocation.
+
+### Core Concept
+
+Each discount scheme behaves as an independent wallet:
+
+1. **Payment CD Wallet** - Combines regular payment CD and advance payment CD (both payment-based)
+2. **Fixed Scheme Wallets** - One wallet per fixed scheme (e.g., "Early Bird", "Wire", "Gold")
+3. **Invoice Close CD Wallet** - Separate wallet for invoice close discounts
+
+### Wallet Behavior
+
+**Opening Balance**:
+- Each wallet starts with the accumulated pending expected discounts from prior periods
+
+**Additions (Monthly)**:
+- Expected discounts are added to the appropriate scheme wallet as they are earned
+
+**Deductions (On Received Entry)**:
+- Received discounts are allocated using **scheme-wise FIFO** (First-In-First-Out)
+- Oldest pending expected balance of that scheme is adjusted first
+
+**Closing Balance**:
+- Pending = Opening + Expected - Received
+
+### Allocation Rules
+
+1. **Scheme-Level FIFO** - Not invoice-wise or payment-wise
+2. **Chronological Order** - Within a scheme wallet, oldest expected discount entries are settled first
+3. **Cross-Scheme Allocation** - User can optionally specify which scheme wallet to allocate against when entering received discount
+4. **Auto-Merging** - Payment CD and Advance CD are merged into a single "Payment CD" wallet for allocation purposes
+
+### Example Flow
+
+```
+Payment CD Wallet (Supplier A):
+┌─────────────────────────────────────────┐
+│ Opening Pending: ₹5,000                 │
+├─────────────────────────────────────────┤
+│ + Expected (Jan):                       │
+│   - Invoice #1 (5 days): ₹1,200         │
+│   - Invoice #2 (2 days): ₹800           │
+│   - Advance Payment: ₹600               │
+├─────────────────────────────────────────┤
+│ - Received (Jan 15): ₹3,000             │
+│   → Allocates to:                       │
+│     • Opening pending: ₹5,000 → ₹2,000  │
+│     • Invoice #1: ₹1,200 → ₹0 (paid)    │
+│     • Invoice #2: ₹800 → ₹0 (paid)      │
+│     • Advance: ₹600 → ₹600 (pending)    │
+├─────────────────────────────────────────┤
+│ = Closing Pending: ₹3,600               │
+└─────────────────────────────────────────┘
+```
+
+### Benefits
+
+1. **Simplified Tracking** - Month-wise balance is clear per scheme
+2. **No Transaction-Level Complexity** - No need to allocate to specific invoices/payments when receiving
+3. **Better Reporting** - Scheme-wise pending balances are immediately visible
+4. **FIFO Compliance** - Oldest discounts are always settled first within each scheme
+5. **Source-Based Integrity** - All calculations remain fully source-driven; received amounts are immutable
+
+### Implementation Note
+
+This is a **calculation-time** change only:
+- Source data (invoices, payments, received discounts) remains unchanged
+- Invoice/payment breakdown still exists for reporting purposes
+- Received discount records are still immutable (locked once entered)
+- The change is in how allocations are computed during live calculation
