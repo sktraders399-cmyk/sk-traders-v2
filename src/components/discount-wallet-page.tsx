@@ -310,7 +310,9 @@ export default function DiscountWalletPage({
       entry.amount += pd.pendingAmount
     }
     
-    return Array.from(nameMap.values()).sort((a, b) => a.name.localeCompare(b.name))
+    return Array.from(nameMap.values())
+      .filter(item => item.amount > 0)
+      .sort((a, b) => a.name.localeCompare(b.name))
   }, [combinedPending, selectedSupplierForDiscount, selectedDiscountType])
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>, discountType: 'wallet' | 'annual') => {
