@@ -8,11 +8,12 @@
  * These calculations NEVER modify source data - they only read and compute.
  * 
  * Source Data (Read-Only):
- *   - Invoices (orderDate, invoiceDate, items, amounts, createdAt timestamp)
+ *   - Invoices (invoiceDate, items, amounts, createdAt timestamp)
  *   - Payments (paymentDate, amounts, doNotApplyCD flag, createdAt timestamp)
  *   - Received Discounts (amount, date - IMMUTABLE once recorded)
  *   - Suppliers (CD rules, annual targets, advance CD percentage)
- *   - Fixed Schemes (discount rules, date basis)
+ *   - Fixed Schemes (discount rules - apply based on Invoice Date only)
+ *   - MT Booking Master (with Order Date for scheme locking)
  * 
  * Computed Data (Live Calculation):
  *   - Payment allocations (FIFO, timestamp-aware)
@@ -36,11 +37,12 @@
  *   - Once marked as Advance CD, never downgrades to regular CD
  * 
  * Date Usage Rules:
- *   - Fixed Scheme CD: Uses orderDate (or invoiceDate per scheme.dateCalculationBasis)
+ *   - Fixed Scheme CD: Uses invoiceDate for eligibility (NOT order date)
+ *   - MT Booking: Uses orderDate ONLY for locking schemes at booking time
  *   - Payment CD: Uses paymentDate (day-based, invoice must exist before payment)
  *   - Advance CD: Uses paymentDate (applies to advance portion only, not day-based)
  *   - Invoice Close CD: Uses date when invoice is fully paid (FIFO)
- *   - Annual Discount: Uses orderDate for MT aggregation
+ *   - Annual Discount: Calculated on total MT (no date-based eligibility)
  * 
  * Advance Payment CD Rules (CRITICAL):
  *   - Advance is any payment amount not mapped to an invoice at payment time
@@ -517,7 +519,7 @@ export function calculateExpectedDiscounts(
             invoiceId: invoice.id,
             schemeId: 'manual-mt-booking',
             type: 'fixedScheme',
-            earnedDate: invoice.orderDate || invoice.invoiceDate,
+            earnedDate: invoice.invoiceDate,
             invoiceDate: invoice.invoiceDate,
             eligibleQuantityMT: mtToConsumeFromBooking,
             ratePerMT: booking.manualRate,
@@ -533,7 +535,7 @@ export function calculateExpectedDiscounts(
               invoiceId: invoice.id,
               schemeId: lockedScheme.schemeId,
               type: 'fixedScheme',
-              earnedDate: invoice.orderDate || invoice.invoiceDate,
+              earnedDate: invoice.invoiceDate,
               invoiceDate: invoice.invoiceDate,
               eligibleQuantityMT: mtToConsumeFromBooking,
               ratePerMT: lockedScheme.ratePerMT,
@@ -555,12 +557,7 @@ export function calculateExpectedDiscounts(
       const applicableSchemes = fixedSchemes.filter(scheme => {
         if (scheme.supplierId !== supplier.id) return false
         
-        const dateBasis = scheme.dateBasis || 'orderDate'
-        const dateForSchemeEligibility = dateBasis === 'invoiceDate' 
-          ? invoice.invoiceDate 
-          : (invoice.orderDate || invoice.invoiceDate)
-        
-        const checkDate = new Date(dateForSchemeEligibility)
+        const checkDate = new Date(invoice.invoiceDate)
         const fromDate = new Date(scheme.fromDate)
         const toDate = new Date(scheme.toDate)
         
@@ -568,18 +565,13 @@ export function calculateExpectedDiscounts(
       })
       
       for (const scheme of applicableSchemes) {
-        const dateBasis = scheme.dateBasis || 'orderDate'
-        const dateForSchemeEligibility = dateBasis === 'invoiceDate' 
-          ? invoice.invoiceDate 
-          : (invoice.orderDate || invoice.invoiceDate)
-        
         expectedDiscounts.push({
           id: `fixedScheme-${invoice.id}-${scheme.id}`,
           supplierId: supplier.id,
           invoiceId: invoice.id,
           schemeId: scheme.id,
           type: 'fixedScheme',
-          earnedDate: dateForSchemeEligibility,
+          earnedDate: invoice.invoiceDate,
           invoiceDate: invoice.invoiceDate,
           eligibleQuantityMT: remainingInvoiceMT,
           ratePerMT: scheme.ratePerMT,

@@ -36,7 +36,6 @@ export interface FixedScheme {
   ratePerMT: number
   fromDate: string
   toDate: string
-  dateBasis?: 'orderDate' | 'invoiceDate'
   applyInMTBooking?: boolean
 }
 

@@ -147,8 +147,6 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
     const supplierId = formData.get('supplierId') as string
     const invoiceNo = formData.get('invoiceNo') as string
     const invoiceDate = formData.get('invoiceDate') as string
-    const orderDateValue = formData.get('orderDate') as string
-    const orderDate = orderDateValue && orderDateValue.trim() !== '' ? orderDateValue : undefined
 
     const isDuplicate = invoices.some(inv => 
       inv.supplierId === supplierId && 
@@ -167,13 +165,6 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
 
     if (!isDateInFY(invoiceDate, currentFY)) {
       toast.error('Invalid invoice date', {
-        description: `Date must be within ${currentFY} (April to March)`
-      })
-      return
-    }
-
-    if (orderDate && !isDateInFY(orderDate, currentFY)) {
-      toast.error('Invalid order date', {
         description: `Date must be within ${currentFY} (April to March)`
       })
       return
@@ -216,7 +207,6 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         supplierId: supplierId,
         invoiceNo: invoiceNo,
         invoiceDate: invoiceDate,
-        orderDate: orderDate !== undefined ? orderDate : editingInvoice.orderDate,
         items: invoiceItems,
         quantityMT: totalQty,
         invoiceAmount: finalInvoiceAmount,
@@ -233,7 +223,6 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
         supplierId: supplierId,
         invoiceNo: invoiceNo,
         invoiceDate: invoiceDate,
-        orderDate: orderDate,
         items: invoiceItems,
         quantityMT: totalQty,
         invoiceAmount: finalInvoiceAmount,
@@ -273,12 +262,8 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
       
       setTimeout(() => {
         const invoiceDateInput = document.getElementById('invoiceDate') as HTMLInputElement
-        const orderDateInput = document.getElementById('orderDate') as HTMLInputElement
         if (invoiceDateInput) {
           invoiceDateInput.value = ''
-        }
-        if (orderDateInput) {
-          orderDateInput.value = ''
         }
       }, 0)
     } else if (!newOpen) {
@@ -414,31 +399,8 @@ export default function InvoicesPage({ invoices, setInvoices, suppliers, items, 
                         max={maxDate}
                         className="h-9 bg-background text-sm"
                         required
-                        onChange={(e) => {
-                          if (!editingInvoice) {
-                            const orderDateInput = document.getElementById('orderDate') as HTMLInputElement
-                            if (orderDateInput) {
-                              orderDateInput.value = e.target.value
-                            }
-                          }
-                        }}
                       />
-                      <p className="text-[10px] text-muted-foreground">For payments, reports, ageing</p>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor="orderDate" className="text-xs font-medium">Order Date</Label>
-                      <Input 
-                        id="orderDate" 
-                        name="orderDate" 
-                        type="date"
-                        key={editingInvoice ? `order-${editingInvoice.id}-${editingInvoice.orderDate}` : 'order-new'}
-                        defaultValue={editingInvoice?.orderDate || ''}
-                        min={minDate}
-                        max={maxDate}
-                        className="h-9 bg-background text-sm"
-                      />
-                      <p className="text-[10px] text-muted-foreground">For fixed discount eligibility only</p>
+                      <p className="text-[10px] text-muted-foreground">For payments, reports, ageing, and fixed scheme eligibility</p>
                     </div>
                   </div>
                 </div>
