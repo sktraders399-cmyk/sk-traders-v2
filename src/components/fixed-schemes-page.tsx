@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Plus, Trash, Tag, FunnelSimple, Warning } from '@phosphor-icons/react'
@@ -35,6 +36,7 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
     const now = new Date()
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   })
+  const [applyInMTBooking, setApplyInMTBooking] = useState<boolean>(true)
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -72,7 +74,8 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
       ratePerMT,
       fromDate,
       toDate,
-      dateBasis
+      dateBasis,
+      applyInMTBooking
     }
 
     if (editingScheme) {
@@ -85,6 +88,7 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
 
     setOpen(false)
     setEditingScheme(null)
+    setApplyInMTBooking(true)
   }
 
   const handleDeleteClick = (scheme: FixedScheme) => {
@@ -115,6 +119,7 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
       return
     }
     setEditingScheme(scheme)
+    setApplyInMTBooking(scheme.applyInMTBooking !== false)
     setOpen(true)
   }
 
@@ -126,6 +131,7 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
       return
     }
     setEditingScheme(null)
+    setApplyInMTBooking(true)
     setOpen(true)
   }
 
@@ -308,6 +314,22 @@ export default function FixedSchemesPage({ fixedSchemes, setFixedSchemes, suppli
                 <p className="text-xs text-muted-foreground">
                   This determines which date is used for calculating scheme eligibility and month-wise reports.
                 </p>
+              </div>
+
+              <div className="space-y-3 pt-3 border-t border-border">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <Label htmlFor="applyInMTBooking" className="text-sm font-semibold">Apply in MT Booking Master</Label>
+                    <p className="text-xs text-muted-foreground">
+                      When enabled, this scheme will be available and applied in MT Booking calculations. When disabled, it will only apply to normal invoice-based calculations.
+                    </p>
+                  </div>
+                  <Switch 
+                    id="applyInMTBooking"
+                    checked={applyInMTBooking}
+                    onCheckedChange={setApplyInMTBooking}
+                  />
+                </div>
               </div>
 
               <div className="flex gap-2 justify-end pt-4">

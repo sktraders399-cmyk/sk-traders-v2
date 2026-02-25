@@ -111,7 +111,10 @@ export default function MTBookingsPage({
   }
 
   const getActiveSchemesForDate = (supplierId: string, orderDate: string): { schemes: any[], totalRate: number } => {
-    const supplierSchemes = fixedSchemes.filter(fs => fs.supplierId === supplierId)
+    const supplierSchemes = fixedSchemes.filter(fs => 
+      fs.supplierId === supplierId && 
+      (fs.applyInMTBooking !== false)
+    )
     const activeSchemes: any[] = []
     
     for (const scheme of supplierSchemes) {

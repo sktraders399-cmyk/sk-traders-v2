@@ -37,6 +37,7 @@ export interface FixedScheme {
   fromDate: string
   toDate: string
   dateBasis?: 'orderDate' | 'invoiceDate'
+  applyInMTBooking?: boolean
 }
 
 export interface AnnualTarget {
