@@ -38,7 +38,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Plus, Pencil, Trash, BookBookmark, Lock, Funnel, X, FilePdf } from '@phosphor-icons/react'
+import { Plus, Pencil, Trash, BookBookmark, Lock, Funnel, X, FilePdf, PencilLine } from '@phosphor-icons/react'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { toast } from 'sonner'
 import { MTBooking, Supplier, FixedScheme, PurchaseInvoice } from '@/lib/types'
 import jsPDF from 'jspdf'
@@ -73,6 +74,8 @@ interface BookingFormData {
   consumeStartDate: string
   bookedMT: string
   notes: string
+  rateMode: 'auto' | 'manual'
+  manualRate: string
 }
 
 export default function MTBookingsPage({
@@ -97,7 +100,9 @@ export default function MTBookingsPage({
     orderDate: '',
     consumeStartDate: '',
     bookedMT: '',
-    notes: ''
+    notes: '',
+    rateMode: 'auto',
+    manualRate: ''
   })
 
   const getSupplierName = (supplierId: string) => {
@@ -176,7 +181,9 @@ export default function MTBookingsPage({
       orderDate: '',
       consumeStartDate: '',
       bookedMT: '',
-      notes: ''
+      notes: '',
+      rateMode: 'auto',
+      manualRate: ''
     })
     setDialogOpen(true)
   }
@@ -188,7 +195,9 @@ export default function MTBookingsPage({
       orderDate: booking.orderDate,
       consumeStartDate: booking.consumeStartDate,
       bookedMT: booking.bookedMT.toString(),
-      notes: booking.notes || ''
+      notes: booking.notes || '',
+      rateMode: booking.rateMode || 'auto',
+      manualRate: booking.manualRate?.toString() || ''
     })
     setDialogOpen(true)
   }
@@ -222,38 +231,84 @@ export default function MTBookingsPage({
       return
     }
 
-    const { schemes, totalRate } = getActiveSchemesForDate(formData.supplierId, formData.orderDate)
-    
-    if (editingBooking) {
-      setMTBookings(prev => prev.map(booking =>
-        booking.id === editingBooking.id
-          ? {
-              ...booking,
-              supplierId: formData.supplierId,
-              orderDate: formData.orderDate,
-              consumeStartDate: formData.consumeStartDate,
-              bookedMT,
-              notes: formData.notes,
-              lockedSchemes: schemes,
-              totalLockedRate: totalRate
-            }
-          : booking
-      ))
-      toast.success('MT Booking updated successfully')
-    } else {
-      const newBooking: MTBooking = {
-        id: `booking-${Date.now()}`,
-        supplierId: formData.supplierId,
-        orderDate: formData.orderDate,
-        consumeStartDate: formData.consumeStartDate,
-        bookedMT,
-        notes: formData.notes,
-        fy: currentFY,
-        lockedSchemes: schemes,
-        totalLockedRate: totalRate
+    if (formData.rateMode === 'manual') {
+      const manualRate = parseFloat(formData.manualRate)
+      if (!formData.manualRate || isNaN(manualRate) || manualRate <= 0) {
+        toast.error('Please enter a valid manual rate per MT')
+        return
       }
-      setMTBookings(prev => [...prev, newBooking])
-      toast.success('MT Booking created successfully')
+
+      if (editingBooking) {
+        setMTBookings(prev => prev.map(booking =>
+          booking.id === editingBooking.id
+            ? {
+                ...booking,
+                supplierId: formData.supplierId,
+                orderDate: formData.orderDate,
+                consumeStartDate: formData.consumeStartDate,
+                bookedMT,
+                notes: formData.notes,
+                rateMode: 'manual',
+                manualRate: manualRate,
+                lockedSchemes: undefined,
+                totalLockedRate: manualRate
+              }
+            : booking
+        ))
+        toast.success('MT Booking updated successfully')
+      } else {
+        const newBooking: MTBooking = {
+          id: `booking-${Date.now()}`,
+          supplierId: formData.supplierId,
+          orderDate: formData.orderDate,
+          consumeStartDate: formData.consumeStartDate,
+          bookedMT,
+          notes: formData.notes,
+          fy: currentFY,
+          rateMode: 'manual',
+          manualRate: manualRate,
+          totalLockedRate: manualRate
+        }
+        setMTBookings(prev => [...prev, newBooking])
+        toast.success('MT Booking created successfully')
+      }
+    } else {
+      const { schemes, totalRate } = getActiveSchemesForDate(formData.supplierId, formData.orderDate)
+      
+      if (editingBooking) {
+        setMTBookings(prev => prev.map(booking =>
+          booking.id === editingBooking.id
+            ? {
+                ...booking,
+                supplierId: formData.supplierId,
+                orderDate: formData.orderDate,
+                consumeStartDate: formData.consumeStartDate,
+                bookedMT,
+                notes: formData.notes,
+                rateMode: 'auto',
+                lockedSchemes: schemes,
+                totalLockedRate: totalRate,
+                manualRate: undefined
+              }
+            : booking
+        ))
+        toast.success('MT Booking updated successfully')
+      } else {
+        const newBooking: MTBooking = {
+          id: `booking-${Date.now()}`,
+          supplierId: formData.supplierId,
+          orderDate: formData.orderDate,
+          consumeStartDate: formData.consumeStartDate,
+          bookedMT,
+          notes: formData.notes,
+          fy: currentFY,
+          rateMode: 'auto',
+          lockedSchemes: schemes,
+          totalLockedRate: totalRate
+        }
+        setMTBookings(prev => [...prev, newBooking])
+        toast.success('MT Booking created successfully')
+      }
     }
 
     setDialogOpen(false)
@@ -334,9 +389,12 @@ export default function MTBookingsPage({
     yPos += 8
     
     const tableData = sortedBookings.map(booking => {
-      const schemeNames = booking.lockedSchemes && booking.lockedSchemes.length > 0
-        ? booking.lockedSchemes.map(s => s.schemeName).join(', ')
-        : 'No scheme'
+      let schemeNames = 'No scheme'
+      if (booking.rateMode === 'manual') {
+        schemeNames = 'Manual Entry'
+      } else if (booking.lockedSchemes && booking.lockedSchemes.length > 0) {
+        schemeNames = booking.lockedSchemes.map(s => s.schemeName).join(', ')
+      }
       
       return [
         getSupplierName(booking.supplierId),
@@ -624,7 +682,12 @@ export default function MTBookingsPage({
                       {booking.remainingMT.toFixed(3)}
                     </TableCell>
                     <TableCell className="text-responsive-sm">
-                      {booking.lockedSchemes && booking.lockedSchemes.length > 0 ? (
+                      {booking.rateMode === 'manual' ? (
+                        <div className="flex items-center gap-1">
+                          <PencilLine className="h-3.5 w-3.5 text-accent" weight="duotone" />
+                          <span className="text-accent font-medium">Manual Entry</span>
+                        </div>
+                      ) : booking.lockedSchemes && booking.lockedSchemes.length > 0 ? (
                         <div className="flex flex-col gap-0.5">
                           {booking.lockedSchemes.map((scheme, idx) => (
                             <div key={idx} className="flex items-center gap-1">
@@ -737,10 +800,51 @@ export default function MTBookingsPage({
                 onChange={(e) => handleOrderDateChange(e.target.value)}
                 className="modal-input"
               />
-              <p className="text-xs text-muted-foreground">
-                The scheme active on this date will be locked for this booking
-              </p>
             </div>
+
+            <div className="space-y-2">
+              <Label className="modal-label">
+                Rate Mode <span className="text-destructive">*</span>
+              </Label>
+              <RadioGroup
+                value={formData.rateMode}
+                onValueChange={(value: 'auto' | 'manual') => setFormData(prev => ({ ...prev, rateMode: value, manualRate: '' }))}
+                className="flex flex-col gap-3"
+              >
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="auto" id="auto-mode" />
+                  <Label htmlFor="auto-mode" className="text-responsive-sm font-normal cursor-pointer">
+                    Auto (Order Date Based) - Fetch scheme automatically
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="manual" id="manual-mode" />
+                  <Label htmlFor="manual-mode" className="text-responsive-sm font-normal cursor-pointer">
+                    Manual Rate Entry - Enter rate manually
+                  </Label>
+                </div>
+              </RadioGroup>
+            </div>
+
+            {formData.rateMode === 'manual' && (
+              <div className="space-y-2">
+                <Label htmlFor="manual-rate" className="modal-label">
+                  Manual Rate per MT <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="manual-rate"
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={formData.manualRate}
+                  onChange={(e) => setFormData(prev => ({ ...prev, manualRate: e.target.value }))}
+                  className="modal-input font-mono"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Enter the fixed rate per MT for this booking. This rate will be locked permanently.
+                </p>
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="consume-start-date" className="modal-label">
@@ -787,7 +891,7 @@ export default function MTBookingsPage({
               />
             </div>
 
-            {formData.supplierId && formData.orderDate && (
+            {formData.rateMode === 'auto' && formData.supplierId && formData.orderDate && (
               <div className="p-3 bg-muted/50 rounded-lg space-y-1">
                 <p className="text-xs font-semibold text-foreground">Locked Scheme Info:</p>
                 {(() => {
@@ -812,6 +916,19 @@ export default function MTBookingsPage({
                     )
                   }
                 })()}
+              </div>
+            )}
+
+            {formData.rateMode === 'manual' && formData.manualRate && parseFloat(formData.manualRate) > 0 && (
+              <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg space-y-1">
+                <div className="flex items-center gap-2">
+                  <Lock className="h-4 w-4 text-primary" weight="fill" />
+                  <p className="text-xs font-semibold text-foreground">Manual Rate Locked:</p>
+                </div>
+                <p className="text-sm font-bold text-primary">{formatCurrency(parseFloat(formData.manualRate))}/MT</p>
+                <p className="text-xs text-muted-foreground">
+                  This rate will be permanently locked for this booking
+                </p>
               </div>
             )}
           </div>

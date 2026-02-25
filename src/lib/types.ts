@@ -229,8 +229,10 @@ export interface MTBooking {
   bookedMT: number
   notes?: string
   fy: string
+  rateMode: 'auto' | 'manual'
   lockedSchemes?: LockedScheme[]
   totalLockedRate?: number
+  manualRate?: number
 }
 
 export interface MTBookingConsumption {
