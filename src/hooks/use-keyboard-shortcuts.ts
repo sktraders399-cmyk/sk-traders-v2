@@ -52,11 +52,11 @@ export const keyBindings: KeyBinding[] = [
   { key: 'p', ctrlKey: true, action: 'payments', description: 'Supplier Payments', category: 'Navigation' },
   { key: 'e', ctrlKey: true, action: 'expense-entries', description: 'Expense Entries', category: 'Navigation' },
   
-  { key: 'w', ctrlKey: true, action: 'wallet', description: 'Discount Wallet', category: 'Reports' },
-  { key: 'a', ctrlKey: true, action: 'annual', description: 'Annual Discount', category: 'Reports' },
-  { key: 'l', ctrlKey: true, action: 'supplier-ledger', description: 'Supplier Ledger', category: 'Reports' },
+  { key: 'g', ctrlKey: true, action: 'supplier-ledger', description: 'Supplier Ledger', category: 'Reports' },
+  { key: 'y', ctrlKey: true, action: 'annual', description: 'Annual Discount', category: 'Reports' },
+  { key: 'u', ctrlKey: true, action: 'inventory', description: 'Inventory Report', category: 'Reports' },
   { key: 'c', ctrlKey: true, shiftKey: true, action: 'cd-risk', description: 'CD at Risk', category: 'Reports' },
-  { key: 'v', ctrlKey: true, action: 'inventory', description: 'Inventory Report', category: 'Reports' },
+  { key: 'w', ctrlKey: true, shiftKey: true, action: 'wallet', description: 'Discount Wallet', category: 'Reports' },
   
   { key: '1', altKey: true, action: 'suppliers', description: 'Suppliers Master', category: 'Masters' },
   { key: '2', altKey: true, action: 'customers', description: 'Customers Master', category: 'Masters' },
