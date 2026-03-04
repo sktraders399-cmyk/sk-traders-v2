@@ -528,23 +528,22 @@ export function calculateExpectedDiscounts(
             schemeName: 'Manual MT Booking'
           })
         } else if (booking.rateMode === 'auto' && booking.lockedSchemes && booking.lockedSchemes.length > 0) {
-          const totalLockedRate = booking.lockedSchemes.reduce((sum, s) => sum + s.ratePerMT, 0)
-          const combinedSchemeName = booking.lockedSchemes.map(s => s.schemeName).join(' + ')
-          
-          expectedDiscounts.push({
-            id: `fixedScheme-booking-${invoice.id}-${booking.id}`,
-            supplierId: supplier.id,
-            invoiceId: invoice.id,
-            schemeId: booking.lockedSchemes[0]?.schemeId || 'booking',
-            type: 'fixedScheme',
-            earnedDate: invoice.invoiceDate,
-            invoiceDate: invoice.invoiceDate,
-            eligibleQuantityMT: mtToConsumeFromBooking,
-            ratePerMT: totalLockedRate,
-            expectedAmount: mtToConsumeFromBooking * totalLockedRate,
-            invoiceNo: invoice.invoiceNo,
-            schemeName: `${combinedSchemeName} (Booked)`
-          })
+          for (const lockedScheme of booking.lockedSchemes) {
+            expectedDiscounts.push({
+              id: `fixedScheme-booking-${invoice.id}-${booking.id}-${lockedScheme.schemeId}`,
+              supplierId: supplier.id,
+              invoiceId: invoice.id,
+              schemeId: lockedScheme.schemeId,
+              type: 'fixedScheme',
+              earnedDate: invoice.invoiceDate,
+              invoiceDate: invoice.invoiceDate,
+              eligibleQuantityMT: mtToConsumeFromBooking,
+              ratePerMT: lockedScheme.ratePerMT,
+              expectedAmount: mtToConsumeFromBooking * lockedScheme.ratePerMT,
+              invoiceNo: invoice.invoiceNo,
+              schemeName: lockedScheme.schemeName
+            })
+          }
         }
         
         remainingInvoiceMT -= mtToConsumeFromBooking
