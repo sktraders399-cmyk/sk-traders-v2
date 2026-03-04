@@ -557,19 +557,32 @@ export default function DiscountWalletPage({
         group.expectedAmount += pd.expectedAmount
         group.receivedAmount += pd.receivedAmount
         group.pendingAmount += pd.pendingAmount
-        group.eligibleQuantityMT += pd.eligibleQuantityMT
         
         if (!pd.isAnnual) {
           if (pd.invoiceNo && pd.invoiceId) {
-            if (!group.invoices.includes(pd.invoiceId)) {
+            const existingInvoiceDetail = group.invoiceDetails.find(inv => inv.invoiceId === pd.invoiceId)
+            
+            if (!existingInvoiceDetail) {
               group.invoiceCount += 1
               group.invoices.push(pd.invoiceId)
               group.invoiceDetails.push({
                 ...pd,
                 type: normalizedType
               })
+              group.eligibleQuantityMT += pd.eligibleQuantityMT
+            } else {
+              existingInvoiceDetail.expectedAmount += pd.expectedAmount
+              existingInvoiceDetail.receivedAmount += pd.receivedAmount
+              existingInvoiceDetail.pendingAmount += pd.pendingAmount
+              existingInvoiceDetail.eligibleQuantityMT += pd.eligibleQuantityMT
+              
+              group.eligibleQuantityMT += pd.eligibleQuantityMT
             }
+          } else {
+            group.eligibleQuantityMT += pd.eligibleQuantityMT
           }
+        } else {
+          group.eligibleQuantityMT += pd.eligibleQuantityMT
         }
         
         if (!group.earnedDate || new Date(pd.earnedDate) < new Date(group.earnedDate)) {
