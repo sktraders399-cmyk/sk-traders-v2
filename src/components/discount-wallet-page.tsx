@@ -569,20 +569,19 @@ export default function DiscountWalletPage({
                 ...pd,
                 type: normalizedType
               })
+              group.eligibleQuantityMT += pd.eligibleQuantityMT
+            } else {
               existingInvoiceDetail.expectedAmount += pd.expectedAmount
               existingInvoiceDetail.receivedAmount += pd.receivedAmount
               existingInvoiceDetail.pendingAmount += pd.pendingAmount
               existingInvoiceDetail.eligibleQuantityMT += pd.eligibleQuantityMT
-              
               group.eligibleQuantityMT += pd.eligibleQuantityMT
             }
           } else {
-            }ityMT
+            group.eligibleQuantityMT += pd.eligibleQuantityMT
           }
         } else {
-          }
-        }
-        
+          group.eligibleQuantityMT += pd.eligibleQuantityMT
         }
         
         if (!group.earnedDate || new Date(pd.earnedDate) < new Date(group.earnedDate)) {
@@ -597,6 +596,8 @@ export default function DiscountWalletPage({
           group.ratePerMT = group.expectedAmount / group.eligibleQuantityMT
         }
       }
+    }
+    
     const result = Array.from(groups.values())
     
     result.forEach(group => {
