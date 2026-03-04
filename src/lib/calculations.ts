@@ -677,6 +677,8 @@ export function calculateDiscountAllocations(
     )
   }
   
+  const expectedAllocatedTracker = new Map<string, number>()
+  
   for (const received of sortedReceived) {
     const receivedAmount = received.amount
     let allocatedAmount = 0
@@ -726,10 +728,14 @@ export function calculateDiscountAllocations(
       
       for (const entry of wallet.expectedEntries) {
         if (allocatedAmount >= receivedAmount) break
-        if (entry.remainingBalance <= 0) continue
+        
+        const alreadyAllocatedToExpected = expectedAllocatedTracker.get(entry.expected.id) || 0
+        const availableBalance = entry.expected.expectedAmount - alreadyAllocatedToExpected
+        
+        if (availableBalance <= 0) continue
         
         const remainingToAllocate = receivedAmount - allocatedAmount
-        const allocationAmount = Math.min(remainingToAllocate, entry.remainingBalance)
+        const allocationAmount = Math.min(remainingToAllocate, availableBalance)
         
         if (allocationAmount > 0) {
           allocations.push({
@@ -739,7 +745,10 @@ export function calculateDiscountAllocations(
             allocatedAmount: allocationAmount
           })
           
-          entry.remainingBalance -= allocationAmount
+          expectedAllocatedTracker.set(
+            entry.expected.id,
+            alreadyAllocatedToExpected + allocationAmount
+          )
           allocatedAmount += allocationAmount
         }
       }
