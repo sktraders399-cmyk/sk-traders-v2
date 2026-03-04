@@ -415,7 +415,7 @@ export function calculateExpectedDiscounts(
     supplierInvoices.sort((a, b) => new Date(a.invoiceDate).getTime() - new Date(b.invoiceDate).getTime())
   }
   
-  const bookingConsumptionCache = new Map<string, number>()
+  const bookingTotalConsumed = new Map<string, number>()
   
   for (const invoice of invoices) {
     const supplier = supplierMap.get(invoice.supplierId)
@@ -479,35 +479,14 @@ export function calculateExpectedDiscounts(
     const invoiceDate = new Date(invoice.invoiceDate)
     let remainingInvoiceMT = invoice.quantityMT
     
-    const sortedSupplierInvoices = supplierInvoicesByDate.get(invoice.supplierId) || []
-    const currentInvoiceIndex = sortedSupplierInvoices.findIndex(inv => inv.id === invoice.id)
-    
-    if (currentInvoiceIndex === -1) continue
-    
     for (const booking of sortedBookingsForSupplier) {
       if (remainingInvoiceMT <= 0) break
       
       const consumeStartDate = new Date(booking.consumeStartDate)
       if (invoiceDate < consumeStartDate) continue
       
-      const cacheKey = `${booking.id}-${invoice.id}`
-      let consumedByEarlier = bookingConsumptionCache.get(cacheKey)
-      
-      if (consumedByEarlier === undefined) {
-        consumedByEarlier = 0
-        const maxIterations = Math.min(currentInvoiceIndex, 10000)
-        for (let i = 0; i < maxIterations; i++) {
-          const earlierInv = sortedSupplierInvoices[i]
-          if (!earlierInv) break
-          const earlierInvDate = new Date(earlierInv.invoiceDate)
-          if (earlierInvDate >= consumeStartDate) {
-            consumedByEarlier += earlierInv.quantityMT || 0
-          }
-        }
-        bookingConsumptionCache.set(cacheKey, consumedByEarlier)
-      }
-      
-      const bookingRemaining = Math.max(0, (booking.bookedMT || 0) - consumedByEarlier)
+      const consumedByThisBooking = bookingTotalConsumed.get(booking.id) || 0
+      const bookingRemaining = Math.max(0, (booking.bookedMT || 0) - consumedByThisBooking)
       
       if (bookingRemaining > 0) {
         const mtToConsumeFromBooking = Math.min(remainingInvoiceMT, bookingRemaining)
@@ -547,9 +526,7 @@ export function calculateExpectedDiscounts(
         }
         
         remainingInvoiceMT -= mtToConsumeFromBooking
-        
-        const newCacheKey = `${booking.id}-${invoice.id}-consumed`
-        bookingConsumptionCache.set(newCacheKey, consumedByEarlier + mtToConsumeFromBooking)
+        bookingTotalConsumed.set(booking.id, consumedByThisBooking + mtToConsumeFromBooking)
       }
     }
     
