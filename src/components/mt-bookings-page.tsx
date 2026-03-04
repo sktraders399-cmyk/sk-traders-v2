@@ -76,6 +76,7 @@ interface BookingFormData {
   notes: string
   rateMode: 'auto' | 'manual'
   manualRate: string
+  editableSchemes: Array<{ schemeId: string; schemeName: string; ratePerMT: number }>
 }
 
 export default function MTBookingsPage({
@@ -102,7 +103,8 @@ export default function MTBookingsPage({
     bookedMT: '',
     notes: '',
     rateMode: 'auto',
-    manualRate: ''
+    manualRate: '',
+    editableSchemes: []
   })
 
   const getSupplierName = (supplierId: string) => {
@@ -186,7 +188,8 @@ export default function MTBookingsPage({
       bookedMT: '',
       notes: '',
       rateMode: 'auto',
-      manualRate: ''
+      manualRate: '',
+      editableSchemes: []
     })
     setDialogOpen(true)
   }
@@ -200,7 +203,12 @@ export default function MTBookingsPage({
       bookedMT: booking.bookedMT.toString(),
       notes: booking.notes || '',
       rateMode: booking.rateMode || 'auto',
-      manualRate: booking.manualRate?.toString() || ''
+      manualRate: booking.manualRate?.toString() || '',
+      editableSchemes: booking.lockedSchemes ? booking.lockedSchemes.map(s => ({
+        schemeId: s.schemeId,
+        schemeName: s.schemeName,
+        ratePerMT: s.ratePerMT
+      })) : []
     })
     setDialogOpen(true)
   }
@@ -208,6 +216,17 @@ export default function MTBookingsPage({
   const handleOrderDateChange = (orderDate: string) => {
     setFormData(prev => {
       const consumeStart = orderDate ? getNextDay(orderDate) : ''
+      
+      if (prev.rateMode === 'auto' && prev.supplierId && orderDate) {
+        const { schemes } = getActiveSchemesForDate(prev.supplierId, orderDate)
+        return {
+          ...prev,
+          orderDate,
+          consumeStartDate: consumeStart,
+          editableSchemes: schemes
+        }
+      }
+      
       return {
         ...prev,
         orderDate,
@@ -276,7 +295,13 @@ export default function MTBookingsPage({
         toast.success('MT Booking created successfully')
       }
     } else {
-      const { schemes, totalRate } = getActiveSchemesForDate(formData.supplierId, formData.orderDate)
+      const lockedSchemes = formData.editableSchemes.map(s => ({
+        schemeId: s.schemeId,
+        schemeName: s.schemeName,
+        ratePerMT: s.ratePerMT
+      }))
+      
+      const totalRate = lockedSchemes.reduce((sum, s) => sum + s.ratePerMT, 0)
       
       if (editingBooking) {
         setMTBookings(prev => prev.map(booking =>
@@ -289,7 +314,7 @@ export default function MTBookingsPage({
                 bookedMT,
                 notes: formData.notes,
                 rateMode: 'auto',
-                lockedSchemes: schemes,
+                lockedSchemes,
                 totalLockedRate: totalRate,
                 manualRate: undefined
               }
@@ -306,7 +331,7 @@ export default function MTBookingsPage({
           notes: formData.notes,
           fy: currentFY,
           rateMode: 'auto',
-          lockedSchemes: schemes,
+          lockedSchemes,
           totalLockedRate: totalRate
         }
         setMTBookings(prev => [...prev, newBooking])
@@ -771,7 +796,15 @@ export default function MTBookingsPage({
               </Label>
               <Select
                 value={formData.supplierId}
-                onValueChange={(value) => setFormData(prev => ({ ...prev, supplierId: value }))}
+                onValueChange={(value) => {
+                  setFormData(prev => {
+                    if (prev.rateMode === 'auto' && prev.orderDate) {
+                      const { schemes } = getActiveSchemesForDate(value, prev.orderDate)
+                      return { ...prev, supplierId: value, editableSchemes: schemes }
+                    }
+                    return { ...prev, supplierId: value }
+                  })
+                }}
               >
                 <SelectTrigger id="supplier" className="modal-input">
                   <SelectValue placeholder="Select supplier" />
@@ -811,7 +844,14 @@ export default function MTBookingsPage({
               </Label>
               <RadioGroup
                 value={formData.rateMode}
-                onValueChange={(value: 'auto' | 'manual') => setFormData(prev => ({ ...prev, rateMode: value, manualRate: '' }))}
+                onValueChange={(value: 'auto' | 'manual') => {
+                  if (value === 'auto' && formData.supplierId && formData.orderDate) {
+                    const { schemes } = getActiveSchemesForDate(formData.supplierId, formData.orderDate)
+                    setFormData(prev => ({ ...prev, rateMode: value, manualRate: '', editableSchemes: schemes }))
+                  } else {
+                    setFormData(prev => ({ ...prev, rateMode: value, manualRate: '', editableSchemes: [] }))
+                  }
+                }}
                 className="flex flex-col gap-3"
               >
                 <div className="flex items-center space-x-2">
@@ -895,30 +935,47 @@ export default function MTBookingsPage({
             </div>
 
             {formData.rateMode === 'auto' && formData.supplierId && formData.orderDate && (
-              <div className="p-3 bg-muted/50 rounded-lg space-y-1">
-                <p className="text-xs font-semibold text-foreground">Locked Scheme Info:</p>
-                {(() => {
-                  const { schemes, totalRate } = getActiveSchemesForDate(formData.supplierId, formData.orderDate)
-                  if (schemes.length > 0) {
-                    return (
-                      <div className="text-xs text-muted-foreground space-y-1">
-                        {schemes.map((scheme, idx) => (
-                          <div key={idx} className="flex items-center gap-1">
-                            <Lock className="h-3 w-3 text-primary" weight="fill" />
-                            <span><strong>{scheme.schemeName}:</strong> {formatCurrency(scheme.ratePerMT)}/MT</span>
-                          </div>
-                        ))}
-                        <p className="pt-1 font-semibold text-foreground"><strong>Total Rate:</strong> {formatCurrency(totalRate)}/MT</p>
+              <div className="p-3 bg-muted/50 rounded-lg space-y-2">
+                <p className="text-xs font-semibold text-foreground">Locked Scheme Rates (Editable):</p>
+                {formData.editableSchemes.length > 0 ? (
+                  <div className="space-y-2">
+                    {formData.editableSchemes.map((scheme, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <Lock className="h-3 w-3 text-primary flex-shrink-0" weight="fill" />
+                        <span className="text-xs flex-1">{scheme.schemeName}:</span>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={scheme.ratePerMT}
+                          onChange={(e) => {
+                            const newRate = parseFloat(e.target.value) || 0
+                            setFormData(prev => ({
+                              ...prev,
+                              editableSchemes: prev.editableSchemes.map((s, i) =>
+                                i === idx ? { ...s, ratePerMT: newRate } : s
+                              )
+                            }))
+                          }}
+                          className="h-7 w-32 text-xs font-mono"
+                          placeholder="0.00"
+                        />
+                        <span className="text-xs text-muted-foreground">/MT</span>
                       </div>
-                    )
-                  } else {
-                    return (
-                      <p className="text-xs text-warning">
-                        ⚠️ No active schemes found for this supplier on {formatDate(formData.orderDate)}
-                      </p>
-                    )
-                  }
-                })()}
+                    ))}
+                    <div className="pt-2 border-t border-border">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-foreground">Total Rate:</span>
+                        <span className="text-sm font-bold text-primary font-mono">
+                          {formatCurrency(formData.editableSchemes.reduce((sum, s) => sum + s.ratePerMT, 0))}/MT
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-warning">
+                    ⚠️ No active schemes found for this supplier on {formatDate(formData.orderDate)}
+                  </p>
+                )}
               </div>
             )}
 
