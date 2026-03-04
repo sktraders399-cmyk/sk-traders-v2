@@ -546,34 +546,6 @@ export function calculateExpectedDiscounts(
           }
         }
         
-        const excludedFromBookingSchemes = fixedSchemes.filter(scheme => {
-          if (scheme.supplierId !== supplier.id) return false
-          if (scheme.applyInMTBooking !== false) return false
-          
-          const checkDate = new Date(invoice.invoiceDate)
-          const fromDate = new Date(scheme.fromDate)
-          const toDate = new Date(scheme.toDate)
-          
-          return checkDate >= fromDate && checkDate <= toDate
-        })
-        
-        for (const scheme of excludedFromBookingSchemes) {
-          expectedDiscounts.push({
-            id: `fixedScheme-${invoice.id}-${scheme.id}-booking-excluded`,
-            supplierId: supplier.id,
-            invoiceId: invoice.id,
-            schemeId: scheme.id,
-            type: 'fixedScheme',
-            earnedDate: invoice.invoiceDate,
-            invoiceDate: invoice.invoiceDate,
-            eligibleQuantityMT: mtToConsumeFromBooking,
-            ratePerMT: scheme.ratePerMT,
-            expectedAmount: mtToConsumeFromBooking * scheme.ratePerMT,
-            invoiceNo: invoice.invoiceNo,
-            schemeName: scheme.schemeName
-          })
-        }
-        
         remainingInvoiceMT -= mtToConsumeFromBooking
         
         const newCacheKey = `${booking.id}-${invoice.id}-consumed`
@@ -581,9 +553,38 @@ export function calculateExpectedDiscounts(
       }
     }
     
+    const excludedFromBookingSchemes = fixedSchemes.filter(scheme => {
+      if (scheme.supplierId !== supplier.id) return false
+      if (scheme.applyInMTBooking !== false) return false
+      
+      const checkDate = new Date(invoice.invoiceDate)
+      const fromDate = new Date(scheme.fromDate)
+      const toDate = new Date(scheme.toDate)
+      
+      return checkDate >= fromDate && checkDate <= toDate
+    })
+    
+    for (const scheme of excludedFromBookingSchemes) {
+      expectedDiscounts.push({
+        id: `fixedScheme-${invoice.id}-${scheme.id}-booking-excluded`,
+        supplierId: supplier.id,
+        invoiceId: invoice.id,
+        schemeId: scheme.id,
+        type: 'fixedScheme',
+        earnedDate: invoice.invoiceDate,
+        invoiceDate: invoice.invoiceDate,
+        eligibleQuantityMT: invoice.quantityMT,
+        ratePerMT: scheme.ratePerMT,
+        expectedAmount: invoice.quantityMT * scheme.ratePerMT,
+        invoiceNo: invoice.invoiceNo,
+        schemeName: scheme.schemeName
+      })
+    }
+    
     if (remainingInvoiceMT > 0) {
       const applicableSchemes = fixedSchemes.filter(scheme => {
         if (scheme.supplierId !== supplier.id) return false
+        if (scheme.applyInMTBooking === false) return false
         
         const checkDate = new Date(invoice.invoiceDate)
         const fromDate = new Date(scheme.fromDate)
