@@ -1737,7 +1737,8 @@ export default function DiscountWalletPage({
                         .reduce((s, a) => s + a.allocatedAmount, 0)
                       
                       const allocatedAmt = allocatedToFilteredExpected
-                      const advanceAmt = Math.max(0, rd.amount - (status?.allocated || 0))
+                      const totalAllocated = status?.allocated || 0
+                      const advanceAmt = Math.max(0, rd.amount - totalAllocated)
                       
                       const allocatedToLabel = rd.allocateToSchemeName 
                         ? rd.allocateToSchemeName 
@@ -1818,10 +1819,12 @@ export default function DiscountWalletPage({
                             <TableCell className="text-right font-mono text-success">{formatCurrency(allocatedAmt)}</TableCell>
                             <TableCell className="text-right font-mono text-accent">{formatCurrency(advanceAmt)}</TableCell>
                             <TableCell>
-                              {advanceAmt > 0 ? (
-                                <Badge variant="secondary" className="bg-accent/10 text-accent border-accent/20">Advance</Badge>
-                              ) : (
+                              {totalAllocated >= rd.amount ? (
                                 <Badge className="bg-success text-success-foreground">Allocated</Badge>
+                              ) : totalAllocated > 0 ? (
+                                <Badge className="bg-warning text-warning-foreground">Partial</Badge>
+                              ) : (
+                                <Badge variant="secondary" className="bg-accent/10 text-accent border-accent/20">Advance</Badge>
                               )}
                             </TableCell>
                             <TableCell>
