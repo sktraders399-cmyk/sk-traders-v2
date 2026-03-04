@@ -1819,7 +1819,7 @@ export default function DiscountWalletPage({
                             <TableCell className="text-right font-mono text-success">{formatCurrency(allocatedAmt)}</TableCell>
                             <TableCell className="text-right font-mono text-accent">{formatCurrency(advanceAmt)}</TableCell>
                             <TableCell>
-                              {totalAllocated >= rd.amount ? (
+                              {Math.abs(totalAllocated - rd.amount) < 0.01 || totalAllocated >= rd.amount ? (
                                 <Badge className="bg-success text-success-foreground">Allocated</Badge>
                               ) : totalAllocated > 0 ? (
                                 <Badge className="bg-warning text-warning-foreground">Partial</Badge>
