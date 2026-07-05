@@ -1785,7 +1785,7 @@ export default function DiscountWalletPage({
                       allocationsForRd.forEach(alloc => {
                         if (rd.type === 'annual') {
                           const expectedDisc = expectedAnnual.find(e => e.id === alloc.expectedDiscountId)
-                          if (expectedDisc) {
+                          if (expectedDisc && filteredExpectedIds.has(alloc.expectedDiscountId)) {
                             const schemeName = 'Annual Discount'
                             const existing = schemeBreakdown.get(schemeName) || { amount: 0, count: 0 }
                             schemeBreakdown.set(schemeName, {
@@ -1795,7 +1795,7 @@ export default function DiscountWalletPage({
                           }
                         } else {
                           const expectedDisc = expectedDiscounts.find(e => e.id === alloc.expectedDiscountId)
-                          if (expectedDisc) {
+                          if (expectedDisc && filteredExpectedIds.has(alloc.expectedDiscountId)) {
                             const schemeName = expectedDisc.schemeName || 
                                              (expectedDisc.type === 'paymentCD' || expectedDisc.type === 'advanceCD' ? 'Payment CD' : 
                                               expectedDisc.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
