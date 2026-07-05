@@ -143,13 +143,20 @@ export default function DiscountWalletPage({
       if (!selectedCategories.has(normalizedType)) return false
       
       if (!selectedMonths.has('all')) {
-        const earnedDate = new Date(exp.earnedDate)
-        const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
-        if (!selectedMonths.has(earnedMonth)) return false
+        const invoice = fyInvoices.find(inv => inv.id === exp.invoiceId)
+        if (invoice) {
+          const invoiceDate = new Date(invoice.invoiceDate)
+          const invoiceMonth = `${invoiceDate.getFullYear()}-${String(invoiceDate.getMonth() + 1).padStart(2, '0')}`
+          if (!selectedMonths.has(invoiceMonth)) return false
+        } else {
+          const earnedDate = new Date(exp.earnedDate)
+          const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
+          if (!selectedMonths.has(earnedMonth)) return false
+        }
       }
       return true
     })
-  }, [expectedDiscounts, selectedSupplier, selectedCategories, selectedMonths])
+  }, [expectedDiscounts, selectedSupplier, selectedCategories, selectedMonths, fyInvoices])
 
   const filteredExpectedAnnual = useMemo(() => {
     return expectedAnnual.filter(exp => {
@@ -427,6 +434,8 @@ export default function DiscountWalletPage({
       cdPercentage?: number
       paymentId?: string
       isPaymentWise?: boolean
+      schemeSourceMonth?: string
+      hasFilteredInvoices?: boolean
       paymentBreakdown?: Array<{
         paymentId: string
         paymentDate: string
@@ -440,6 +449,7 @@ export default function DiscountWalletPage({
       }>
     }>()
 
+    const isMonthFilterActive = !selectedMonths.has('all')
     const processedPayments = new Set<string>()
     
     for (const pd of filteredPending) {
@@ -534,6 +544,14 @@ export default function DiscountWalletPage({
         const key = `${pd.supplierId}-${normalizedType}-${normalizedType === 'paymentCD' ? 'Payment CD' : schemeName}`
         
         if (!groups.has(key)) {
+          const invoice = fyInvoices.find(inv => inv.id === pd.invoiceId)
+          let schemeSourceMonth: string | undefined
+          
+          if (invoice && normalizedType === 'fixedScheme') {
+            const invoiceDate = new Date(invoice.invoiceDate)
+            schemeSourceMonth = `${invoiceDate.getFullYear()}-${String(invoiceDate.getMonth() + 1).padStart(2, '0')}`
+          }
+          
           groups.set(key, {
             ...pd,
             id: key,
@@ -549,7 +567,9 @@ export default function DiscountWalletPage({
             ratePerMT: 0,
             isAnnual: pd.isAnnual,
             earnedMonthDisplay: !selectedMonths.has('all') ? Array.from(selectedMonths).join(', ') : undefined,
-            isPaymentWise: false
+            isPaymentWise: false,
+            schemeSourceMonth,
+            hasFilteredInvoices: false
           })
         }
 
@@ -560,6 +580,18 @@ export default function DiscountWalletPage({
         
         if (!pd.isAnnual) {
           if (pd.invoiceNo && pd.invoiceId) {
+            const invoice = fyInvoices.find(inv => inv.id === pd.invoiceId)
+            const invoiceIsInFilteredMonth = invoice && (() => {
+              if (!isMonthFilterActive) return true
+              const invoiceDate = new Date(invoice.invoiceDate)
+              const invoiceMonth = `${invoiceDate.getFullYear()}-${String(invoiceDate.getMonth() + 1).padStart(2, '0')}`
+              return selectedMonths.has(invoiceMonth)
+            })()
+            
+            if (invoiceIsInFilteredMonth) {
+              group.hasFilteredInvoices = true
+            }
+            
             const existingInvoiceDetail = group.invoiceDetails.find(inv => inv.invoiceId === pd.invoiceId)
             
             if (!existingInvoiceDetail) {
@@ -677,6 +709,7 @@ export default function DiscountWalletPage({
   const maxDate = fyDateRange ? formatDateForInput(fyDateRange.endDate) : undefined
   
   const fyMonths = getFYMonths(currentFY)
+  const isMonthFilterActive = !selectedMonths.has('all')
 
   const handleExportPendingOnly = () => {
     const monthLabel = selectedMonths.has('all') 
@@ -1345,7 +1378,14 @@ export default function DiscountWalletPage({
                             {group.isPaymentWise ? (
                               <span className="text-sm">Payment CD</span>
                             ) : (
-                              group.schemeName
+                              <div className="flex flex-col gap-0.5">
+                                <span>{group.schemeName}</span>
+                                {isMonthFilterActive && group.schemeSourceMonth && !selectedMonths.has(group.schemeSourceMonth) && (
+                                  <Badge variant="outline" className="text-[10px] px-1 py-0 w-fit border-primary/30 text-primary">
+                                    From {fyMonths.find(m => m.value === group.schemeSourceMonth)?.label || group.schemeSourceMonth}
+                                  </Badge>
+                                )}
+                              </div>
                             )}
                           </TableCell>
                           <TableCell>
