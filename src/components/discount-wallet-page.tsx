@@ -198,22 +198,27 @@ export default function DiscountWalletPage({
       
       if (!receivedTypeFilter.has(rd.type)) return sum
       
-      if (!selectedMonths.has('all')) {
-        const receivedDate = new Date(rd.discountReceivedDate)
-        const receivedMonth = `${receivedDate.getFullYear()}-${String(receivedDate.getMonth() + 1).padStart(2, '0')}`
-        if (!selectedMonths.has(receivedMonth)) return sum
-      }
-      
       const allocationsForRd = rd.type === 'annual' 
         ? annualAllocations.filter(a => a.receivedDiscountId === rd.id)
         : discountAllocations.filter(a => a.receivedDiscountId === rd.id)
+      
+      if (!selectedMonths.has('all')) {
+        const allocationsMatchingFilter = allocationsForRd.filter(alloc => {
+          return filteredExpectedIds.has(alloc.expectedDiscountId)
+        })
+        
+        const totalAllocatedForFilteredMonth = allocationsMatchingFilter
+          .reduce((s, a) => s + a.allocatedAmount, 0)
+        
+        return sum + totalAllocatedForFilteredMonth
+      }
       
       const totalAllocatedForRd = allocationsForRd
         .reduce((s, a) => s + a.allocatedAmount, 0)
       
       return sum + totalAllocatedForRd
     }, 0)
-  }, [allReceivedDiscounts, selectedSupplier, receivedTypeFilter, selectedMonths, annualAllocations, discountAllocations])
+  }, [allReceivedDiscounts, selectedSupplier, receivedTypeFilter, selectedMonths, annualAllocations, discountAllocations, filteredExpectedIds])
 
   const filteredReceived = useMemo(() => {
     return allReceivedDiscounts.filter(rd => {
@@ -223,14 +228,20 @@ export default function DiscountWalletPage({
       if (!receivedTypeFilter.has(discountType)) return false
       
       if (!selectedMonths.has('all')) {
-        const receivedDate = new Date(rd.discountReceivedDate)
-        const receivedMonth = `${receivedDate.getFullYear()}-${String(receivedDate.getMonth() + 1).padStart(2, '0')}`
-        if (!selectedMonths.has(receivedMonth)) return false
+        const allocationsForRd = rd.type === 'annual' 
+          ? annualAllocations.filter(a => a.receivedDiscountId === rd.id)
+          : discountAllocations.filter(a => a.receivedDiscountId === rd.id)
+        
+        const hasAllocationInFilteredMonth = allocationsForRd.some(alloc => 
+          filteredExpectedIds.has(alloc.expectedDiscountId)
+        )
+        
+        if (!hasAllocationInFilteredMonth) return false
       }
       
       return true
     })
-  }, [allReceivedDiscounts, selectedSupplier, receivedTypeFilter, selectedMonths])
+  }, [allReceivedDiscounts, selectedSupplier, receivedTypeFilter, selectedMonths, annualAllocations, discountAllocations, filteredExpectedIds])
 
   const filteredPending = useMemo(() => {
     return combinedPending.filter(pd => {
