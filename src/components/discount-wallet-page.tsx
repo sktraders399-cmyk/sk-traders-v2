@@ -196,17 +196,24 @@ export default function DiscountWalletPage({
     return allReceivedDiscounts.reduce((sum, rd) => {
       if (selectedSupplier !== 'all' && rd.supplierId !== selectedSupplier) return sum
       
+      if (!receivedTypeFilter.has(rd.type)) return sum
+      
+      if (!selectedMonths.has('all')) {
+        const receivedDate = new Date(rd.discountReceivedDate)
+        const receivedMonth = `${receivedDate.getFullYear()}-${String(receivedDate.getMonth() + 1).padStart(2, '0')}`
+        if (!selectedMonths.has(receivedMonth)) return sum
+      }
+      
       const allocationsForRd = rd.type === 'annual' 
         ? annualAllocations.filter(a => a.receivedDiscountId === rd.id)
         : discountAllocations.filter(a => a.receivedDiscountId === rd.id)
       
-      const allocatedToFilteredExpected = allocationsForRd
-        .filter(a => filteredExpectedIds.has(a.expectedDiscountId))
+      const totalAllocatedForRd = allocationsForRd
         .reduce((s, a) => s + a.allocatedAmount, 0)
       
-      return sum + allocatedToFilteredExpected
+      return sum + totalAllocatedForRd
     }, 0)
-  }, [allReceivedDiscounts, selectedSupplier, annualAllocations, discountAllocations, filteredExpectedIds])
+  }, [allReceivedDiscounts, selectedSupplier, receivedTypeFilter, selectedMonths, annualAllocations, discountAllocations])
 
   const filteredReceived = useMemo(() => {
     return allReceivedDiscounts.filter(rd => {
@@ -247,24 +254,12 @@ export default function DiscountWalletPage({
   const totalAdvance = useMemo(() => {
     return filteredReceived.reduce((sum, rd) => {
       const status = combinedReceivedStatus.get(rd.id)
-      const allocated = status?.allocated || 0
-      const advance = status?.advance || 0
+      const totalAllocated = status?.allocated || 0
+      const advanceForThisRd = Math.max(0, rd.amount - totalAllocated)
       
-      const allocationsForRd = rd.type === 'annual' 
-        ? annualAllocations.filter(a => a.receivedDiscountId === rd.id)
-        : discountAllocations.filter(a => a.receivedDiscountId === rd.id)
-      
-      const allocatedToFilteredExpected = allocationsForRd
-        .filter(a => filteredExpectedIds.has(a.expectedDiscountId))
-        .reduce((s, a) => s + a.allocatedAmount, 0)
-      
-      const totalAllocatedForThisRd = allocatedToFilteredExpected
-      const totalAmountForThisRd = rd.amount
-      const advanceForFiltered = Math.max(0, totalAmountForThisRd - totalAllocatedForThisRd)
-      
-      return sum + advanceForFiltered
+      return sum + advanceForThisRd
     }, 0)
-  }, [filteredReceived, combinedReceivedStatus, annualAllocations, discountAllocations, filteredExpectedIds])
+  }, [filteredReceived, combinedReceivedStatus])
   
   const totalPending = useMemo(() => totalExpected - totalReceived, [totalExpected, totalReceived])
 
@@ -1772,12 +1767,8 @@ export default function DiscountWalletPage({
                         ? annualAllocations.filter(a => a.receivedDiscountId === rd.id)
                         : discountAllocations.filter(a => a.receivedDiscountId === rd.id)
                       
-                      const allocatedToFilteredExpected = allocationsForRd
-                        .filter(a => filteredExpectedIds.has(a.expectedDiscountId))
-                        .reduce((s, a) => s + a.allocatedAmount, 0)
-                      
-                      const allocatedAmt = allocatedToFilteredExpected
                       const totalAllocated = status?.allocated || 0
+                      const allocatedAmt = totalAllocated
                       const advanceAmt = Math.max(0, rd.amount - totalAllocated)
                       
                       const allocatedToLabel = rd.allocateToSchemeName 
@@ -1794,7 +1785,7 @@ export default function DiscountWalletPage({
                       allocationsForRd.forEach(alloc => {
                         if (rd.type === 'annual') {
                           const expectedDisc = expectedAnnual.find(e => e.id === alloc.expectedDiscountId)
-                          if (expectedDisc && filteredExpectedIds.has(alloc.expectedDiscountId)) {
+                          if (expectedDisc) {
                             const schemeName = 'Annual Discount'
                             const existing = schemeBreakdown.get(schemeName) || { amount: 0, count: 0 }
                             schemeBreakdown.set(schemeName, {
@@ -1804,7 +1795,7 @@ export default function DiscountWalletPage({
                           }
                         } else {
                           const expectedDisc = expectedDiscounts.find(e => e.id === alloc.expectedDiscountId)
-                          if (expectedDisc && filteredExpectedIds.has(alloc.expectedDiscountId)) {
+                          if (expectedDisc) {
                             const schemeName = expectedDisc.schemeName || 
                                              (expectedDisc.type === 'paymentCD' || expectedDisc.type === 'advanceCD' ? 'Payment CD' : 
                                               expectedDisc.type === 'invoiceCloseCD' ? 'Invoice Close CD' : 
