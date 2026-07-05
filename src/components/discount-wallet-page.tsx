@@ -143,20 +143,33 @@ export default function DiscountWalletPage({
       if (!selectedCategories.has(normalizedType)) return false
       
       if (!selectedMonths.has('all')) {
-        const invoice = fyInvoices.find(inv => inv.id === exp.invoiceId)
-        if (invoice) {
-          const invoiceDate = new Date(invoice.invoiceDate)
-          const invoiceMonth = `${invoiceDate.getFullYear()}-${String(invoiceDate.getMonth() + 1).padStart(2, '0')}`
-          if (!selectedMonths.has(invoiceMonth)) return false
+        if (exp.type === 'paymentCD' || exp.type === 'advanceCD') {
+          const payment = fyPayments.find(p => p.id === exp.paymentId)
+          if (payment) {
+            const paymentDate = new Date(payment.paymentDate)
+            const paymentMonth = `${paymentDate.getFullYear()}-${String(paymentDate.getMonth() + 1).padStart(2, '0')}`
+            if (!selectedMonths.has(paymentMonth)) return false
+          } else {
+            const earnedDate = new Date(exp.earnedDate)
+            const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
+            if (!selectedMonths.has(earnedMonth)) return false
+          }
         } else {
-          const earnedDate = new Date(exp.earnedDate)
-          const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
-          if (!selectedMonths.has(earnedMonth)) return false
+          const invoice = fyInvoices.find(inv => inv.id === exp.invoiceId)
+          if (invoice) {
+            const invoiceDate = new Date(invoice.invoiceDate)
+            const invoiceMonth = `${invoiceDate.getFullYear()}-${String(invoiceDate.getMonth() + 1).padStart(2, '0')}`
+            if (!selectedMonths.has(invoiceMonth)) return false
+          } else {
+            const earnedDate = new Date(exp.earnedDate)
+            const earnedMonth = `${earnedDate.getFullYear()}-${String(earnedDate.getMonth() + 1).padStart(2, '0')}`
+            if (!selectedMonths.has(earnedMonth)) return false
+          }
         }
       }
       return true
     })
-  }, [expectedDiscounts, selectedSupplier, selectedCategories, selectedMonths, fyInvoices])
+  }, [expectedDiscounts, selectedSupplier, selectedCategories, selectedMonths, fyInvoices, fyPayments])
 
   const filteredExpectedAnnual = useMemo(() => {
     return expectedAnnual.filter(exp => {
