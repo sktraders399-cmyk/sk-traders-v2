@@ -14,7 +14,8 @@ import {
   TrendUp, 
   TrendDown, 
   Coins, 
-  Bank 
+  Bank,
+  ArrowsLeftRight
 } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { Counter, CashBankTransaction } from '@/lib/cash-bank-types'
@@ -33,7 +34,8 @@ export default function CashBankVoucherEntry({
   isLocked = false
 }: CashBankVoucherEntryProps) {
   const [selectedCounterId, setSelectedCounterId] = useState('')
-  const [type, setType] = useState<'In' | 'Out'>('In')
+  const [toCounterId, setToCounterId] = useState('')
+  const [type, setType] = useState<'In' | 'Out' | 'Transfer'>('In')
   const [amount, setAmount] = useState('')
   const [narration, setNarration] = useState('')
 
@@ -50,26 +52,58 @@ export default function CashBankVoucherEntry({
       return
     }
 
+    if (type === 'Transfer' && !toCounterId) {
+      toast.error('Please select a destination counter')
+      return
+    }
+
+    if (type === 'Transfer' && selectedCounterId === toCounterId) {
+      toast.error('Source and destination counters cannot be the same')
+      return
+    }
+
     if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
       toast.error('Please enter a valid amount')
       return
     }
 
     const amt = parseFloat(amount)
-    const targetCounter = counters.find(c => c.id === selectedCounterId)
+    const sourceCounter = counters.find(c => c.id === selectedCounterId)
     
-    if (!targetCounter) {
+    if (!sourceCounter) {
       toast.error('Selected counter not found')
       return
     }
 
+    let toCounter: Counter | undefined
+    if (type === 'Transfer') {
+      toCounter = counters.find(c => c.id === toCounterId)
+      if (!toCounter) {
+        toast.error('Destination counter not found')
+        return
+      }
+    }
+
     const updatedCounters = counters.map(c => {
-      if (c.id === selectedCounterId) {
-        const newBalance = type === 'In' ? c.currentBalance + amt : c.currentBalance - amt
-        if (newBalance < 0) {
-          toast.warning('Transaction will result in negative balance')
+      if (type === 'Transfer') {
+        if (c.id === selectedCounterId) {
+          const newBalance = c.currentBalance - amt
+          if (newBalance < 0) {
+            toast.warning('Transfer will result in negative balance')
+          }
+          return { ...c, currentBalance: newBalance }
         }
-        return { ...c, currentBalance: newBalance }
+        if (c.id === toCounterId) {
+          return { ...c, currentBalance: c.currentBalance + amt }
+        }
+      } else {
+        if (c.id === selectedCounterId) {
+          const newBalance = type === 'In' ? c.currentBalance + amt : c.currentBalance - amt
+          if (newBalance < 0) {
+            toast.warning('Transaction will result in negative balance')
+          }
+          return { ...c, currentBalance: newBalance }
+        }
       }
       return c
     })
@@ -78,10 +112,14 @@ export default function CashBankVoucherEntry({
       id: 'txn_' + Date.now(),
       date: new Date().toISOString().split('T')[0],
       counterId: selectedCounterId,
-      counterName: targetCounter.name,
+      counterName: sourceCounter.name,
       type,
       amount: amt,
-      narration: narration.trim()
+      narration: narration.trim(),
+      ...(type === 'Transfer' && toCounter ? {
+        toCounterId: toCounter.id,
+        toCounterName: toCounter.name
+      } : {})
     }
 
     onUpdateAll(updatedCounters, [newTxn, ...transactions])
@@ -89,8 +127,15 @@ export default function CashBankVoucherEntry({
     setAmount('')
     setNarration('')
     setSelectedCounterId('')
+    setToCounterId('')
     
-    toast.success(`${type === 'In' ? 'Cash In' : 'Cash Out'} recorded successfully`)
+    const successMessage = type === 'Transfer' 
+      ? 'Counter transfer recorded successfully'
+      : type === 'In' 
+        ? 'Cash In recorded successfully' 
+        : 'Cash Out recorded successfully'
+    
+    toast.success(successMessage)
   }
 
   if (counters.length === 0) {
@@ -150,16 +195,54 @@ export default function CashBankVoucherEntry({
         </CardHeader>
         <CardContent>
           <form onSubmit={handlePost} className="space-y-6">
+            <div className="space-y-2">
+              <Label>Voucher Direction</Label>
+              <div className="flex gap-2 h-10">
+                <Button
+                  type="button"
+                  variant={type === 'In' ? 'default' : 'outline'}
+                  className={type === 'In' ? 'flex-1 bg-emerald-600 hover:bg-emerald-700' : 'flex-1'}
+                  onClick={() => setType('In')}
+                  disabled={isLocked}
+                >
+                  <TrendUp className="h-4 w-4 mr-1" weight="bold" />
+                  Cash In
+                </Button>
+                <Button
+                  type="button"
+                  variant={type === 'Out' ? 'default' : 'outline'}
+                  className={type === 'Out' ? 'flex-1 bg-rose-600 hover:bg-rose-700' : 'flex-1'}
+                  onClick={() => setType('Out')}
+                  disabled={isLocked}
+                >
+                  <TrendDown className="h-4 w-4 mr-1" weight="bold" />
+                  Cash Out
+                </Button>
+                <Button
+                  type="button"
+                  variant={type === 'Transfer' ? 'default' : 'outline'}
+                  className={type === 'Transfer' ? 'flex-1 bg-blue-600 hover:bg-blue-700' : 'flex-1'}
+                  onClick={() => setType('Transfer')}
+                  disabled={isLocked}
+                >
+                  <ArrowsLeftRight className="h-4 w-4 mr-1" weight="bold" />
+                  Counter Transfer 🔄
+                </Button>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="select-counter">Select Counter Account</Label>
+                <Label htmlFor="select-counter">
+                  {type === 'Transfer' ? 'From Counter (Source)' : 'Select Counter Account'}
+                </Label>
                 <Select 
                   value={selectedCounterId} 
                   onValueChange={setSelectedCounterId}
                   disabled={isLocked}
                 >
                   <SelectTrigger id="select-counter">
-                    <SelectValue placeholder="-- Choose Target --" />
+                    <SelectValue placeholder="-- Choose Source --" />
                   </SelectTrigger>
                   <SelectContent>
                     {counters.map(c => (
@@ -181,31 +264,39 @@ export default function CashBankVoucherEntry({
                 </Select>
               </div>
 
-              <div className="space-y-2">
-                <Label>Voucher Direction</Label>
-                <div className="flex gap-2 h-10">
-                  <Button
-                    type="button"
-                    variant={type === 'In' ? 'default' : 'outline'}
-                    className={type === 'In' ? 'flex-1 bg-emerald-600 hover:bg-emerald-700' : 'flex-1'}
-                    onClick={() => setType('In')}
+              {type === 'Transfer' && (
+                <div className="space-y-2">
+                  <Label htmlFor="to-counter">To Counter (Destination)</Label>
+                  <Select 
+                    value={toCounterId} 
+                    onValueChange={setToCounterId}
                     disabled={isLocked}
                   >
-                    <TrendUp className="h-4 w-4 mr-1" weight="bold" />
-                    Cash In (Receipt)
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={type === 'Out' ? 'default' : 'outline'}
-                    className={type === 'Out' ? 'flex-1 bg-rose-600 hover:bg-rose-700' : 'flex-1'}
-                    onClick={() => setType('Out')}
-                    disabled={isLocked}
-                  >
-                    <TrendDown className="h-4 w-4 mr-1" weight="bold" />
-                    Cash Out (Payment)
-                  </Button>
+                    <SelectTrigger id="to-counter">
+                      <SelectValue placeholder="-- Choose Destination --" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {counters
+                        .filter(c => c.id !== selectedCounterId)
+                        .map(c => (
+                          <SelectItem key={c.id} value={c.id}>
+                            <div className="flex items-center gap-2">
+                              {c.type === 'Cash' ? (
+                                <Coins className="h-4 w-4 text-emerald-600" />
+                              ) : (
+                                <Bank className="h-4 w-4 text-blue-600" />
+                              )}
+                              <span>{c.name} ({c.type})</span>
+                              <span className="text-xs text-muted-foreground ml-auto">
+                                ₹{c.currentBalance.toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-              </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -242,7 +333,12 @@ export default function CashBankVoucherEntry({
               className="w-full bg-primary hover:bg-primary/90 h-11"
               disabled={isLocked}
             >
-              {type === 'In' ? (
+              {type === 'Transfer' ? (
+                <>
+                  <ArrowsLeftRight className="h-5 w-5 mr-2" weight="bold" />
+                  Post Counter Transfer Voucher
+                </>
+              ) : type === 'In' ? (
                 <>
                   <TrendUp className="h-5 w-5 mr-2" weight="bold" />
                   Post Cash In Voucher Into System
@@ -260,7 +356,7 @@ export default function CashBankVoucherEntry({
 
       <Card className="bg-muted/30">
         <CardContent className="pt-6">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div className="text-center">
               <div className="text-sm text-muted-foreground mb-1">Today's Entries</div>
               <div className="text-2xl font-bold text-foreground">
@@ -281,6 +377,15 @@ export default function CashBankVoucherEntry({
               <div className="text-2xl font-bold text-rose-600 dark:text-rose-400">
                 ₹{transactions
                   .filter(t => t.type === 'Out')
+                  .reduce((sum, t) => sum + t.amount, 0)
+                  .toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </div>
+            </div>
+            <div className="text-center">
+              <div className="text-sm text-muted-foreground mb-1">Total Transfers</div>
+              <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                ₹{transactions
+                  .filter(t => t.type === 'Transfer')
                   .reduce((sum, t) => sum + t.amount, 0)
                   .toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
