@@ -225,8 +225,6 @@ const navGroups: NavGroup[] = [
 ]
 
 function App() {
-  const [currentFY, setCurrentFY] = useKV<string>('current-fy', getCurrentFY())
-  
   const [suppliers, setSuppliersRaw] = useKV<Supplier[]>('suppliers', [])
   const [customers, setCustomersRaw] = useKV<Customer[]>('customers', [])
   const [items, setItemsRaw] = useKV<Item[]>('items', [])
@@ -239,9 +237,13 @@ function App() {
   const [expenseEntries, setExpenseEntriesRaw] = useKV<ExpenseEntry[]>('expense-entries', [])
   const [fixedSchemes, setFixedSchemesRaw] = useKV<FixedScheme[]>('fixed-schemes', [])
   const [mtBookings, setMTBookingsRaw] = useKV<MTBooking[]>('mt-bookings', [])
-  const [businessName, setBusinessName] = useKV<string>('business-name', 'SK TRADERS')
+  const [storedCompanies] = useKV<string[]>('companies', ['SK TRADERS'])
+  const [storedFYs] = useKV<string[]>('financial-years', [getCurrentFY()])
   const [isLocked, setIsLocked] = useKV<boolean>('data-locked', false)
   const [gstPercentage, setGstPercentage] = useKV<number>('gst-percentage', 18)
+  
+  const [activeCompany, setActiveCompany] = useState('SK TRADERS')
+  const [activeFY, setActiveFY] = useState(getCurrentFY())
   
   const [activeView, setActiveView] = useState('dashboard')
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
@@ -252,8 +254,6 @@ function App() {
   
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false)
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false)
-  const [tempBusinessName, setTempBusinessName] = useState('')
-  const [tempFY, setTempFY] = useState('')
   const [tempGstPercentage, setTempGstPercentage] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [sidebarExpanded, setSidebarExpanded] = useState(true)
@@ -273,8 +273,8 @@ function App() {
   const safeExpenseEntries = expenseEntries || []
   const safeFixedSchemes = fixedSchemes || []
   const safeMTBookings = mtBookings || []
-  const safeCurrentFY = currentFY || getCurrentFY()
-  const safeBusinessName = businessName || 'SK TRADERS'
+  const safeStoredCompanies = storedCompanies || ['SK TRADERS']
+  const safeStoredFYs = storedFYs || [getCurrentFY()]
   const safeIsLocked = isLocked || false
   const safeGstPercentage = gstPercentage || 18
   
@@ -349,7 +349,7 @@ function App() {
 
   const handleBackup = useCallback(() => {
     const backup = createBackup(
-      safeCurrentFY,
+      activeFY,
       safeSuppliers,
       safeCustomers,
       safeItems,
@@ -366,7 +366,7 @@ function App() {
     downloadBackup(backup)
     toast.success('Backup downloaded successfully')
   }, [
-    safeCurrentFY,
+    activeFY,
     safeSuppliers,
     safeCustomers,
     safeItems,
@@ -438,11 +438,9 @@ function App() {
   }
 
   const handleSettingsOpen = useCallback(() => {
-    setTempBusinessName(safeBusinessName)
-    setTempFY(safeCurrentFY)
     setTempGstPercentage(safeGstPercentage.toString())
     setSettingsDialogOpen(true)
-  }, [safeBusinessName, safeCurrentFY, safeGstPercentage])
+  }, [safeGstPercentage])
 
   const handleToggleLock = () => {
     setIsLocked((prev) => !prev)
@@ -455,21 +453,6 @@ function App() {
 
   const handleSettingsSave = () => {
     let hasChanges = false
-    
-    if (tempBusinessName.trim() && tempBusinessName !== businessName) {
-      setBusinessName(tempBusinessName.trim())
-      hasChanges = true
-    }
-    
-    if (tempFY && tempFY !== currentFY) {
-      if (totalDataCount > 0) {
-        toast.error('Cannot change Financial Year after data entries exist')
-        setSettingsDialogOpen(false)
-        return
-      }
-      setCurrentFY(tempFY)
-      hasChanges = true
-    }
 
     if (tempGstPercentage.trim()) {
       const gstValue = parseFloat(tempGstPercentage)
@@ -1347,38 +1330,6 @@ function App() {
               </TabsList>
               
               <TabsContent value="general" className="space-y-4 mt-4">
-                <div className="space-y-2">
-                  <Label htmlFor="business-name">Business Name</Label>
-                  <Input
-                    id="business-name"
-                    value={tempBusinessName}
-                    onChange={(e) => setTempBusinessName(e.target.value)}
-                    placeholder="Enter business name"
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="financial-year">Financial Year</Label>
-                  <Select value={tempFY} onValueChange={setTempFY} disabled={totalDataCount > 0}>
-                    <SelectTrigger id="financial-year">
-                      <SelectValue placeholder="Select Financial Year" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {generateFYOptions().map((fy) => (
-                        <SelectItem key={fy} value={fy}>
-                          {fy}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">
-                    {totalDataCount > 0 
-                      ? '⚠️ Cannot change FY after data entries exist'
-                      : 'Financial year runs from April to March'
-                    }
-                  </p>
-                </div>
-
                 <div className="space-y-2">
                   <Label htmlFor="gst-percentage">GST Percentage (%)</Label>
                   <Input
