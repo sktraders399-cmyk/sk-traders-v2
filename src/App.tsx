@@ -535,7 +535,7 @@ function App() {
         break
       case 'backup':
         if (totalDataCount > 0) {
-          handleBackup()
+          handleSingleEntityBackup()
         } else {
           toast.error('No data to backup')
         }
@@ -596,7 +596,7 @@ function App() {
         toast.success(`Navigating to ${viewNames[action]}`, { duration: 1500 })
         break
     }
-  }, [totalDataCount, handleBackup, handleSettingsOpen])
+  }, [totalDataCount, handleSingleEntityBackup, handleSettingsOpen])
 
   useKeyboardShortcuts(handleShortcut, !settingsDialogOpen && !restoreDialogOpen && !shortcutsDialogOpen)
 
@@ -1206,7 +1206,7 @@ function App() {
                 variant="outline" 
                 size="sm"
                 className="flex-1 gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                onClick={handleBackup}
+                onClick={handleSingleEntityBackup}
                 disabled={totalDataCount === 0}
                 title="Backup data (Ctrl+Shift+S)"
               >
