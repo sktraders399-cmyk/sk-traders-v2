@@ -381,11 +381,6 @@ export default function CashBankVoucherEntry({
                   .toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
             </div>
-            <div className="text-center">
-              <div className="text-sm text-muted-foreground mb-1">Total Transfers</div>
-              <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-                ₹{transactions
-                  .filter(t => t.type === 'Transfer')
                   .reduce((sum, t) => sum + t.amount, 0)
                   .toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
@@ -395,4 +390,10 @@ export default function CashBankVoucherEntry({
       </Card>
     </div>
   )
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
 }
