@@ -462,9 +462,47 @@ function App() {
     safeMTBookings
   ])
 
-  const handleMasterBackup = useCallback(async () => {
-    toast.info('Creating master backup...')
-    toast.error('Master backup not yet implemented - coming soon!')
+  const handleMasterBackup = useCallback(() => {
+    try {
+      const storageData: Record<string, any> = {}
+      
+      const allKeys = Object.keys(localStorage)
+      allKeys.forEach((key) => {
+        if (key === 'app_metadata' || key.startsWith('data_')) {
+          const value = localStorage.getItem(key)
+          if (value) {
+            try {
+              storageData[key] = JSON.parse(value)
+            } catch {
+              storageData[key] = value
+            }
+          }
+        }
+      })
+
+      const masterBackup = {
+        type: 'MASTER_DATA_BACKUP',
+        timestamp: new Date().toISOString(),
+        storageData
+      }
+
+      const jsonString = JSON.stringify(masterBackup, null, 2)
+      const blob = new Blob([jsonString], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'sk_traders_master_backup.json'
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+
+      toast.success('Full Master Backup downloaded successfully!')
+    } catch (error) {
+      console.error('Master backup failed:', error)
+      toast.error('Failed to create master backup')
+    }
   }, [])
 
   const handleRestoreFile = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -475,6 +513,21 @@ function App() {
     reader.onload = (e) => {
       try {
         const data = JSON.parse(e.target?.result as string)
+        
+        if (data.type === 'MASTER_DATA_BACKUP' && data.storageData) {
+          Object.keys(data.storageData).forEach((key) => {
+            localStorage.setItem(key, JSON.stringify(data.storageData[key]))
+          })
+          
+          setRestoreDialogOpen(false)
+          toast.success('Master backup restored successfully!')
+          
+          setTimeout(() => {
+            window.location.reload()
+          }, 500)
+          
+          return
+        }
         
         if (!validateBackup(data)) {
           toast.error('Invalid backup file format')
@@ -499,9 +552,10 @@ function App() {
           setRestoreDialogOpen(false)
           toast.success(`Data restored from backup (FY ${singleData.fy})`)
         } else {
-          toast.error('Master backup restore not yet implemented')
+          toast.error('Unknown backup format')
         }
       } catch (error) {
+        console.error('Restore failed:', error)
         toast.error('Failed to read backup file')
       }
     }
