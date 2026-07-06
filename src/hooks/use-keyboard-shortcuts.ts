@@ -24,6 +24,7 @@ export type ShortcutAction =
   | 'expense-types'
   | 'fixed-schemes'
   | 'mt-bookings'
+  | 'cash-bank'
   | 'toggle-sidebar'
   | 'help'
   | 'search'

@@ -110,7 +110,8 @@ import {
   CaretRight,
   Keyboard,
   BookBookmark,
-  Plus
+  Plus,
+  Bank
 } from '@phosphor-icons/react'
 import { toast, Toaster } from 'sonner'
 import { getCurrentFY } from '@/lib/calculations'
@@ -172,6 +173,7 @@ import CDAtRiskReportPage from '@/components/cd-at-risk-report-page'
 import MasterDashboardPage from '@/components/master-dashboard-page'
 import PurchaseInvoiceDetailsPage from '@/components/purchase-invoice-details-page'
 import PaymentDetailsPage from '@/components/payment-details-page'
+import CashBankManagement from '@/components/cash-bank-management'
 
 type NavItem = {
   id: string
@@ -217,6 +219,7 @@ const navGroups: NavGroup[] = [
       { id: 'expense-types', label: 'Expense Types', icon: FileText },
       { id: 'fixed-schemes', label: 'Fixed Schemes', icon: CalendarBlank },
       { id: 'mt-bookings', label: 'MT Booking Master', icon: BookBookmark },
+      { id: 'cash-bank', label: 'Cash & Bank', icon: Bank },
     ]
   }
 ]
@@ -861,6 +864,7 @@ function App() {
       case 'expense-types':
       case 'fixed-schemes':
       case 'mt-bookings':
+      case 'cash-bank':
         setActiveView(action)
         const viewNames: Record<string, string> = {
           'dashboard': 'Dashboard',
@@ -883,6 +887,7 @@ function App() {
           'expense-types': 'Expense Types',
           'fixed-schemes': 'Fixed Schemes',
           'mt-bookings': 'MT Booking Master',
+          'cash-bank': 'Cash & Bank',
         }
         toast.success(`Navigating to ${viewNames[action]}`, { duration: 1500 })
         break
@@ -1093,6 +1098,8 @@ function App() {
               currentFY={safeCurrentFY}
             />
           )
+        case 'cash-bank':
+          return <CashBankManagement />
         default:
           return null
       }
