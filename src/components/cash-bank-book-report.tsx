@@ -58,12 +58,27 @@ export default function CashBankBookReport({
     }
 
     const updatedCounters = counters.map(c => {
-      if (c.id === txn.counterId) {
-        return {
-          ...c,
-          currentBalance: txn.type === 'In' 
-            ? c.currentBalance - txn.amount 
-            : c.currentBalance + txn.amount
+      if (txn.type === 'Transfer') {
+        if (c.id === txn.counterId) {
+          return {
+            ...c,
+            currentBalance: c.currentBalance + txn.amount
+          }
+        }
+        if (c.id === txn.toCounterId) {
+          return {
+            ...c,
+            currentBalance: c.currentBalance - txn.amount
+          }
+        }
+      } else {
+        if (c.id === txn.counterId) {
+          return {
+            ...c,
+            currentBalance: txn.type === 'In' 
+              ? c.currentBalance - txn.amount 
+              : c.currentBalance + txn.amount
+          }
         }
       }
       return c
@@ -245,7 +260,16 @@ export default function CashBankBookReport({
                         })}
                       </TableCell>
                       <TableCell>
-                        <span className="font-semibold text-foreground">{txn.counterName}</span>
+                        {txn.type === 'Transfer' ? (
+                          <Badge 
+                            variant="outline" 
+                            className="bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-400 dark:border-blue-800 font-medium"
+                          >
+                            {txn.counterName} ➔ {txn.toCounterName}
+                          </Badge>
+                        ) : (
+                          <span className="font-semibold text-foreground">{txn.counterName}</span>
+                        )}
                       </TableCell>
                       <TableCell>
                         {editingTxnId === txn.id ? (
