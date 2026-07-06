@@ -722,6 +722,7 @@ function App() {
           return;
         }
 
+        // 1. MASTER SYSTEM RESTORE
         if (parsed.type === 'MASTER_SYSTEM_BACKUP' && parsed.storageData) {
           Object.entries(parsed.storageData).forEach(([key, value]) => {
             localStorage.setItem(key, value as string);
@@ -729,10 +730,20 @@ function App() {
           toast.success("Master Backup Detected! All businesses restored. Reloading...");
           setTimeout(() => window.location.reload(), 1200);
         } 
+        // 2. SINGLE ENTITY RESTORE (Fail-Safe Implementation)
         else if (parsed.company && parsed.fy && parsed.data) {
-          const partitionKey = `data_${parsed.company}_${parsed.fy}`;
-          localStorage.setItem(partitionKey, JSON.stringify(parsed.data));
+          const companyName = parsed.company.trim();
+          const companyId = parsed.companyId || companyName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+          const financialYear = parsed.fy;
 
+          // Guard against double-stringification
+          const cleanDataStr = typeof parsed.data === 'string' ? parsed.data : JSON.stringify(parsed.data);
+
+          // Write to all possible key variations to ensure data isolation hooks find it
+          localStorage.setItem(`data_${companyName}_${financialYear}`, cleanDataStr);
+          localStorage.setItem(`data_${companyId}_${financialYear}`, cleanDataStr);
+
+          // Update app_metadata to register the business
           try {
             const metadataRaw = localStorage.getItem('app_metadata');
             let currentMetadata: AppMetadata;
@@ -751,29 +762,34 @@ function App() {
               currentMetadata.businesses = [];
             }
 
-            const businessId = parsed.company.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-            const exists = currentMetadata.businesses.some((b) => b.id === businessId);
+            const exists = currentMetadata.businesses.some((b) => b.id === companyId);
 
             if (!exists) {
               const newBusiness: BusinessMetadata = {
-                id: businessId,
-                name: parsed.company,
-                startFY: parsed.fy
+                id: companyId,
+                name: companyName,
+                startFY: financialYear
               };
               currentMetadata.businesses.push(newBusiness);
               
               if (!currentMetadata.activeCompanyId) {
-                currentMetadata.activeCompanyId = businessId;
-                currentMetadata.activeFY = parsed.fy;
+                currentMetadata.activeCompanyId = companyId;
+                currentMetadata.activeFY = financialYear;
               }
               
               localStorage.setItem('app_metadata', JSON.stringify(currentMetadata));
             }
+
+            // Set as active business and FY for immediate view after reload
+            currentMetadata.activeCompanyId = companyId;
+            currentMetadata.activeFY = financialYear;
+            localStorage.setItem('app_metadata', JSON.stringify(currentMetadata));
+
           } catch (registryError) {
             console.error("Failed to auto-register company in dropdown list", registryError);
           }
 
-          toast.success(`Single Backup Restored & Registered for ${parsed.company} (${parsed.fy})! Reloading...`);
+          toast.success(`Single Backup Restored successfully for ${companyName} (${financialYear})!`);
           setTimeout(() => window.location.reload(), 1200);
         } 
         else {
