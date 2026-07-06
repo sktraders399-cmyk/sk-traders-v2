@@ -717,20 +717,46 @@ function App() {
     reader.onload = (event) => {
       try {
         const parsed = JSON.parse(event.target?.result as string)
+        
         if (parsed && parsed.type === 'MASTER_SYSTEM_BACKUP' && parsed.storageData) {
           Object.entries(parsed.storageData).forEach(([key, value]) => {
             localStorage.setItem(key, value as string)
           })
           toast.success("All businesses and years restored! Reloading...")
           setTimeout(() => window.location.reload(), 1500)
+          return
+        }
+        
+        const backupType = detectBackupType(parsed)
+        
+        if (backupType === 'single') {
+          const singleData = parsed as SingleEntityBackupData
+          setSuppliers(singleData.data.suppliers)
+          setCustomers(singleData.data.customers)
+          setItems(singleData.data.items)
+          setInvoices(singleData.data.invoices)
+          setPayments(singleData.data.payments)
+          setReceivedDiscounts(singleData.data.receivedDiscounts)
+          setSalesInvoices(singleData.data.salesInvoices)
+          setCustomerPayments(singleData.data.customerPayments)
+          setExpenseTypes(singleData.data.expenseTypes)
+          setExpenseEntries(singleData.data.expenseEntries)
+          setFixedSchemes(singleData.data.fixedSchemes)
+          setMTBookings(singleData.data.mtBookings || [])
+          
+          toast.success(`Single entity backup restored for ${singleData.company} - ${singleData.fy}`)
         } else {
-          toast.error("Invalid master backup file format.")
+          toast.error("Invalid backup file format.")
         }
       } catch (err) {
         toast.error("Failed to read backup file.")
       }
     }
     reader.readAsText(file)
+    
+    if (e.target) {
+      e.target.value = ''
+    }
   }
 
   const dataCounts = {
