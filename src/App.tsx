@@ -891,7 +891,7 @@ function App() {
           className="bg-sidebar border-r border-sidebar-border flex flex-col shadow-lg overflow-hidden relative"
         >
         <div className="px-responsive-lg py-responsive-md border-b border-sidebar-border flex-shrink-0">
-          <div className="flex items-center gap-responsive-sm mb-1 group cursor-pointer" onClick={(sidebarExpanded || isHoveringsidebar) ? handleSettingsOpen : undefined}>
+          <div className="flex items-center gap-responsive-sm mb-1">
             <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-gradient-to-br from-sidebar-primary via-accent to-sidebar-primary/80 flex items-center justify-center shadow-md ring-1 ring-sidebar-border/20">
               <Buildings className="h-6 w-6 text-primary-foreground drop-shadow-sm" weight="duotone" />
             </div>
@@ -907,9 +907,35 @@ function App() {
                     damping: 25,
                     mass: 0.5
                   }}
-                  className="flex-1 min-w-0"
+                  className="flex-1 min-w-0 space-y-1"
                 >
-                  <h1 className="text-responsive-lg font-semibold text-sidebar-foreground truncate leading-tight tracking-tight">{safeBusinessName}</h1>
+                  <select
+                    value={activeCompany}
+                    onChange={(e) => setActiveCompany(e.target.value)}
+                    className="w-full text-sm font-semibold text-sidebar-foreground bg-sidebar-accent/30 border border-sidebar-border rounded-md px-2 py-1 hover:bg-sidebar-accent focus:outline-none focus:ring-2 focus:ring-sidebar-ring transition-colors"
+                  >
+                    {safeStoredCompanies.map((company) => (
+                      <option key={company} value={company}>
+                        {company}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={activeFY}
+                    onChange={(e) => setActiveFY(e.target.value)}
+                    className="w-full text-xs font-medium text-sidebar-foreground/80 bg-sidebar-accent/20 border border-sidebar-border rounded-md px-2 py-0.5 hover:bg-sidebar-accent focus:outline-none focus:ring-2 focus:ring-sidebar-ring transition-colors"
+                  >
+                    {Array.from({ length: 40 }, (_, i) => {
+                      const startYear = 2021 + i
+                      const endYear = startYear + 1
+                      const fy = `FY${startYear}-${endYear.toString().slice(2)}`
+                      return (
+                        <option key={fy} value={fy}>
+                          {fy}
+                        </option>
+                      )
+                    })}
+                  </select>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -926,7 +952,7 @@ function App() {
                     mass: 0.6
                   }}
                 >
-                  <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0 hover:bg-sidebar-accent text-sidebar-foreground" title="Settings (Ctrl+,)">
+                  <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0 hover:bg-sidebar-accent text-sidebar-foreground" title="Settings (Ctrl+,)" onClick={handleSettingsOpen}>
                     <Gear className="h-3.5 w-3.5" />
                   </Button>
                 </motion.div>
