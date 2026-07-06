@@ -1,68 +1,42 @@
 /*
  * SK TRADERS - Source-Driven Financial Management System
  * 
- * ARCHITECTURE PRINCIPLE: SOURCE-DRIVEN REPORTS
- * =============================================
+ * MULTI-TENANT ARCHITECTURE: LOCALSTORAGE PARTITION DESIGN
+ * =========================================================
  * 
- * This application follows a strict source-driven architecture:
+ * This application uses a strict multi-tenant isolation model:
  * 
- * 1. SOURCE DATA (Persisted via useKV):
- *    - Suppliers, Customers, Items
- *    - Purchase Invoices (with orderDate, invoiceDate, and createdAt timestamp)
- *    - Sales Invoices
- *    - Payments (with createdAt timestamp)
- *    - Received Discounts (IMMUTABLE once recorded - amounts never auto-change)
- *    - Expense Types & Entries
- *    - Fixed Schemes
+ * 1. METADATA STORAGE:
+ *    - Single key 'app_metadata' stores:
+ *      { businesses: [{ id, name, startFY }], activeCompanyId, activeFY }
  * 
- * 2. COMPUTED DATA (Live calculation via useMemo):
- *    - Payment Allocations (FIFO, timestamp-aware)
- *    - Expected Discounts
- *    - Pending Discounts
- *    - All Reports
+ * 2. TENANT DATA PARTITIONS:
+ *    - Each business/FY combination stores data in isolated key:
+ *      `data_${companyId}_${fy}`
+ *    - Contains: suppliers, customers, items, invoices, payments, etc.
  * 
- * 3. DATA INTEGRITY RULES:
- *    ✓ Source data is NEVER auto-modified after save
- *    ✓ Source data is preserved EXACTLY during restore/refresh
- *    ✓ All dates (orderDate, invoiceDate, paymentDate) are stored as entered
- *    ✓ All transactions store createdAt timestamp for chronological ordering
- *    ✓ No automatic recalculation that modifies stored data
- *    ✓ Reports always calculate fresh from source data
- *    ✓ User edits are the ONLY way to modify source data
+ * 3. ANTI-CRASH SWITCHING PROTOCOL:
+ *    - BEFORE loading new tenant data:
+ *      a) Reset all operational states to empty arrays []
+ *      b) Clear calculation memos
+ *      c) Render safe empty UI
+ *    - AFTER state reset complete:
+ *      d) Load new tenant data from LocalStorage
+ *      e) Populate states with new data or empty defaults
  * 
- * 4. RECEIVED DISCOUNT IMMUTABILITY (CRITICAL):
- *    ✓ Received Discounts are LOCKED, REALIZED events
- *    ✓ Once recorded, received discount amounts NEVER change automatically
- *    ✓ If expected discount changes (invoice date edit), variance shows as:
- *      - Over-Received (received > expected)
- *      - Under-Received (received < expected)
- *    ✓ System shows adjustment/difference, NOT by modifying received amount
- *    ✓ Only manual user action can edit/delete received discount
+ * 4. SOURCE-DRIVEN CALCULATION RULES:
+ *    - All reports calculate live from source data
+ *    - No stored calculation results
+ *    - Timestamps control FIFO ordering
+ *    - Received discounts are immutable
  * 
- * 5. TIMESTAMP-AWARE LOGIC:
- *    - Every Invoice and Payment stores a createdAt timestamp (milliseconds)
- *    - FIFO allocation sorts by (date + timestamp), not date only
- *    - For same-day transactions, timestamp determines order
- *    - Advance CD eligibility is determined at payment creation time
- *    - Once a payment earns Advance CD, it never downgrades to regular CD
- *    - Ledger UI sorting respects timestamp for same-day entries
- * 
- * 6. DISCOUNT CALCULATION RULES:
- *    - Fixed Scheme CD: Uses orderDate (or invoiceDate per scheme config)
- *    - Payment CD: Uses paymentDate, day-based (invoice must exist before payment)
- *    - Advance CD: Uses paymentDate, applies to advance portion only (3%)
- *    - Invoice Close CD: Uses invoice close date (FIFO)
- *    - Annual Discount: Uses orderDate for MT calculation
- * 
- * 7. SAME-DAY TRANSACTION RULES:
- *    - Payment before invoice (by timestamp) → Advance CD
- *    - Invoice before payment (by timestamp) → Regular CD (0-7 days slab)
- *    - Timestamp comparison: payment.createdAt vs invoice.createdAt
- *    - Result: Payments entered before invoices on same day correctly earn Advance CD
+ * 5. BACKUP/RESTORE ARCHITECTURE:
+ *    - Single Entity Export: Only current `data_${id}_${fy}` JSON
+ *    - Master Backup: Full metadata + all data_* keys
+ *    - Smart Import: Auto-detect type and restore accordingly
  */
 
-import { useState, useRef, useEffect, useCallback } from 'react'
-import { useKV } from '@github/spark/hooks'
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
