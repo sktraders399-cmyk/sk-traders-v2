@@ -1099,7 +1099,7 @@ function App() {
             />
           )
         case 'cash-bank':
-          return <CashBankManagement />
+          return <CashBankManagement activeCompanyId={metadata.activeCompanyId} activeFY={safeCurrentFY} isLocked={safeIsLocked} />
         default:
           return null
       }
