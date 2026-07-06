@@ -140,7 +140,16 @@ import {
 import { toast, Toaster } from 'sonner'
 import { getCurrentFY } from '@/lib/calculations'
 import { cn } from '@/lib/utils'
-import { createBackup, downloadBackup, validateBackup, BackupData } from '@/lib/backup-utils'
+import { 
+  createSingleEntityBackup, 
+  downloadSingleEntityBackup,
+  createMasterBackup,
+  downloadMasterBackup,
+  validateBackup, 
+  detectBackupType,
+  SingleEntityBackupData,
+  MasterBackupData
+} from '@/lib/backup-utils'
 import {
   Supplier,
   PurchaseInvoice,
@@ -349,8 +358,9 @@ function App() {
     }
   }
 
-  const handleBackup = useCallback(() => {
-    const backup = createBackup(
+  const handleSingleEntityBackup = useCallback(() => {
+    const backup = createSingleEntityBackup(
+      activeCompany,
       activeFY,
       safeSuppliers,
       safeCustomers,
@@ -365,9 +375,10 @@ function App() {
       safeFixedSchemes,
       safeMTBookings
     )
-    downloadBackup(backup)
-    toast.success('Backup downloaded successfully')
+    downloadSingleEntityBackup(backup)
+    toast.success(`Backup for ${activeCompany} (${activeFY}) downloaded successfully`)
   }, [
+    activeCompany,
     activeFY,
     safeSuppliers,
     safeCustomers,
@@ -382,6 +393,11 @@ function App() {
     safeFixedSchemes,
     safeMTBookings
   ])
+
+  const handleMasterBackup = useCallback(async () => {
+    toast.info('Creating master backup...')
+    toast.error('Master backup not yet implemented - coming soon!')
+  }, [])
 
   const handleRestoreFile = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
