@@ -426,84 +426,7 @@ function App() {
     }
   }
 
-  const handleSingleEntityBackup = useCallback(() => {
-    const backup = createSingleEntityBackup(
-      activeCompany,
-      activeFY,
-      safeSuppliers,
-      safeCustomers,
-      safeItems,
-      safeInvoices,
-      safePayments,
-      safeReceivedDiscounts,
-      safeSalesInvoices,
-      safeCustomerPayments,
-      safeExpenseTypes,
-      safeExpenseEntries,
-      safeFixedSchemes,
-      safeMTBookings
-    )
-    downloadSingleEntityBackup(backup)
-    toast.success(`Backup for ${activeCompany} (${activeFY}) downloaded successfully`)
-  }, [
-    activeCompany,
-    activeFY,
-    safeSuppliers,
-    safeCustomers,
-    safeItems,
-    safeInvoices,
-    safePayments,
-    safeReceivedDiscounts,
-    safeSalesInvoices,
-    safeCustomerPayments,
-    safeExpenseTypes,
-    safeExpenseEntries,
-    safeFixedSchemes,
-    safeMTBookings
-  ])
 
-  const handleMasterBackup = useCallback(() => {
-    try {
-      const storageData: Record<string, any> = {}
-      
-      const allKeys = Object.keys(localStorage)
-      allKeys.forEach((key) => {
-        if (key === 'app_metadata' || key.startsWith('data_')) {
-          const value = localStorage.getItem(key)
-          if (value) {
-            try {
-              storageData[key] = JSON.parse(value)
-            } catch {
-              storageData[key] = value
-            }
-          }
-        }
-      })
-
-      const masterBackup = {
-        type: 'MASTER_DATA_BACKUP',
-        timestamp: new Date().toISOString(),
-        storageData
-      }
-
-      const jsonString = JSON.stringify(masterBackup, null, 2)
-      const blob = new Blob([jsonString], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      
-      const link = document.createElement('a')
-      link.href = url
-      link.download = 'sk_traders_master_backup.json'
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(url)
-
-      toast.success('Full Master Backup downloaded successfully!')
-    } catch (error) {
-      console.error('Master backup failed:', error)
-      toast.error('Failed to create master backup')
-    }
-  }, [])
 
   const handleRestoreFile = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -740,6 +663,51 @@ function App() {
     }
   }
 
+  const handleMasterBackup = () => {
+    try {
+      const backupBundle: Record<string, string> = {}
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i)
+        if (key && (key === 'app_metadata' || key.startsWith('data_') || key === 'storedCompanies')) {
+          backupBundle[key] = localStorage.getItem(key) || ''
+        }
+      }
+      const blob = new Blob([JSON.stringify({ type: 'MASTER_SYSTEM_BACKUP', storageData: backupBundle }, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `sk_traders_master_backup_${new Date().toISOString().split('T')[0]}.json`
+      link.click()
+      URL.revokeObjectURL(url)
+      toast.success("Full Master Backup downloaded successfully!")
+    } catch (error) {
+      toast.error("Backup failed!")
+    }
+  }
+
+  const handleMasterRestore = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = (event) => {
+      try {
+        const parsed = JSON.parse(event.target?.result as string)
+        if (parsed && parsed.type === 'MASTER_SYSTEM_BACKUP' && parsed.storageData) {
+          Object.entries(parsed.storageData).forEach(([key, value]) => {
+            localStorage.setItem(key, value as string)
+          })
+          toast.success("All businesses and years restored! Reloading...")
+          setTimeout(() => window.location.reload(), 1500)
+        } else {
+          toast.error("Invalid master backup file format.")
+        }
+      } catch (err) {
+        toast.error("Failed to read backup file.")
+      }
+    }
+    reader.readAsText(file)
+  }
+
   const dataCounts = {
     suppliers: safeSuppliers.length,
     customers: safeCustomers.length,
@@ -764,11 +732,7 @@ function App() {
         toast.info('Opening settings', { duration: 1500 })
         break
       case 'backup':
-        if (totalDataCount > 0) {
-          handleSingleEntityBackup()
-        } else {
-          toast.error('No data to backup')
-        }
+        handleMasterBackup()
         break
       case 'restore':
         setRestoreDialogOpen(true)
@@ -826,7 +790,7 @@ function App() {
         toast.success(`Navigating to ${viewNames[action]}`, { duration: 1500 })
         break
     }
-  }, [totalDataCount, handleSingleEntityBackup, handleSettingsOpen])
+  }, [handleMasterBackup, handleSettingsOpen])
 
   useKeyboardShortcuts(handleShortcut, !settingsDialogOpen && !restoreDialogOpen && !shortcutsDialogOpen)
 
@@ -1466,67 +1430,31 @@ function App() {
                 variant="outline" 
                 size="sm"
                 className="flex-1 gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                onClick={handleSingleEntityBackup}
-                disabled={totalDataCount === 0}
-                title="Backup data (Ctrl+Shift+S)"
+                onClick={handleMasterBackup}
+                title="Full Master Backup (Ctrl+Shift+S)"
               >
                 <DownloadSimple className="h-4 w-4" />
                 <span className="text-responsive-xs">Backup</span>
               </Button>
               
-              <Dialog open={restoreDialogOpen} onOpenChange={setRestoreDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    className="flex-1 gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                    title="Restore data (Ctrl+Shift+R)"
-                  >
-                    <UploadSimple className="h-4 w-4" />
-                    <span className="text-responsive-xs">Restore</span>
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                      <UploadSimple className="h-5 w-5 text-primary" />
-                      Restore from Backup
-                    </DialogTitle>
-                    <DialogDescription>
-                      Select a backup file to restore your data. This will replace all current data.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-4">
-                    <div className="border-2 border-dashed border-border rounded-lg p-6 text-center">
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".json"
-                        onChange={handleRestoreFile}
-                        className="hidden"
-                        id="backup-file"
-                      />
-                      <label htmlFor="backup-file" className="cursor-pointer">
-                        <UploadSimple className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
-                        <p className="text-sm font-medium mb-1">Click to select backup file</p>
-                        <p className="text-xs text-muted-foreground">JSON files only</p>
-                      </label>
-                    </div>
-                    {totalDataCount > 0 && (
-                      <div className="bg-warning/10 border border-warning/20 rounded-lg p-3">
-                        <p className="text-sm text-warning-foreground">
-                          <strong>Warning:</strong> Restoring will overwrite {totalDataCount} existing records.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                  <DialogFooter>
-                    <Button variant="outline" onClick={() => setRestoreDialogOpen(false)}>
-                      Cancel
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json"
+                onChange={handleMasterRestore}
+                className="hidden"
+                id="master-restore-input"
+              />
+              <Button 
+                variant="outline" 
+                size="sm"
+                className="flex-1 gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                onClick={() => document.getElementById('master-restore-input')?.click()}
+                title="Full Master Restore (Ctrl+Shift+R)"
+              >
+                <UploadSimple className="h-4 w-4" />
+                <span className="text-responsive-xs">Restore</span>
+              </Button>
             </motion.div>
           </motion.div>
         )}
