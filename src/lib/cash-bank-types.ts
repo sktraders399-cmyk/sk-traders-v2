@@ -11,9 +11,11 @@ export interface CashBankTransaction {
   date: string
   counterId: string
   counterName: string
-  type: 'In' | 'Out'
+  type: 'In' | 'Out' | 'Transfer'
   amount: number
   narration: string
+  toCounterId?: string
+  toCounterName?: string
 }
 
 export interface CashBankData {
