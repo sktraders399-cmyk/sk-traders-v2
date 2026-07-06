@@ -288,6 +288,11 @@ function App() {
   const [isHoveringsidebar, setIsHoveringsidebar] = useState(false)
   const sidebarRef = useRef<HTMLElement>(null)
   const [shortcutsDialogOpen, setShortcutsDialogOpen] = useState(false)
+  const [addBusinessDialogOpen, setAddBusinessDialogOpen] = useState(false)
+  const [editBusinessDialogOpen, setEditBusinessDialogOpen] = useState(false)
+  const [newBusinessName, setNewBusinessName] = useState('')
+  const [newBusinessStartFY, setNewBusinessStartFY] = useState(getCurrentFY())
+  const [editBusinessName, setEditBusinessName] = useState('')
 
   const activeCompany = metadata.businesses.find(b => b.id === metadata.activeCompanyId)?.name || 'SK TRADERS'
   const activeFY = metadata.activeFY || getCurrentFY()
@@ -418,22 +423,6 @@ function App() {
     }
   }
 
-  const generateFYOptions = (): string[] => {
-    const now = new Date()
-    const currentYear = now.getFullYear()
-    const currentMonth = now.getMonth() + 1
-    
-    const years: string[] = []
-    
-    for (let i = -5; i <= 5; i++) {
-      const baseYear = currentYear + i
-      const fy = `FY${baseYear}-${(baseYear + 1).toString().slice(2)}`
-      years.push(fy)
-    }
-    
-    return years
-  }
-
   const handleSettingsOpen = useCallback(() => {
     setTempGstPercentage(safeGstPercentage.toString())
     setSettingsDialogOpen(true)
@@ -469,6 +458,125 @@ function App() {
     if (hasChanges) {
       toast.success('Settings updated successfully')
     }
+  }
+
+  const handleAddBusiness = () => {
+    if (!newBusinessName.trim()) {
+      toast.error('Please enter a business name')
+      return
+    }
+    
+    const businessId = newBusinessName.toLowerCase().replace(/[^a-z0-9]+/g, '_')
+    
+    if (metadata.businesses.find(b => b.id === businessId)) {
+      toast.error('A business with this name already exists')
+      return
+    }
+    
+    const newBusiness: BusinessMetadata = {
+      id: businessId,
+      name: newBusinessName.trim(),
+      startFY: newBusinessStartFY
+    }
+    
+    const updatedMetadata = {
+      ...metadata,
+      businesses: [...metadata.businesses, newBusiness],
+      activeCompanyId: businessId,
+      activeFY: newBusinessStartFY
+    }
+    
+    setMetadata(updatedMetadata)
+    localStorage.setItem('app_metadata', JSON.stringify(updatedMetadata))
+    
+    setSuppliers([])
+    setCustomers([])
+    setItems([])
+    setInvoices([])
+    setPayments([])
+    setReceivedDiscounts([])
+    setSalesInvoices([])
+    setCustomerPayments([])
+    setExpenseTypes([])
+    setExpenseEntries([])
+    setFixedSchemes([])
+    setMTBookings([])
+    
+    setNewBusinessName('')
+    setNewBusinessStartFY(getCurrentFY())
+    setAddBusinessDialogOpen(false)
+    
+    toast.success(`Business "${newBusiness.name}" created successfully`)
+  }
+
+  const handleEditBusiness = () => {
+    if (!editBusinessName.trim()) {
+      toast.error('Please enter a business name')
+      return
+    }
+    
+    const updatedMetadata = {
+      ...metadata,
+      businesses: metadata.businesses.map(b =>
+        b.id === metadata.activeCompanyId
+          ? { ...b, name: editBusinessName.trim() }
+          : b
+      )
+    }
+    
+    setMetadata(updatedMetadata)
+    localStorage.setItem('app_metadata', JSON.stringify(updatedMetadata))
+    
+    setEditBusinessDialogOpen(false)
+    toast.success('Business name updated successfully')
+  }
+
+  const handleDeleteBusiness = () => {
+    if (metadata.businesses.length === 1) {
+      toast.error('Cannot delete the last business')
+      return
+    }
+    
+    const businessToDelete = metadata.businesses.find(b => b.id === metadata.activeCompanyId)
+    
+    const allKeys = Object.keys(localStorage)
+    const dataKeysToDelete = allKeys.filter(key => key.startsWith(`data_${metadata.activeCompanyId}_`))
+    dataKeysToDelete.forEach(key => localStorage.removeItem(key))
+    
+    const remainingBusinesses = metadata.businesses.filter(b => b.id !== metadata.activeCompanyId)
+    const newActive = remainingBusinesses[0]
+    
+    const updatedMetadata = {
+      ...metadata,
+      businesses: remainingBusinesses,
+      activeCompanyId: newActive.id,
+      activeFY: newActive.startFY
+    }
+    
+    setMetadata(updatedMetadata)
+    localStorage.setItem('app_metadata', JSON.stringify(updatedMetadata))
+    
+    setSuppliers([])
+    setCustomers([])
+    setItems([])
+    setInvoices([])
+    setPayments([])
+    setReceivedDiscounts([])
+    setSalesInvoices([])
+    setCustomerPayments([])
+    setExpenseTypes([])
+    setExpenseEntries([])
+    setFixedSchemes([])
+    setMTBookings([])
+    
+    setEditBusinessDialogOpen(false)
+    toast.success(`Business "${businessToDelete?.name}" deleted successfully`)
+  }
+
+  const handleOpenEditBusiness = () => {
+    const currentBusiness = metadata.businesses.find(b => b.id === metadata.activeCompanyId)
+    setEditBusinessName(currentBusiness?.name || '')
+    setEditBusinessDialogOpen(true)
   }
 
   const handleNavigate = (viewId: string, groupTitle: string) => {
@@ -929,7 +1037,7 @@ function App() {
                     onChange={(e) => setActiveFY(e.target.value)}
                     className="w-full text-xs font-medium text-sidebar-foreground/80 bg-sidebar-accent/20 border border-sidebar-border rounded-md px-2 py-0.5 hover:bg-sidebar-accent focus:outline-none focus:ring-2 focus:ring-sidebar-ring transition-colors"
                   >
-                    {Array.from({ length: 40 }, (_, i) => {
+                    {Array.from({ length: 19 }, (_, i) => {
                       const startYear = 2021 + i
                       const endYear = startYear + 1
                       const fy = `FY${startYear}-${endYear.toString().slice(2)}`
@@ -955,8 +1063,12 @@ function App() {
                     damping: 28,
                     mass: 0.6
                   }}
+                  className="flex gap-1"
                 >
-                  <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0 hover:bg-sidebar-accent text-sidebar-foreground" title="Settings (Ctrl+,)" onClick={handleSettingsOpen}>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0 hover:bg-sidebar-accent text-sidebar-foreground" title="Add Business" onClick={() => setAddBusinessDialogOpen(true)}>
+                    <Plus className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0 hover:bg-sidebar-accent text-sidebar-foreground" title="Edit/Delete Business" onClick={handleOpenEditBusiness}>
                     <Gear className="h-3.5 w-3.5" />
                   </Button>
                 </motion.div>
@@ -1334,6 +1446,136 @@ function App() {
           open={shortcutsDialogOpen}
           onOpenChange={setShortcutsDialogOpen}
         />
+
+        <Dialog open={addBusinessDialogOpen} onOpenChange={setAddBusinessDialogOpen}>
+          <DialogContent className="modal-content max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Plus className="h-5 w-5 text-primary" />
+                Add New Business
+              </DialogTitle>
+              <DialogDescription>
+                Create a new business profile with a starting financial year
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="new-business-name">Business Name</Label>
+                <Input
+                  id="new-business-name"
+                  value={newBusinessName}
+                  onChange={(e) => setNewBusinessName(e.target.value)}
+                  placeholder="Enter business name"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="new-business-fy">Start Financial Year</Label>
+                <select
+                  id="new-business-fy"
+                  value={newBusinessStartFY}
+                  onChange={(e) => setNewBusinessStartFY(e.target.value)}
+                  className="w-full border border-input bg-background px-3 py-2 text-sm rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  {Array.from({ length: 19 }, (_, i) => {
+                    const startYear = 2021 + i
+                    const endYear = startYear + 1
+                    const fy = `FY${startYear}-${endYear.toString().slice(2)}`
+                    return (
+                      <option key={fy} value={fy}>
+                        {fy}
+                      </option>
+                    )
+                  })}
+                </select>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setAddBusinessDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleAddBusiness}>
+                Create Business
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={editBusinessDialogOpen} onOpenChange={setEditBusinessDialogOpen}>
+          <DialogContent className="modal-content max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Gear className="h-5 w-5 text-primary" />
+                Edit/Delete Business
+              </DialogTitle>
+              <DialogDescription>
+                Update the business name or delete this business profile
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-business-name">Business Name</Label>
+                <Input
+                  id="edit-business-name"
+                  value={editBusinessName}
+                  onChange={(e) => setEditBusinessName(e.target.value)}
+                  placeholder="Enter business name"
+                />
+              </div>
+              <div className="pt-4 border-t border-border">
+                <div className="space-y-3">
+                  <div className="space-y-1">
+                    <Label className="font-semibold text-destructive">Delete Business</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Permanently delete this business and all its data. This action cannot be undone.
+                    </p>
+                  </div>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button 
+                        type="button"
+                        variant="outline" 
+                        size="sm"
+                        className="w-full gap-2 justify-start border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        disabled={metadata.businesses.length === 1}
+                      >
+                        <Trash className="h-4 w-4" />
+                        Delete Business
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle className="flex items-center gap-2">
+                          <Trash className="h-5 w-5 text-destructive" />
+                          Delete Business
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Are you sure you want to delete "{activeCompany}"? This will permanently delete all data for this business. This action cannot be undone.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={handleDeleteBusiness}
+                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        >
+                          Delete Business
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setEditBusinessDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleEditBusiness}>
+                Save Changes
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <Dialog open={settingsDialogOpen} onOpenChange={setSettingsDialogOpen}>
           <DialogContent className="modal-content max-w-2xl">
