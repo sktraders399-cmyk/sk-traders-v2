@@ -710,49 +710,39 @@ function App() {
     }
   }
 
-  const handleMasterRestore = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    const reader = new FileReader()
+  const handleUnifiedRestore = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
     reader.onload = (event) => {
       try {
-        const parsed = JSON.parse(event.target?.result as string)
-        
-        if (parsed && parsed.type === 'MASTER_SYSTEM_BACKUP' && parsed.storageData) {
+        const parsed = JSON.parse(event.target?.result as string);
+        if (!parsed) {
+          toast.error("Invalid file structure.");
+          return;
+        }
+
+        if (parsed.type === 'MASTER_SYSTEM_BACKUP' && parsed.storageData) {
           Object.entries(parsed.storageData).forEach(([key, value]) => {
-            localStorage.setItem(key, value as string)
-          })
-          toast.success("All businesses and years restored! Reloading...")
-          setTimeout(() => window.location.reload(), 1500)
-        }
-        
-        const backupType = detectBackupType(parsed)
-        
-        if (backupType === 'single') {
-          const singleData = parsed as SingleEntityBackupData
-          setSuppliers(singleData.data.suppliers)
-          setCustomers(singleData.data.customers)
-          setItems(singleData.data.items)
-          setInvoices(singleData.data.invoices)
-          setPayments(singleData.data.payments)
-          setReceivedDiscounts(singleData.data.receivedDiscounts)
-          setSalesInvoices(singleData.data.salesInvoices)
-          setCustomerPayments(singleData.data.customerPayments)
-          setExpenseTypes(singleData.data.expenseTypes)
-          setExpenseEntries(singleData.data.expenseEntries)
-          setFixedSchemes(singleData.data.fixedSchemes)
-          setMTBookings(singleData.data.mtBookings || [])
-          
-          toast.success(`Single entity backup restored for ${singleData.company} - ${singleData.fy}`)
-        } else {
-        } else {
-        }
+            localStorage.setItem(key, value as string);
+          });
+          toast.success("All businesses and years restored successfully! Reloading...");
+          setTimeout(() => window.location.reload(), 1500);
+        } 
+        else if (parsed.company && parsed.fy && parsed.data) {
+          const partitionKey = `data_${parsed.company}_${parsed.fy}`;
+          localStorage.setItem(partitionKey, JSON.stringify(parsed.data));
+          toast.success(`Single entity data restored for ${parsed.company} (${parsed.fy})! Reloading...`);
+          setTimeout(() => window.location.reload(), 1500);
+        } 
+        else {
+          toast.error("Format not recognized. Please upload a valid backup JSON.");
         }
       } catch (err) {
-        toast.error("Failed to read backup file.")
+        toast.error("Failed to parse the backup file safely.");
       }
-    }
-    reader.readAsText(file)
+    };
+    reader.readAsText(file);
     
     if (e.target) {
       e.target.value = ''
@@ -779,10 +769,10 @@ function App() {
     switch (action) {
       case 'settings':
         handleSettingsOpen()
-        handleSettingsOpen()ings', { duration: 1500 })
         toast.info('Opening settings', { duration: 1500 })
         break
-      case 'backup':p()
+      case 'backup':
+        handleMasterBackup()
         break
       case 'restore':
         setRestoreDialogOpen(true)
@@ -1504,7 +1494,7 @@ function App() {
                 ref={fileInputRef}
                 type="file"
                 accept=".json"
-                onChange={handleMasterRestore}
+                onChange={handleUnifiedRestore}
                 className="hidden"
                 id="master-restore-input"
               />
