@@ -173,7 +173,9 @@ import CDAtRiskReportPage from '@/components/cd-at-risk-report-page'
 import MasterDashboardPage from '@/components/master-dashboard-page'
 import PurchaseInvoiceDetailsPage from '@/components/purchase-invoice-details-page'
 import PaymentDetailsPage from '@/components/payment-details-page'
-import CashBankManagement from '@/components/cash-bank-management'
+import CashBankCountersMaster from '@/components/cash-bank-counters-master'
+import CashBankVoucherEntry from '@/components/cash-bank-voucher-entry'
+import CashBankBookReport from '@/components/cash-bank-book-report'
 
 type NavItem = {
   id: string
@@ -195,6 +197,7 @@ const navGroups: NavGroup[] = [
       { id: 'sales-invoices', label: 'Sales Invoice', icon: Receipt },
       { id: 'customer-payments', label: 'Customer Payment', icon: CreditCard },
       { id: 'expense-entries', label: 'Expense Entries', icon: FileText },
+      { id: 'cash-bank-voucher', label: 'Cash/Bank Voucher', icon: Bank },
     ]
   },
   {
@@ -208,6 +211,7 @@ const navGroups: NavGroup[] = [
       { id: 'customer-ledger', label: 'Customer Ledger', icon: FileText },
       { id: 'invoice-details', label: 'Invoice Details', icon: Receipt },
       { id: 'payment-details', label: 'Payment Details', icon: CreditCard },
+      { id: 'cash-bank-ledger', label: 'Cash & Bank Ledger', icon: Bank },
     ]
   },
   {
@@ -219,7 +223,7 @@ const navGroups: NavGroup[] = [
       { id: 'expense-types', label: 'Expense Types', icon: FileText },
       { id: 'fixed-schemes', label: 'Fixed Schemes', icon: CalendarBlank },
       { id: 'mt-bookings', label: 'MT Booking Master', icon: BookBookmark },
-      { id: 'cash-bank', label: 'Cash & Bank', icon: Bank },
+      { id: 'cash-bank-master', label: 'Cash & Bank', icon: Bank },
     ]
   }
 ]
@@ -864,7 +868,9 @@ function App() {
       case 'expense-types':
       case 'fixed-schemes':
       case 'mt-bookings':
-      case 'cash-bank':
+      case 'cash-bank-master':
+      case 'cash-bank-voucher':
+      case 'cash-bank-ledger':
         setActiveView(action)
         const viewNames: Record<string, string> = {
           'dashboard': 'Dashboard',
@@ -887,7 +893,9 @@ function App() {
           'expense-types': 'Expense Types',
           'fixed-schemes': 'Fixed Schemes',
           'mt-bookings': 'MT Booking Master',
-          'cash-bank': 'Cash & Bank',
+          'cash-bank-master': 'Cash & Bank',
+          'cash-bank-voucher': 'Cash/Bank Voucher',
+          'cash-bank-ledger': 'Cash & Bank Ledger',
         }
         toast.success(`Navigating to ${viewNames[action]}`, { duration: 1500 })
         break
@@ -895,6 +903,126 @@ function App() {
   }, [settingsDialogOpen, restoreDialogOpen, shortcutsDialogOpen])
 
   useKeyboardShortcuts(handleShortcut, !settingsDialogOpen && !restoreDialogOpen && !shortcutsDialogOpen)
+
+  const CashBankCountersMasterWrapper = ({ activeCompanyId, activeFY, isLocked }: { activeCompanyId: string, activeFY: string, isLocked: boolean }) => {
+    const [counters, setCounters] = useState<any[]>([])
+    const [transactions, setTransactions] = useState<any[]>([])
+    const getStorageKey = () => `cashbank_${activeCompanyId}_${activeFY}`
+
+    useEffect(() => {
+      setCounters([])
+      setTransactions([])
+      const storageKey = getStorageKey()
+      const storedData = localStorage.getItem(storageKey)
+      if (storedData) {
+        try {
+          const parsedData = JSON.parse(storedData)
+          setCounters(parsedData.counters || [])
+          setTransactions(parsedData.transactions || [])
+        } catch (error) {
+          console.error('Failed to load cash & bank data:', error)
+        }
+      }
+    }, [activeCompanyId, activeFY])
+
+    useEffect(() => {
+      const storageKey = getStorageKey()
+      const cashBankData = { counters, transactions }
+      localStorage.setItem(storageKey, JSON.stringify(cashBankData))
+    }, [counters, transactions, activeCompanyId, activeFY])
+
+    return (
+      <CashBankCountersMaster
+        counters={counters}
+        onUpdateCounters={setCounters}
+        isLocked={isLocked}
+      />
+    )
+  }
+
+  const CashBankVoucherEntryWrapper = ({ activeCompanyId, activeFY, isLocked }: { activeCompanyId: string, activeFY: string, isLocked: boolean }) => {
+    const [counters, setCounters] = useState<any[]>([])
+    const [transactions, setTransactions] = useState<any[]>([])
+    const getStorageKey = () => `cashbank_${activeCompanyId}_${activeFY}`
+
+    useEffect(() => {
+      setCounters([])
+      setTransactions([])
+      const storageKey = getStorageKey()
+      const storedData = localStorage.getItem(storageKey)
+      if (storedData) {
+        try {
+          const parsedData = JSON.parse(storedData)
+          setCounters(parsedData.counters || [])
+          setTransactions(parsedData.transactions || [])
+        } catch (error) {
+          console.error('Failed to load cash & bank data:', error)
+        }
+      }
+    }, [activeCompanyId, activeFY])
+
+    useEffect(() => {
+      const storageKey = getStorageKey()
+      const cashBankData = { counters, transactions }
+      localStorage.setItem(storageKey, JSON.stringify(cashBankData))
+    }, [counters, transactions, activeCompanyId, activeFY])
+
+    const handleUpdateAll = (updatedCounters: any[], updatedTransactions: any[]) => {
+      setCounters(updatedCounters)
+      setTransactions(updatedTransactions)
+    }
+
+    return (
+      <CashBankVoucherEntry
+        counters={counters}
+        transactions={transactions}
+        onUpdateAll={handleUpdateAll}
+        isLocked={isLocked}
+      />
+    )
+  }
+
+  const CashBankBookReportWrapper = ({ activeCompanyId, activeFY, isLocked }: { activeCompanyId: string, activeFY: string, isLocked: boolean }) => {
+    const [counters, setCounters] = useState<any[]>([])
+    const [transactions, setTransactions] = useState<any[]>([])
+    const getStorageKey = () => `cashbank_${activeCompanyId}_${activeFY}`
+
+    useEffect(() => {
+      setCounters([])
+      setTransactions([])
+      const storageKey = getStorageKey()
+      const storedData = localStorage.getItem(storageKey)
+      if (storedData) {
+        try {
+          const parsedData = JSON.parse(storedData)
+          setCounters(parsedData.counters || [])
+          setTransactions(parsedData.transactions || [])
+        } catch (error) {
+          console.error('Failed to load cash & bank data:', error)
+        }
+      }
+    }, [activeCompanyId, activeFY])
+
+    useEffect(() => {
+      const storageKey = getStorageKey()
+      const cashBankData = { counters, transactions }
+      localStorage.setItem(storageKey, JSON.stringify(cashBankData))
+    }, [counters, transactions, activeCompanyId, activeFY])
+
+    const handleUpdateAll = (updatedCounters: any[], updatedTransactions: any[]) => {
+      setCounters(updatedCounters)
+      setTransactions(updatedTransactions)
+    }
+
+    return (
+      <CashBankBookReport
+        counters={counters}
+        transactions={transactions}
+        onUpdateAll={handleUpdateAll}
+        isLocked={isLocked}
+      />
+    )
+  }
 
   const renderContent = () => {
     const getContent = () => {
@@ -1098,8 +1226,12 @@ function App() {
               currentFY={safeCurrentFY}
             />
           )
-        case 'cash-bank':
-          return <CashBankManagement activeCompanyId={metadata.activeCompanyId} activeFY={safeCurrentFY} isLocked={safeIsLocked} />
+        case 'cash-bank-master':
+          return <CashBankCountersMasterWrapper activeCompanyId={metadata.activeCompanyId} activeFY={safeCurrentFY} isLocked={safeIsLocked} />
+        case 'cash-bank-voucher':
+          return <CashBankVoucherEntryWrapper activeCompanyId={metadata.activeCompanyId} activeFY={safeCurrentFY} isLocked={safeIsLocked} />
+        case 'cash-bank-ledger':
+          return <CashBankBookReportWrapper activeCompanyId={metadata.activeCompanyId} activeFY={safeCurrentFY} isLocked={safeIsLocked} />
         default:
           return null
       }
