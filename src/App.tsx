@@ -724,7 +724,6 @@ function App() {
           })
           toast.success("All businesses and years restored! Reloading...")
           setTimeout(() => window.location.reload(), 1500)
-          return
         }
         
         const backupType = detectBackupType(parsed)
@@ -746,7 +745,8 @@ function App() {
           
           toast.success(`Single entity backup restored for ${singleData.company} - ${singleData.fy}`)
         } else {
-          toast.error("Invalid backup file format.")
+        } else {
+        }
         }
       } catch (err) {
         toast.error("Failed to read backup file.")
@@ -773,17 +773,16 @@ function App() {
     fixedSchemes: safeFixedSchemes.length,
     mtBookings: safeMTBookings.length
   }
-  
   const totalDataCount = Object.values(dataCounts).reduce((sum, count) => sum + count, 0)
 
   const handleShortcut = useCallback((action: ShortcutAction) => {
     switch (action) {
       case 'settings':
         handleSettingsOpen()
+        handleSettingsOpen()ings', { duration: 1500 })
         toast.info('Opening settings', { duration: 1500 })
         break
-      case 'backup':
-        handleMasterBackup()
+      case 'backup':p()
         break
       case 'restore':
         setRestoreDialogOpen(true)
