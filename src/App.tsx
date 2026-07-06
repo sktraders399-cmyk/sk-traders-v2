@@ -277,6 +277,8 @@ function App() {
   const safeStoredFYs = storedFYs || [getCurrentFY()]
   const safeIsLocked = isLocked || false
   const safeGstPercentage = gstPercentage || 18
+  const safeBusinessName = activeCompany || 'SK TRADERS'
+  const safeCurrentFY = activeFY || getCurrentFY()
   
   const setSuppliers = (updater: (prev: Supplier[]) => Supplier[]) => {
     setSuppliersRaw((prev) => updater(prev || []))
