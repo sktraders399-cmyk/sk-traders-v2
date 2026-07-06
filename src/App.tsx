@@ -173,9 +173,9 @@ import CDAtRiskReportPage from '@/components/cd-at-risk-report-page'
 import MasterDashboardPage from '@/components/master-dashboard-page'
 import PurchaseInvoiceDetailsPage from '@/components/purchase-invoice-details-page'
 import PaymentDetailsPage from '@/components/payment-details-page'
-import CashBankCountersMaster from '@/components/cash-bank-counters-master'
-import CashBankVoucherEntry from '@/components/cash-bank-voucher-entry'
-import CashBankBookReport from '@/components/cash-bank-book-report'
+import CashBankCountersMasterWrapper from '@/components/pages/CashBankCountersMasterWrapper'
+import CashBankVoucherEntryWrapper from '@/components/pages/CashBankVoucherEntryWrapper'
+import CashBankBookReportWrapper from '@/components/pages/CashBankBookReportWrapper'
 
 type NavItem = {
   id: string
@@ -903,126 +903,6 @@ function App() {
   }, [settingsDialogOpen, restoreDialogOpen, shortcutsDialogOpen])
 
   useKeyboardShortcuts(handleShortcut, !settingsDialogOpen && !restoreDialogOpen && !shortcutsDialogOpen)
-
-  const CashBankCountersMasterWrapper = ({ activeCompanyId, activeFY, isLocked }: { activeCompanyId: string, activeFY: string, isLocked: boolean }) => {
-    const [counters, setCounters] = useState<any[]>([])
-    const [transactions, setTransactions] = useState<any[]>([])
-    const getStorageKey = () => `cashbank_${activeCompanyId}_${activeFY}`
-
-    useEffect(() => {
-      setCounters([])
-      setTransactions([])
-      const storageKey = getStorageKey()
-      const storedData = localStorage.getItem(storageKey)
-      if (storedData) {
-        try {
-          const parsedData = JSON.parse(storedData)
-          setCounters(parsedData.counters || [])
-          setTransactions(parsedData.transactions || [])
-        } catch (error) {
-          console.error('Failed to load cash & bank data:', error)
-        }
-      }
-    }, [activeCompanyId, activeFY])
-
-    useEffect(() => {
-      const storageKey = getStorageKey()
-      const cashBankData = { counters, transactions }
-      localStorage.setItem(storageKey, JSON.stringify(cashBankData))
-    }, [counters, transactions, activeCompanyId, activeFY])
-
-    return (
-      <CashBankCountersMaster
-        counters={counters}
-        onUpdateCounters={setCounters}
-        isLocked={isLocked}
-      />
-    )
-  }
-
-  const CashBankVoucherEntryWrapper = ({ activeCompanyId, activeFY, isLocked }: { activeCompanyId: string, activeFY: string, isLocked: boolean }) => {
-    const [counters, setCounters] = useState<any[]>([])
-    const [transactions, setTransactions] = useState<any[]>([])
-    const getStorageKey = () => `cashbank_${activeCompanyId}_${activeFY}`
-
-    useEffect(() => {
-      setCounters([])
-      setTransactions([])
-      const storageKey = getStorageKey()
-      const storedData = localStorage.getItem(storageKey)
-      if (storedData) {
-        try {
-          const parsedData = JSON.parse(storedData)
-          setCounters(parsedData.counters || [])
-          setTransactions(parsedData.transactions || [])
-        } catch (error) {
-          console.error('Failed to load cash & bank data:', error)
-        }
-      }
-    }, [activeCompanyId, activeFY])
-
-    useEffect(() => {
-      const storageKey = getStorageKey()
-      const cashBankData = { counters, transactions }
-      localStorage.setItem(storageKey, JSON.stringify(cashBankData))
-    }, [counters, transactions, activeCompanyId, activeFY])
-
-    const handleUpdateAll = (updatedCounters: any[], updatedTransactions: any[]) => {
-      setCounters(updatedCounters)
-      setTransactions(updatedTransactions)
-    }
-
-    return (
-      <CashBankVoucherEntry
-        counters={counters}
-        transactions={transactions}
-        onUpdateAll={handleUpdateAll}
-        isLocked={isLocked}
-      />
-    )
-  }
-
-  const CashBankBookReportWrapper = ({ activeCompanyId, activeFY, isLocked }: { activeCompanyId: string, activeFY: string, isLocked: boolean }) => {
-    const [counters, setCounters] = useState<any[]>([])
-    const [transactions, setTransactions] = useState<any[]>([])
-    const getStorageKey = () => `cashbank_${activeCompanyId}_${activeFY}`
-
-    useEffect(() => {
-      setCounters([])
-      setTransactions([])
-      const storageKey = getStorageKey()
-      const storedData = localStorage.getItem(storageKey)
-      if (storedData) {
-        try {
-          const parsedData = JSON.parse(storedData)
-          setCounters(parsedData.counters || [])
-          setTransactions(parsedData.transactions || [])
-        } catch (error) {
-          console.error('Failed to load cash & bank data:', error)
-        }
-      }
-    }, [activeCompanyId, activeFY])
-
-    useEffect(() => {
-      const storageKey = getStorageKey()
-      const cashBankData = { counters, transactions }
-      localStorage.setItem(storageKey, JSON.stringify(cashBankData))
-    }, [counters, transactions, activeCompanyId, activeFY])
-
-    const handleUpdateAll = (updatedCounters: any[], updatedTransactions: any[]) => {
-      setCounters(updatedCounters)
-      setTransactions(updatedTransactions)
-    }
-
-    return (
-      <CashBankBookReport
-        counters={counters}
-        transactions={transactions}
-        onUpdateAll={handleUpdateAll}
-        isLocked={isLocked}
-      />
-    )
-  }
 
   const renderContent = () => {
     const getContent = () => {
