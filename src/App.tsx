@@ -262,6 +262,17 @@ function App() {
   const [isLocked, setIsLocked] = useState(false)
   const [gstPercentage, setGstPercentage] = useState(18)
   
+  const setActiveCompany = (companyName: string) => {
+    const business = metadata.businesses.find(b => b.name === companyName)
+    if (business) {
+      setMetadata(prev => ({ ...prev, activeCompanyId: business.id }))
+    }
+  }
+  
+  const setActiveFY = (fy: string) => {
+    setMetadata(prev => ({ ...prev, activeFY: fy }))
+  }
+  
   const [activeView, setActiveView] = useState('dashboard')
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     'Transactions': true,
@@ -278,6 +289,10 @@ function App() {
   const sidebarRef = useRef<HTMLElement>(null)
   const [shortcutsDialogOpen, setShortcutsDialogOpen] = useState(false)
 
+  const activeCompany = metadata.businesses.find(b => b.id === metadata.activeCompanyId)?.name || 'SK TRADERS'
+  const activeFY = metadata.activeFY || getCurrentFY()
+  const storedCompanies = metadata.businesses.map(b => b.name)
+
   const safeSuppliers = suppliers || []
   const safeCustomers = customers || []
   const safeItems = items || []
@@ -291,74 +306,25 @@ function App() {
   const safeFixedSchemes = fixedSchemes || []
   const safeMTBookings = mtBookings || []
   const safeStoredCompanies = storedCompanies || ['SK TRADERS']
-  const safeStoredFYs = storedFYs || [getCurrentFY()]
   const safeIsLocked = isLocked || false
   const safeGstPercentage = gstPercentage || 18
   const safeBusinessName = activeCompany || 'SK TRADERS'
   const safeCurrentFY = activeFY || getCurrentFY()
-  
-  const setSuppliers = (updater: (prev: Supplier[]) => Supplier[]) => {
-    setSuppliersRaw((prev) => updater(prev || []))
-  }
-  
-  const setCustomers = (updater: (prev: Customer[]) => Customer[]) => {
-    setCustomersRaw((prev) => updater(prev || []))
-  }
-  
-  const setItems = (updater: (prev: Item[]) => Item[]) => {
-    setItemsRaw((prev) => updater(prev || []))
-  }
-  
-  const setInvoices = (updater: (prev: PurchaseInvoice[]) => PurchaseInvoice[]) => {
-    setInvoicesRaw((prev) => updater(prev || []))
-  }
-  
-  const setPayments = (updater: (prev: Payment[]) => Payment[]) => {
-    setPaymentsRaw((prev) => updater(prev || []))
-  }
-  
-  const setReceivedDiscounts = (updater: (prev: ReceivedDiscount[]) => ReceivedDiscount[]) => {
-    setReceivedDiscountsRaw((prev) => updater(prev || []))
-  }
-  
-  const setSalesInvoices = (updater: (prev: SalesInvoice[]) => SalesInvoice[]) => {
-    setSalesInvoicesRaw((prev) => updater(prev || []))
-  }
-  
-  const setCustomerPayments = (updater: (prev: CustomerPayment[]) => CustomerPayment[]) => {
-    setCustomerPaymentsRaw((prev) => updater(prev || []))
-  }
-  
-  const setExpenseTypes = (updater: (prev: ExpenseType[]) => ExpenseType[]) => {
-    setExpenseTypesRaw((prev) => updater(prev || []))
-  }
-  
-  const setExpenseEntries = (updater: (prev: ExpenseEntry[]) => ExpenseEntry[]) => {
-    setExpenseEntriesRaw((prev) => updater(prev || []))
-  }
-
-  const setFixedSchemes = (updater: (prev: FixedScheme[]) => FixedScheme[]) => {
-    setFixedSchemesRaw((prev) => updater(prev || []))
-  }
-
-  const setMTBookings = (updater: (prev: MTBooking[]) => MTBooking[]) => {
-    setMTBookingsRaw((prev) => updater(prev || []))
-  }
 
   const handleClearAllData = async () => {
     try {
-      setSuppliersRaw([])
-      setCustomersRaw([])
-      setItemsRaw([])
-      setInvoicesRaw([])
-      setPaymentsRaw([])
-      setReceivedDiscountsRaw([])
-      setSalesInvoicesRaw([])
-      setCustomerPaymentsRaw([])
-      setExpenseTypesRaw([])
-      setExpenseEntriesRaw([])
-      setFixedSchemesRaw([])
-      setMTBookingsRaw([])
+      setSuppliers([])
+      setCustomers([])
+      setItems([])
+      setInvoices([])
+      setPayments([])
+      setReceivedDiscounts([])
+      setSalesInvoices([])
+      setCustomerPayments([])
+      setExpenseTypes([])
+      setExpenseEntries([])
+      setFixedSchemes([])
+      setMTBookings([])
       
       toast.success('All data cleared successfully')
     } catch (error) {
@@ -421,21 +387,26 @@ function App() {
           return
         }
 
-        setSuppliersRaw(data.data.suppliers)
-        setCustomersRaw(data.data.customers)
-        setItemsRaw(data.data.items)
-        setInvoicesRaw(data.data.invoices)
-        setPaymentsRaw(data.data.payments)
-        setReceivedDiscountsRaw(data.data.receivedDiscounts)
-        setSalesInvoicesRaw(data.data.salesInvoices)
-        setCustomerPaymentsRaw(data.data.customerPayments)
-        setExpenseTypesRaw(data.data.expenseTypes)
-        setExpenseEntriesRaw(data.data.expenseEntries)
-        setFixedSchemesRaw(data.data.fixedSchemes)
-        setMTBookingsRaw(data.data.mtBookings || [])
+        if (data.backupType === 'single') {
+          const singleData = data as SingleEntityBackupData
+          setSuppliers(singleData.data.suppliers)
+          setCustomers(singleData.data.customers)
+          setItems(singleData.data.items)
+          setInvoices(singleData.data.invoices)
+          setPayments(singleData.data.payments)
+          setReceivedDiscounts(singleData.data.receivedDiscounts)
+          setSalesInvoices(singleData.data.salesInvoices)
+          setCustomerPayments(singleData.data.customerPayments)
+          setExpenseTypes(singleData.data.expenseTypes)
+          setExpenseEntries(singleData.data.expenseEntries)
+          setFixedSchemes(singleData.data.fixedSchemes)
+          setMTBookings(singleData.data.mtBookings || [])
 
-        setRestoreDialogOpen(false)
-        toast.success(`Data restored from backup (FY ${data.fy})`)
+          setRestoreDialogOpen(false)
+          toast.success(`Data restored from backup (FY ${singleData.fy})`)
+        } else {
+          toast.error('Master backup restore not yet implemented')
+        }
       } catch (error) {
         toast.error('Failed to read backup file')
       }
