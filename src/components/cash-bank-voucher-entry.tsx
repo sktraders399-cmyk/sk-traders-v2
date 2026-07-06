@@ -381,19 +381,9 @@ export default function CashBankVoucherEntry({
                   .toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
             </div>
-                  .reduce((sum, t) => sum + t.amount, 0)
-                  .toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </div>
-            </div>
           </div>
         </CardContent>
       </Card>
     </div>
   )
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  )
-}
 }
