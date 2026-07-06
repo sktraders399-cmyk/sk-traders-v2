@@ -167,7 +167,7 @@ import CustomerLedgerPage from '@/components/customer-ledger-page'
 import ExpenseTypesPage from '@/components/expense-types-page'
 import ExpenseEntriesPage from '@/components/expense-entries-page'
 import FixedSchemesPage from '@/components/fixed-schemes-page'
-import MTBookingsPage from '@/components/mt-bookings-page'
+import MTBookingsPage from '@/components/pages/MTBookingsPage'
 import InventoryReportPage from '@/components/inventory-report-page'
 import CDAtRiskReportPage from '@/components/cd-at-risk-report-page'
 import MasterDashboardPage from '@/components/master-dashboard-page'
@@ -993,6 +993,8 @@ function App() {
               suppliers={safeSuppliers}
               fixedSchemes={safeFixedSchemes}
               invoices={safeInvoices}
+              currentFY={safeCurrentFY}
+              isLocked={safeIsLocked}
             />
           )
         case 'wallet':
