@@ -710,7 +710,7 @@ function App() {
     }
   }
 
-  const handleUnifiedRestore = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSmartRestore = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
@@ -726,17 +726,58 @@ function App() {
           Object.entries(parsed.storageData).forEach(([key, value]) => {
             localStorage.setItem(key, value as string);
           });
-          toast.success("All businesses and years restored successfully! Reloading...");
-          setTimeout(() => window.location.reload(), 1500);
+          toast.success("Master Backup Detected! All businesses restored. Reloading...");
+          setTimeout(() => window.location.reload(), 1200);
         } 
         else if (parsed.company && parsed.fy && parsed.data) {
           const partitionKey = `data_${parsed.company}_${parsed.fy}`;
           localStorage.setItem(partitionKey, JSON.stringify(parsed.data));
-          toast.success(`Single entity data restored for ${parsed.company} (${parsed.fy})! Reloading...`);
-          setTimeout(() => window.location.reload(), 1500);
+
+          try {
+            const metadataRaw = localStorage.getItem('app_metadata');
+            let currentMetadata: AppMetadata;
+            
+            if (metadataRaw) {
+              currentMetadata = JSON.parse(metadataRaw);
+            } else {
+              currentMetadata = {
+                businesses: [],
+                activeCompanyId: '',
+                activeFY: getCurrentFY()
+              };
+            }
+
+            if (!Array.isArray(currentMetadata.businesses)) {
+              currentMetadata.businesses = [];
+            }
+
+            const businessId = parsed.company.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+            const exists = currentMetadata.businesses.some((b) => b.id === businessId);
+
+            if (!exists) {
+              const newBusiness: BusinessMetadata = {
+                id: businessId,
+                name: parsed.company,
+                startFY: parsed.fy
+              };
+              currentMetadata.businesses.push(newBusiness);
+              
+              if (!currentMetadata.activeCompanyId) {
+                currentMetadata.activeCompanyId = businessId;
+                currentMetadata.activeFY = parsed.fy;
+              }
+              
+              localStorage.setItem('app_metadata', JSON.stringify(currentMetadata));
+            }
+          } catch (registryError) {
+            console.error("Failed to auto-register company in dropdown list", registryError);
+          }
+
+          toast.success(`Single Backup Restored & Registered for ${parsed.company} (${parsed.fy})! Reloading...`);
+          setTimeout(() => window.location.reload(), 1200);
         } 
         else {
-          toast.error("Format not recognized. Please upload a valid backup JSON.");
+          toast.error("Unrecognized backup file format.");
         }
       } catch (err) {
         toast.error("Failed to parse the backup file safely.");
@@ -1494,7 +1535,7 @@ function App() {
                 ref={fileInputRef}
                 type="file"
                 accept=".json"
-                onChange={handleUnifiedRestore}
+                onChange={handleSmartRestore}
                 className="hidden"
                 id="master-restore-input"
               />
