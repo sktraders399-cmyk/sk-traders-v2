@@ -892,8 +892,8 @@ function App() {
         toast.success(`Navigating to ${viewNames[action]}`, { duration: 1500 })
         break
     }
-          'fixed-schemes': 'Fixed Schemes',
-          'mt-bookings': 'MT Booking Master',
+  }, [settingsDialogOpen, restoreDialogOpen, shortcutsDialogOpen])
+
   useKeyboardShortcuts(handleShortcut, !settingsDialogOpen && !restoreDialogOpen && !shortcutsDialogOpen)
 
   const renderContent = () => {
