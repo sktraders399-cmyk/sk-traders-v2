@@ -316,6 +316,79 @@ function App() {
   const safeBusinessName = activeCompany || 'SK TRADERS'
   const safeCurrentFY = activeFY || getCurrentFY()
 
+  useEffect(() => {
+    setSuppliers([])
+    setCustomers([])
+    setItems([])
+    setInvoices([])
+    setPayments([])
+    setReceivedDiscounts([])
+    setSalesInvoices([])
+    setCustomerPayments([])
+    setExpenseTypes([])
+    setExpenseEntries([])
+    setFixedSchemes([])
+    setMTBookings([])
+
+    const partitionKey = `data_${metadata.activeCompanyId}_${activeFY}`
+    const storedData = localStorage.getItem(partitionKey)
+    
+    if (storedData) {
+      try {
+        const parsedData: TenantData = JSON.parse(storedData)
+        setSuppliers(parsedData.suppliers || [])
+        setCustomers(parsedData.customers || [])
+        setItems(parsedData.items || [])
+        setInvoices(parsedData.invoices || [])
+        setPayments(parsedData.payments || [])
+        setReceivedDiscounts(parsedData.receivedDiscounts || [])
+        setSalesInvoices(parsedData.salesInvoices || [])
+        setCustomerPayments(parsedData.customerPayments || [])
+        setExpenseTypes(parsedData.expenseTypes || [])
+        setExpenseEntries(parsedData.expenseEntries || [])
+        setFixedSchemes(parsedData.fixedSchemes || [])
+        setMTBookings(parsedData.mtBookings || [])
+      } catch (error) {
+        console.error('Failed to load tenant data:', error)
+      }
+    }
+  }, [metadata.activeCompanyId, activeFY])
+
+  useEffect(() => {
+    const partitionKey = `data_${metadata.activeCompanyId}_${activeFY}`
+    const tenantData: TenantData = {
+      suppliers,
+      customers,
+      items,
+      invoices,
+      payments,
+      receivedDiscounts,
+      salesInvoices,
+      customerPayments,
+      expenseTypes,
+      expenseEntries,
+      fixedSchemes,
+      mtBookings
+    }
+    
+    localStorage.setItem(partitionKey, JSON.stringify(tenantData))
+  }, [
+    metadata.activeCompanyId,
+    activeFY,
+    suppliers,
+    customers,
+    items,
+    invoices,
+    payments,
+    receivedDiscounts,
+    salesInvoices,
+    customerPayments,
+    expenseTypes,
+    expenseEntries,
+    fixedSchemes,
+    mtBookings
+  ])
+
   const handleClearAllData = async () => {
     try {
       setSuppliers([])
@@ -330,6 +403,22 @@ function App() {
       setExpenseEntries([])
       setFixedSchemes([])
       setMTBookings([])
+      
+      const partitionKey = `data_${metadata.activeCompanyId}_${activeFY}`
+      localStorage.setItem(partitionKey, JSON.stringify({
+        suppliers: [],
+        customers: [],
+        items: [],
+        invoices: [],
+        payments: [],
+        receivedDiscounts: [],
+        salesInvoices: [],
+        customerPayments: [],
+        expenseTypes: [],
+        expenseEntries: [],
+        fixedSchemes: [],
+        mtBookings: []
+      }))
       
       toast.success('All data cleared successfully')
     } catch (error) {
