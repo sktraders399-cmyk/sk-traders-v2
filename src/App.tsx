@@ -37,6 +37,7 @@
  */
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
+import { useLocalStorage } from '@/hooks/use-local-storage'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -208,22 +209,22 @@ const navGroups: NavGroup[] = [
 ]
 
 function App() {
-  const [suppliers, setSuppliersRaw] = useKV<Supplier[]>('suppliers', [])
-  const [customers, setCustomersRaw] = useKV<Customer[]>('customers', [])
-  const [items, setItemsRaw] = useKV<Item[]>('items', [])
-  const [invoices, setInvoicesRaw] = useKV<PurchaseInvoice[]>('invoices', [])
-  const [payments, setPaymentsRaw] = useKV<Payment[]>('payments', [])
-  const [receivedDiscounts, setReceivedDiscountsRaw] = useKV<ReceivedDiscount[]>('received-discounts', [])
-  const [salesInvoices, setSalesInvoicesRaw] = useKV<SalesInvoice[]>('sales-invoices', [])
-  const [customerPayments, setCustomerPaymentsRaw] = useKV<CustomerPayment[]>('customer-payments', [])
-  const [expenseTypes, setExpenseTypesRaw] = useKV<ExpenseType[]>('expense-types', [])
-  const [expenseEntries, setExpenseEntriesRaw] = useKV<ExpenseEntry[]>('expense-entries', [])
-  const [fixedSchemes, setFixedSchemesRaw] = useKV<FixedScheme[]>('fixed-schemes', [])
-  const [mtBookings, setMTBookingsRaw] = useKV<MTBooking[]>('mt-bookings', [])
-  const [storedCompanies] = useKV<string[]>('companies', ['SK TRADERS'])
-  const [storedFYs] = useKV<string[]>('financial-years', [getCurrentFY()])
-  const [isLocked, setIsLocked] = useKV<boolean>('data-locked', false)
-  const [gstPercentage, setGstPercentage] = useKV<number>('gst-percentage', 18)
+  const [suppliers, setSuppliersRaw] = useLocalStorage<Supplier[]>('suppliers', [])
+  const [customers, setCustomersRaw] = useLocalStorage<Customer[]>('customers', [])
+  const [items, setItemsRaw] = useLocalStorage<Item[]>('items', [])
+  const [invoices, setInvoicesRaw] = useLocalStorage<PurchaseInvoice[]>('invoices', [])
+  const [payments, setPaymentsRaw] = useLocalStorage<Payment[]>('payments', [])
+  const [receivedDiscounts, setReceivedDiscountsRaw] = useLocalStorage<ReceivedDiscount[]>('received-discounts', [])
+  const [salesInvoices, setSalesInvoicesRaw] = useLocalStorage<SalesInvoice[]>('sales-invoices', [])
+  const [customerPayments, setCustomerPaymentsRaw] = useLocalStorage<CustomerPayment[]>('customer-payments', [])
+  const [expenseTypes, setExpenseTypesRaw] = useLocalStorage<ExpenseType[]>('expense-types', [])
+  const [expenseEntries, setExpenseEntriesRaw] = useLocalStorage<ExpenseEntry[]>('expense-entries', [])
+  const [fixedSchemes, setFixedSchemesRaw] = useLocalStorage<FixedScheme[]>('fixed-schemes', [])
+  const [mtBookings, setMTBookingsRaw] = useLocalStorage<MTBooking[]>('mt-bookings', [])
+  const [storedCompanies] = useLocalStorage<string[]>('companies', ['SK TRADERS'])
+  const [storedFYs] = useLocalStorage<string[]>('financial-years', [getCurrentFY()])
+  const [isLocked, setIsLocked] = useLocalStorage<boolean>('data-locked', false)
+  const [gstPercentage, setGstPercentage] = useLocalStorage<number>('gst-percentage', 18)
   
   const [activeCompany, setActiveCompany] = useState('SK TRADERS')
   const [activeFY, setActiveFY] = useState(getCurrentFY())
