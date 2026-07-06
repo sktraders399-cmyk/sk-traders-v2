@@ -1509,63 +1509,48 @@ function App() {
               damping: 28,
               mass: 0.7
             }}
-            className="sidebar-spacing-responsive border-t border-sidebar-border space-y-responsive-sm flex-shrink-0"
+            className="mt-auto p-4 border-t border-sidebar-border bg-sidebar space-y-3 flex-shrink-0"
           >
-            <motion.div
-              initial={{ opacity: 0, x: -15 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ 
-                type: "spring",
-                stiffness: 360,
-                damping: 26,
-                mass: 0.6,
-                delay: 0.03
-              }}
-              className="space-y-responsive-xs"
-            >
-              <div className="flex gap-responsive-xs">
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  className="flex-1 gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                  onClick={handleSingleEntityBackup}
-                  title="Backup current business/year only"
-                >
-                  <DownloadSimple className="h-4 w-4" />
-                  <span className="text-responsive-xs">Single</span>
-                </Button>
-                
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  className="flex-1 gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                  onClick={handleMasterBackup}
-                  title="Full Master Backup - All businesses/years"
-                >
-                  <DownloadSimple className="h-4 w-4" />
-                  <span className="text-responsive-xs">Master</span>
-                </Button>
-              </div>
-              
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json"
-                onChange={handleSmartRestore}
-                className="hidden"
-                id="master-restore-input"
-              />
-              <Button 
-                variant="outline" 
-                size="sm"
-                className="w-full gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                onClick={() => document.getElementById('master-restore-input')?.click()}
-                title="Restore backup file"
+            <div className="text-[10px] font-bold tracking-wider text-sidebar-foreground/50 uppercase px-1">
+              Data Management
+            </div>
+            
+            <div className="grid grid-cols-2 gap-2">
+              <button 
+                onClick={handleSingleEntityBackup}
+                className="flex items-center justify-center gap-2 h-9 text-xs font-medium rounded-lg border border-sidebar-border bg-sidebar-accent/50 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-all shadow-sm"
+                title="Backup current business/year only"
               >
-                <UploadSimple className="h-4 w-4" />
-                <span className="text-responsive-xs">Restore</span>
-              </Button>
-            </motion.div>
+                <DownloadSimple className="w-3.5 h-3.5" weight="bold" />
+                Single
+              </button>
+              
+              <button 
+                onClick={handleMasterBackup}
+                className="flex items-center justify-center gap-2 h-9 text-xs font-medium rounded-lg border border-sidebar-border bg-sidebar-accent/50 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-all shadow-sm"
+                title="Full Master Backup - All businesses/years"
+              >
+                <Database className="w-3.5 h-3.5" weight="bold" />
+                Master
+              </button>
+            </div>
+
+            <div className="w-full">
+              <input
+                type="file"
+                id="sidebar-smart-restore"
+                accept=".json"
+                className="hidden"
+                onChange={handleSmartRestore}
+              />
+              <label 
+                htmlFor="sidebar-smart-restore" 
+                className="flex items-center justify-center gap-2 w-full h-9 rounded-lg text-xs font-semibold bg-emerald-600/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 cursor-pointer transition-all shadow-sm text-center"
+              >
+                <UploadSimple className="w-3.5 h-3.5" weight="bold" />
+                Restore Backup File
+              </label>
+            </div>
           </motion.div>
         )}
       </motion.aside>
