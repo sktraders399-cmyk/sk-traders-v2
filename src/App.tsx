@@ -1112,11 +1112,9 @@ function App() {
               setMTBookings={setMTBookings}
               suppliers={safeSuppliers}
               fixedSchemes={safeFixedSchemes}
-        default:voices={safeInvoices}
-          return null
-      }
-    }
-
+              invoices={safeInvoices}
+            />
+          )
         case 'wallet':
           return (
             <DiscountWalletPage
