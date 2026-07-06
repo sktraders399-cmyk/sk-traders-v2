@@ -663,6 +663,31 @@ function App() {
     }
   }
 
+  const handleSingleEntityBackup = () => {
+    try {
+      const backup = createSingleEntityBackup(
+        activeCompany,
+        activeFY,
+        safeSuppliers,
+        safeCustomers,
+        safeItems,
+        safeInvoices,
+        safePayments,
+        safeReceivedDiscounts,
+        safeSalesInvoices,
+        safeCustomerPayments,
+        safeExpenseTypes,
+        safeExpenseEntries,
+        safeFixedSchemes,
+        safeMTBookings
+      )
+      downloadSingleEntityBackup(backup)
+      toast.success(`Backup created for ${activeCompany} - ${activeFY}`)
+    } catch (error) {
+      toast.error("Single entity backup failed!")
+    }
+  }
+
   const handleMasterBackup = () => {
     try {
       const backupBundle: Record<string, string> = {}
@@ -1424,18 +1449,31 @@ function App() {
                 mass: 0.6,
                 delay: 0.03
               }}
-              className="flex gap-responsive-sm"
+              className="space-y-responsive-xs"
             >
-              <Button 
-                variant="outline" 
-                size="sm"
-                className="flex-1 gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                onClick={handleMasterBackup}
-                title="Full Master Backup (Ctrl+Shift+S)"
-              >
-                <DownloadSimple className="h-4 w-4" />
-                <span className="text-responsive-xs">Backup</span>
-              </Button>
+              <div className="flex gap-responsive-xs">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  className="flex-1 gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                  onClick={handleSingleEntityBackup}
+                  title="Backup current business/year only"
+                >
+                  <DownloadSimple className="h-4 w-4" />
+                  <span className="text-responsive-xs">Single</span>
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  className="flex-1 gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                  onClick={handleMasterBackup}
+                  title="Full Master Backup - All businesses/years"
+                >
+                  <DownloadSimple className="h-4 w-4" />
+                  <span className="text-responsive-xs">Master</span>
+                </Button>
+              </div>
               
               <input
                 ref={fileInputRef}
@@ -1448,9 +1486,9 @@ function App() {
               <Button 
                 variant="outline" 
                 size="sm"
-                className="flex-1 gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                className="w-full gap-2 justify-start bg-sidebar-accent/30 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                 onClick={() => document.getElementById('master-restore-input')?.click()}
-                title="Full Master Restore (Ctrl+Shift+R)"
+                title="Restore backup file"
               >
                 <UploadSimple className="h-4 w-4" />
                 <span className="text-responsive-xs">Restore</span>
