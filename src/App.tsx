@@ -37,7 +37,6 @@
  */
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
-import { useLocalStorage } from '@/hooks/use-local-storage'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -110,7 +109,8 @@ import {
   CaretLeft,
   CaretRight,
   Keyboard,
-  BookBookmark
+  BookBookmark,
+  Plus
 } from '@phosphor-icons/react'
 import { toast, Toaster } from 'sonner'
 import { getCurrentFY } from '@/lib/calculations'
@@ -126,6 +126,18 @@ import {
   MasterBackupData
 } from '@/lib/backup-utils'
 import {
+  getMetadata,
+  saveMetadata,
+  getTenantData,
+  saveTenantData,
+  generateFYOptions,
+  createBusinessId,
+  getTenantKey,
+  AppMetadata,
+  BusinessMetadata,
+  TenantData
+} from '@/lib/storage-utils'
+import {
   Supplier,
   PurchaseInvoice,
   Payment,
@@ -139,6 +151,7 @@ import {
   FixedScheme,
   MTBooking
 } from '@/lib/types'
+import { AddBusinessDialog } from '@/components/add-business-dialog'
 import SuppliersPage from '@/components/suppliers-page'
 import ItemsPage from '@/components/items-page'
 import InvoicesPage from '@/components/invoices-page'
@@ -209,25 +222,45 @@ const navGroups: NavGroup[] = [
 ]
 
 function App() {
-  const [suppliers, setSuppliersRaw] = useLocalStorage<Supplier[]>('suppliers', [])
-  const [customers, setCustomersRaw] = useLocalStorage<Customer[]>('customers', [])
-  const [items, setItemsRaw] = useLocalStorage<Item[]>('items', [])
-  const [invoices, setInvoicesRaw] = useLocalStorage<PurchaseInvoice[]>('invoices', [])
-  const [payments, setPaymentsRaw] = useLocalStorage<Payment[]>('payments', [])
-  const [receivedDiscounts, setReceivedDiscountsRaw] = useLocalStorage<ReceivedDiscount[]>('received-discounts', [])
-  const [salesInvoices, setSalesInvoicesRaw] = useLocalStorage<SalesInvoice[]>('sales-invoices', [])
-  const [customerPayments, setCustomerPaymentsRaw] = useLocalStorage<CustomerPayment[]>('customer-payments', [])
-  const [expenseTypes, setExpenseTypesRaw] = useLocalStorage<ExpenseType[]>('expense-types', [])
-  const [expenseEntries, setExpenseEntriesRaw] = useLocalStorage<ExpenseEntry[]>('expense-entries', [])
-  const [fixedSchemes, setFixedSchemesRaw] = useLocalStorage<FixedScheme[]>('fixed-schemes', [])
-  const [mtBookings, setMTBookingsRaw] = useLocalStorage<MTBooking[]>('mt-bookings', [])
-  const [storedCompanies] = useLocalStorage<string[]>('companies', ['SK TRADERS'])
-  const [storedFYs] = useLocalStorage<string[]>('financial-years', [getCurrentFY()])
-  const [isLocked, setIsLocked] = useLocalStorage<boolean>('data-locked', false)
-  const [gstPercentage, setGstPercentage] = useLocalStorage<number>('gst-percentage', 18)
+  const [metadata, setMetadata] = useState<AppMetadata>(() => {
+    const stored = localStorage.getItem('app_metadata')
+    if (!stored) {
+      const defaultMeta: AppMetadata = {
+        businesses: [{ id: 'sk_traders', name: 'SK TRADERS', startFY: getCurrentFY() }],
+        activeCompanyId: 'sk_traders',
+        activeFY: getCurrentFY()
+      }
+      localStorage.setItem('app_metadata', JSON.stringify(defaultMeta))
+      return defaultMeta
+    }
+    const parsed = JSON.parse(stored)
+    if (!parsed.businesses || parsed.businesses.length === 0) {
+      const defaultMeta: AppMetadata = {
+        businesses: [{ id: 'sk_traders', name: 'SK TRADERS', startFY: getCurrentFY() }],
+        activeCompanyId: 'sk_traders',
+        activeFY: getCurrentFY()
+      }
+      localStorage.setItem('app_metadata', JSON.stringify(defaultMeta))
+      return defaultMeta
+    }
+    return parsed
+  })
+
+  const [suppliers, setSuppliers] = useState<Supplier[]>([])
+  const [customers, setCustomers] = useState<Customer[]>([])
+  const [items, setItems] = useState<Item[]>([])
+  const [invoices, setInvoices] = useState<PurchaseInvoice[]>([])
+  const [payments, setPayments] = useState<Payment[]>([])
+  const [receivedDiscounts, setReceivedDiscounts] = useState<ReceivedDiscount[]>([])
+  const [salesInvoices, setSalesInvoices] = useState<SalesInvoice[]>([])
+  const [customerPayments, setCustomerPayments] = useState<CustomerPayment[]>([])
+  const [expenseTypes, setExpenseTypes] = useState<ExpenseType[]>([])
+  const [expenseEntries, setExpenseEntries] = useState<ExpenseEntry[]>([])
+  const [fixedSchemes, setFixedSchemes] = useState<FixedScheme[]>([])
+  const [mtBookings, setMTBookings] = useState<MTBooking[]>([])
   
-  const [activeCompany, setActiveCompany] = useState('SK TRADERS')
-  const [activeFY, setActiveFY] = useState(getCurrentFY())
+  const [isLocked, setIsLocked] = useState(false)
+  const [gstPercentage, setGstPercentage] = useState(18)
   
   const [activeView, setActiveView] = useState('dashboard')
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({

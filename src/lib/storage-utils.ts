@@ -87,7 +87,7 @@ export function saveTenantData(companyId: string, fy: string, data: TenantData):
 
 export function generateFYOptions(): string[] {
   const years: string[] = []
-  for (let i = 2021; i <= 2060; i++) {
+  for (let i = 2021; i <= 2039; i++) {
     years.push(`FY${i}-${(i + 1).toString().slice(2)}`)
   }
   return years
