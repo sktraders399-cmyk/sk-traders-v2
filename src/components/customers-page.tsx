@@ -131,12 +131,23 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
           return
         }
 
-        const header = lines[0].toLowerCase().split(',').map(h => h.trim())
-        const nameIndex = header.indexOf('name')
-        const openingBalanceIndex = header.indexOf('opening balance')
+        const headerRow = lines[0].split(',').map(h => h.trim())
+        const headerMap = new Map<string, number>()
+        
+        headerRow.forEach((header, index) => {
+          headerMap.set(header.toLowerCase(), index)
+        })
 
-        if (nameIndex === -1) {
-          toast.error('CSV must have a "Name" column')
+        const nameIndex = headerMap.get('name')
+        const phoneIndex = headerMap.get('phone')
+        const emailIndex = headerMap.get('email')
+        const addressIndex = headerMap.get('address')
+        const openingBalanceIndex = headerMap.get('opening balance')
+
+        if (nameIndex === undefined) {
+          toast.error('CSV must contain a "Name" column', {
+            description: 'Expected columns: Name, Phone, Email, Address, Opening Balance'
+          })
           return
         }
 
@@ -146,7 +157,7 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
 
         for (let i = 1; i < lines.length; i++) {
           const values = lines[i].split(',').map(v => v.trim())
-          const name = values[nameIndex]
+          const name = values[nameIndex] || ''
 
           if (!name) continue
 
@@ -159,13 +170,19 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
             continue
           }
 
-          const openingBalance = openingBalanceIndex !== -1 
+          const phone = phoneIndex !== undefined ? values[phoneIndex] || '' : ''
+          const email = emailIndex !== undefined ? values[emailIndex] || '' : ''
+          const address = addressIndex !== undefined ? values[addressIndex] || '' : ''
+          const openingBalance = openingBalanceIndex !== undefined 
             ? parseFloat(values[openingBalanceIndex]) || 0
             : 0
 
           const customer: Customer = {
             id: `customer-${Date.now()}-${i}`,
             name: name,
+            phone: phone || undefined,
+            email: email || undefined,
+            address: address || undefined,
             openingBalance: openingBalance !== 0 ? openingBalance : undefined
           }
 
