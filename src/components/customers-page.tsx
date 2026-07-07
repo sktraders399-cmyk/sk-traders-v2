@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { Customer } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -7,7 +7,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Plus, UserCircle, Trash, Pencil, Warning } from '@phosphor-icons/react'
+import { Plus, UserCircle, Trash, Pencil, Warning, Upload } from '@phosphor-icons/react'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 
@@ -22,6 +22,7 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -108,6 +109,106 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
     }
   }
 
+  const handleImportCSV = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (isLocked) {
+      toast.error('Cannot import in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      try {
+        const text = e.target?.result as string
+        const lines = text.split('\n').filter(line => line.trim())
+        
+        if (lines.length === 0) {
+          toast.error('CSV file is empty')
+          return
+        }
+
+        const header = lines[0].toLowerCase().split(',').map(h => h.trim())
+        const nameIndex = header.indexOf('name')
+        const openingBalanceIndex = header.indexOf('opening balance')
+
+        if (nameIndex === -1) {
+          toast.error('CSV must have a "Name" column')
+          return
+        }
+
+        let addedCount = 0
+        let skippedCount = 0
+        const newCustomers: Customer[] = []
+
+        for (let i = 1; i < lines.length; i++) {
+          const values = lines[i].split(',').map(v => v.trim())
+          const name = values[nameIndex]
+
+          if (!name) continue
+
+          const existingCustomer = customers.find(
+            c => c.name.toLowerCase() === name.toLowerCase()
+          )
+
+          if (existingCustomer) {
+            skippedCount++
+            continue
+          }
+
+          const openingBalance = openingBalanceIndex !== -1 
+            ? parseFloat(values[openingBalanceIndex]) || 0
+            : 0
+
+          const customer: Customer = {
+            id: `customer-${Date.now()}-${i}`,
+            name: name,
+            openingBalance: openingBalance !== 0 ? openingBalance : undefined
+          }
+
+          newCustomers.push(customer)
+          addedCount++
+        }
+
+        if (newCustomers.length > 0) {
+          setCustomers((prev) => [...prev, ...newCustomers])
+        }
+
+        if (addedCount > 0 && skippedCount > 0) {
+          toast.success(`Imported ${addedCount} customers, skipped ${skippedCount} duplicates`)
+        } else if (addedCount > 0) {
+          toast.success(`Successfully imported ${addedCount} customers`)
+        } else if (skippedCount > 0) {
+          toast.warning(`All ${skippedCount} customers already exist`)
+        } else {
+          toast.info('No valid customer data found in CSV')
+        }
+      } catch (error) {
+        console.error('CSV import error:', error)
+        toast.error('Failed to import CSV file')
+      }
+    }
+
+    reader.readAsText(file)
+    
+    if (event.target) {
+      event.target.value = ''
+    }
+  }
+
+  const handleImportClick = () => {
+    if (isLocked) {
+      toast.error('Cannot import in locked mode', {
+        description: 'Unlock the data in Settings to make changes'
+      })
+      return
+    }
+    fileInputRef.current?.click()
+  }
+
   return (
     <div className="space-y-6">
       <Card>
@@ -116,87 +217,100 @@ export default function CustomersPage({ customers, setCustomers, isLocked = fals
             <UserCircle size={24} weight="duotone" className="text-primary" />
             Customer Master
           </CardTitle>
-          <Dialog open={open} onOpenChange={handleDialogClose}>
-            <DialogTrigger asChild>
-              <Button onClick={handleAdd}>
-                <Plus size={18} weight="bold" />
-                Add Customer
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>{editingCustomer ? 'Edit Customer' : 'Add New Customer'}</DialogTitle>
-              </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Customer Name *</Label>
-                  <Input
-                    id="name"
-                    name="name"
-                    placeholder="Enter customer name"
-                    defaultValue={editingCustomer?.name}
-                    required
-                  />
-                </div>
+          <div className="flex items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv"
+              onChange={handleImportCSV}
+              className="hidden"
+            />
+            <Button onClick={handleImportClick} variant="outline">
+              <Upload size={18} weight="bold" />
+              Import Customers
+            </Button>
+            <Dialog open={open} onOpenChange={handleDialogClose}>
+              <DialogTrigger asChild>
+                <Button onClick={handleAdd}>
+                  <Plus size={18} weight="bold" />
+                  Add Customer
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>{editingCustomer ? 'Edit Customer' : 'Add New Customer'}</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Customer Name *</Label>
+                    <Input
+                      id="name"
+                      name="name"
+                      placeholder="Enter customer name"
+                      defaultValue={editingCustomer?.name}
+                      required
+                    />
+                  </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="phone">Phone</Label>
-                  <Input
-                    id="phone"
-                    name="phone"
-                    placeholder="Enter phone number"
-                    type="tel"
-                    defaultValue={editingCustomer?.phone}
-                  />
-                </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Phone</Label>
+                    <Input
+                      id="phone"
+                      name="phone"
+                      placeholder="Enter phone number"
+                      type="tel"
+                      defaultValue={editingCustomer?.phone}
+                    />
+                  </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    name="email"
-                    placeholder="Enter email address"
-                    type="email"
-                    defaultValue={editingCustomer?.email}
-                  />
-                </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      name="email"
+                      placeholder="Enter email address"
+                      type="email"
+                      defaultValue={editingCustomer?.email}
+                    />
+                  </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="address">Address</Label>
-                  <Textarea
-                    id="address"
-                    name="address"
-                    placeholder="Enter full address"
-                    rows={3}
-                    defaultValue={editingCustomer?.address}
-                  />
-                </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="address">Address</Label>
+                    <Textarea
+                      id="address"
+                      name="address"
+                      placeholder="Enter full address"
+                      rows={3}
+                      defaultValue={editingCustomer?.address}
+                    />
+                  </div>
 
-                <div className="border-t pt-4 space-y-2">
-                  <Label htmlFor="openingBalance">Opening Balance (₹)</Label>
-                  <Input
-                    id="openingBalance"
-                    name="openingBalance"
-                    type="number"
-                    step="0.01"
-                    placeholder="0.00"
-                    className="font-mono"
-                    defaultValue={editingCustomer?.openingBalance || 0}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Positive = Amount receivable from customer | Negative = Advance received
-                  </p>
-                </div>
+                  <div className="border-t pt-4 space-y-2">
+                    <Label htmlFor="openingBalance">Opening Balance (₹)</Label>
+                    <Input
+                      id="openingBalance"
+                      name="openingBalance"
+                      type="number"
+                      step="0.01"
+                      placeholder="0.00"
+                      className="font-mono"
+                      defaultValue={editingCustomer?.openingBalance || 0}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Positive = Amount receivable from customer | Negative = Advance received
+                    </p>
+                  </div>
 
-                <div className="flex gap-3 justify-end pt-4">
-                  <Button type="button" variant="outline" onClick={() => handleDialogClose(false)}>
-                    Cancel
-                  </Button>
-                  <Button type="submit">{editingCustomer ? 'Update Customer' : 'Add Customer'}</Button>
-                </div>
-              </form>
-            </DialogContent>
-          </Dialog>
+                  <div className="flex gap-3 justify-end pt-4">
+                    <Button type="button" variant="outline" onClick={() => handleDialogClose(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit">{editingCustomer ? 'Update Customer' : 'Add Customer'}</Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="rounded-lg border border-border">
