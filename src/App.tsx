@@ -977,6 +977,8 @@ function App() {
               salesInvoices={safeSalesInvoices}
               currentFY={safeCurrentFY}
               isLocked={safeIsLocked}
+              activeCompanyId={metadata.activeCompanyId}
+              activeFY={safeCurrentFY}
             />
           )
         case 'fixed-schemes':

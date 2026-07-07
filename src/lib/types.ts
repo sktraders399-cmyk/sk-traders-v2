@@ -183,6 +183,8 @@ export interface CustomerPayment {
   paymentDate: string
   amount: number
   notes?: string
+  counterId: string
+  counterName: string
   fy: string
 }
 

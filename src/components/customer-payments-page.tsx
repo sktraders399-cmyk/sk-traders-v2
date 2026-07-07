@@ -1,5 +1,6 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { CustomerPayment, Customer, SalesInvoice } from '@/lib/types'
+import { Counter } from '@/lib/cash-bank-types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -25,9 +26,11 @@ interface CustomerPaymentsPageProps {
   salesInvoices: SalesInvoice[]
   currentFY: string
   isLocked?: boolean
+  activeCompanyId: string
+  activeFY: string
 }
 
-export default function CustomerPaymentsPage({ customerPayments, setCustomerPayments, customers, salesInvoices, currentFY, isLocked = false }: CustomerPaymentsPageProps) {
+export default function CustomerPaymentsPage({ customerPayments, setCustomerPayments, customers, salesInvoices, currentFY, isLocked = false, activeCompanyId, activeFY }: CustomerPaymentsPageProps) {
   const [open, setOpen] = useState(false)
   const [editingPayment, setEditingPayment] = useState<CustomerPayment | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
@@ -36,6 +39,21 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
   const [selectedCustomer, setSelectedCustomer] = useState<string>('all')
   const [selectedCustomerInForm, setSelectedCustomerInForm] = useState<string>('')
   const [customerComboboxOpen, setCustomerComboboxOpen] = useState(false)
+  const [counters, setCounters] = useState<Counter[]>([])
+  const [selectedCounterId, setSelectedCounterId] = useState<string>('')
+  
+  useEffect(() => {
+    const storageKey = `cashbank_${activeCompanyId}_${activeFY}`
+    const storedData = localStorage.getItem(storageKey)
+    if (storedData) {
+      try {
+        const parsedData = JSON.parse(storedData)
+        setCounters(parsedData.counters || [])
+      } catch (error) {
+        console.error('Failed to load cash & bank counters:', error)
+      }
+    }
+  }, [activeCompanyId, activeFY])
 
   const fyPayments = customerPayments.filter(p => p.fy === currentFY)
   const fyMonths = getFYMonths(currentFY)
@@ -84,6 +102,14 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
     
     const formData = new FormData(e.currentTarget)
     const paymentDate = formData.get('paymentDate') as string
+    const counterId = formData.get('counterId') as string
+
+    if (!counterId) {
+      toast.error('Please select an Account/Counter', {
+        description: 'Account/Counter is required for tracking'
+      })
+      return
+    }
 
     if (!isDateInFY(paymentDate, currentFY)) {
       toast.error('Invalid payment date', {
@@ -92,25 +118,83 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
       return
     }
 
+    const selectedCounter = counters.find(c => c.id === counterId)
+    if (!selectedCounter) {
+      toast.error('Invalid counter selected')
+      return
+    }
+
+    const paymentAmount = parseFloat(formData.get('amount') as string)
+
     if (editingPayment) {
       const updatedPayment: CustomerPayment = {
         ...editingPayment,
         customerId: formData.get('customerId') as string,
         paymentDate: formData.get('paymentDate') as string,
-        amount: parseFloat(formData.get('amount') as string),
+        amount: paymentAmount,
         notes: formData.get('notes') as string || undefined,
+        counterId: counterId,
+        counterName: selectedCounter.name
       }
       setCustomerPayments((prev) => prev.map(p => p.id === editingPayment.id ? updatedPayment : p))
+      
+      const oldCounter = counters.find(c => c.id === editingPayment.counterId)
+      if (oldCounter && oldCounter.id !== counterId) {
+        const storageKey = `cashbank_${activeCompanyId}_${activeFY}`
+        const storedData = localStorage.getItem(storageKey)
+        if (storedData) {
+          const parsedData = JSON.parse(storedData)
+          const updatedCounters = (parsedData.counters || []).map((c: Counter) => {
+            if (c.id === oldCounter.id) {
+              return { ...c, currentBalance: c.currentBalance - editingPayment.amount }
+            }
+            if (c.id === counterId) {
+              return { ...c, currentBalance: c.currentBalance + paymentAmount }
+            }
+            return c
+          })
+          localStorage.setItem(storageKey, JSON.stringify({ ...parsedData, counters: updatedCounters }))
+        }
+      } else if (oldCounter && oldCounter.id === counterId && editingPayment.amount !== paymentAmount) {
+        const storageKey = `cashbank_${activeCompanyId}_${activeFY}`
+        const storedData = localStorage.getItem(storageKey)
+        if (storedData) {
+          const parsedData = JSON.parse(storedData)
+          const updatedCounters = (parsedData.counters || []).map((c: Counter) => {
+            if (c.id === counterId) {
+              return { ...c, currentBalance: c.currentBalance - editingPayment.amount + paymentAmount }
+            }
+            return c
+          })
+          localStorage.setItem(storageKey, JSON.stringify({ ...parsedData, counters: updatedCounters }))
+        }
+      }
     } else {
       const payment: CustomerPayment = {
         id: `customer-payment-${Date.now()}`,
         customerId: formData.get('customerId') as string,
         paymentDate: formData.get('paymentDate') as string,
-        amount: parseFloat(formData.get('amount') as string),
+        amount: paymentAmount,
         notes: formData.get('notes') as string || undefined,
+        counterId: counterId,
+        counterName: selectedCounter.name,
         fy: currentFY
       }
       setCustomerPayments((prev) => [...prev, payment])
+      
+      const storageKey = `cashbank_${activeCompanyId}_${activeFY}`
+      const storedData = localStorage.getItem(storageKey)
+      if (storedData) {
+        const parsedData = JSON.parse(storedData)
+        const updatedCounters = (parsedData.counters || []).map((c: Counter) => {
+          if (c.id === counterId) {
+            return { ...c, currentBalance: c.currentBalance + paymentAmount }
+          }
+          return c
+        })
+        localStorage.setItem(storageKey, JSON.stringify({ ...parsedData, counters: updatedCounters }))
+        setCounters(updatedCounters)
+      }
     }
 
     setOpen(false)
@@ -126,6 +210,7 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
     }
     setEditingPayment(payment)
     setSelectedCustomerInForm(payment.customerId)
+    setSelectedCounterId(payment.counterId || '')
     setCustomerComboboxOpen(false)
     setOpen(true)
   }
@@ -166,6 +251,7 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
     if (!newOpen) {
       setEditingPayment(null)
       setSelectedCustomerInForm('')
+      setSelectedCounterId('')
       setCustomerComboboxOpen(false)
     }
   }
@@ -289,6 +375,42 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                       </div>
                     )}
 
+                    <div className="space-y-2">
+                      <Label htmlFor="counterId">Account/Counter *</Label>
+                      <Select 
+                        value={selectedCounterId} 
+                        onValueChange={setSelectedCounterId}
+                        required
+                      >
+                        <SelectTrigger id="counterId" className={cn(!selectedCounterId && "text-muted-foreground")}>
+                          <SelectValue placeholder="Select payment account..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {counters.length === 0 ? (
+                            <div className="p-2 text-sm text-muted-foreground text-center">
+                              No counters available. Please add a counter in Cash & Bank Master.
+                            </div>
+                          ) : (
+                            counters.map((counter) => (
+                              <SelectItem key={counter.id} value={counter.id}>
+                                <div className="flex items-center gap-2">
+                                  <Badge variant={counter.type === 'Cash' ? 'default' : 'secondary'} className="text-xs">
+                                    {counter.type}
+                                  </Badge>
+                                  <span>{counter.name}</span>
+                                  <span className="text-xs text-muted-foreground ml-auto">
+                                    {formatCurrency(counter.currentBalance)}
+                                  </span>
+                                </div>
+                              </SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                      <input type="hidden" name="counterId" value={selectedCounterId} required />
+                      <p className="text-xs text-muted-foreground">Select where the payment is being received</p>
+                    </div>
+
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="paymentDate">Payment Date *</Label>
@@ -394,6 +516,7 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                   <TableRow className="bg-muted/50">
                     <TableHead className="font-semibold">Date</TableHead>
                     <TableHead className="font-semibold">Customer</TableHead>
+                    <TableHead className="font-semibold">Account/Counter</TableHead>
                     <TableHead className="font-semibold text-right">Amount</TableHead>
                     <TableHead className="font-semibold">Notes</TableHead>
                     <TableHead className="font-semibold text-right">Actions</TableHead>
@@ -402,7 +525,7 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                 <TableBody>
                   {fyPayments.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                         No customer payments recorded for FY {currentFY}.
                       </TableCell>
                     </TableRow>
@@ -413,6 +536,11 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                         <TableRow key={payment.id}>
                           <TableCell>{new Date(payment.paymentDate).toLocaleDateString('en-IN')}</TableCell>
                           <TableCell className="font-medium">{getCustomerName(payment.customerId)}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="text-xs">
+                              {payment.counterName || 'Not Set'}
+                            </Badge>
+                          </TableCell>
                           <TableCell className="text-right font-mono font-medium text-success">
                             {formatCurrency(payment.amount)}
                           </TableCell>
