@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { CustomerPayment, Customer } from '@/lib/types'
+import { CustomerPayment, Customer, SalesInvoice } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -19,20 +19,32 @@ interface CustomerPaymentsPageProps {
   customerPayments: CustomerPayment[]
   setCustomerPayments: (updater: (prev: CustomerPayment[]) => CustomerPayment[]) => void
   customers: Customer[]
+  salesInvoices: SalesInvoice[]
   currentFY: string
   isLocked?: boolean
 }
 
-export default function CustomerPaymentsPage({ customerPayments, setCustomerPayments, customers, currentFY, isLocked = false }: CustomerPaymentsPageProps) {
+export default function CustomerPaymentsPage({ customerPayments, setCustomerPayments, customers, salesInvoices, currentFY, isLocked = false }: CustomerPaymentsPageProps) {
   const [open, setOpen] = useState(false)
   const [editingPayment, setEditingPayment] = useState<CustomerPayment | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [paymentToDelete, setPaymentToDelete] = useState<CustomerPayment | null>(null)
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'))
   const [selectedCustomer, setSelectedCustomer] = useState<string>('all')
+  const [selectedCustomerInForm, setSelectedCustomerInForm] = useState<string>('')
 
   const fyPayments = customerPayments.filter(p => p.fy === currentFY)
   const fyMonths = getFYMonths(currentFY)
+  
+  const calculateCustomerOutstanding = (customerId: string): number => {
+    const fySalesInvoices = salesInvoices.filter(inv => inv.fy === currentFY && inv.customerId === customerId)
+    const fyCustomerPayments = customerPayments.filter(p => p.fy === currentFY && p.customerId === customerId)
+    
+    const totalReceivables = fySalesInvoices.reduce((sum, inv) => sum + inv.invoiceAmount, 0)
+    const totalPaymentsReceived = fyCustomerPayments.reduce((sum, p) => sum + p.amount, 0)
+    
+    return totalReceivables - totalPaymentsReceived
+  }
   
   const filteredPayments = useMemo(() => {
     let result = fyPayments
@@ -109,6 +121,7 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
       return
     }
     setEditingPayment(payment)
+    setSelectedCustomerInForm(payment.customerId)
     setOpen(true)
   }
 
@@ -147,6 +160,7 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
     setOpen(newOpen)
     if (!newOpen) {
       setEditingPayment(null)
+      setSelectedCustomerInForm('')
     }
   }
 
@@ -207,7 +221,12 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="customerId">Customer *</Label>
-                    <Select name="customerId" required defaultValue={editingPayment?.customerId}>
+                    <Select 
+                      name="customerId" 
+                      required 
+                      defaultValue={editingPayment?.customerId}
+                      onValueChange={(value) => setSelectedCustomerInForm(value)}
+                    >
                       <SelectTrigger>
                         <SelectValue placeholder="Select customer" />
                       </SelectTrigger>
@@ -220,6 +239,17 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                         </SelectContent>
                       </Select>
                     </div>
+
+                    {selectedCustomerInForm && (
+                      <div className="p-3 rounded-lg bg-primary/5 border border-primary/20">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium text-muted-foreground">Current Outstanding:</span>
+                          <span className="text-base font-bold text-primary">
+                            {formatCurrency(calculateCustomerOutstanding(selectedCustomerInForm))}
+                          </span>
+                        </div>
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">

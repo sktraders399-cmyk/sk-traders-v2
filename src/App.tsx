@@ -974,6 +974,7 @@ function App() {
               customerPayments={safeCustomerPayments}
               setCustomerPayments={setCustomerPayments}
               customers={safeCustomers}
+              salesInvoices={safeSalesInvoices}
               currentFY={safeCurrentFY}
               isLocked={safeIsLocked}
             />
