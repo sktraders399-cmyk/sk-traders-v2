@@ -10,10 +10,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
-import { Plus, CurrencyInr, Trash, Info, PencilSimple, FunnelSimple, Warning } from '@phosphor-icons/react'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
+import { Plus, CurrencyInr, Trash, Info, PencilSimple, FunnelSimple, Warning, CaretUpDown, Check } from '@phosphor-icons/react'
 import { formatCurrency, getFYMonths, getFYDateRange, formatDateForInput, isDateInFY } from '@/lib/calculations'
 import { startOfMonth, endOfMonth, isWithinInterval, parseISO, format } from 'date-fns'
 import { toast } from 'sonner'
+import { cn } from '@/lib/utils'
 
 interface CustomerPaymentsPageProps {
   customerPayments: CustomerPayment[]
@@ -32,6 +35,7 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
   const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'))
   const [selectedCustomer, setSelectedCustomer] = useState<string>('all')
   const [selectedCustomerInForm, setSelectedCustomerInForm] = useState<string>('')
+  const [customerComboboxOpen, setCustomerComboboxOpen] = useState(false)
 
   const fyPayments = customerPayments.filter(p => p.fy === currentFY)
   const fyMonths = getFYMonths(currentFY)
@@ -122,6 +126,7 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
     }
     setEditingPayment(payment)
     setSelectedCustomerInForm(payment.customerId)
+    setCustomerComboboxOpen(false)
     setOpen(true)
   }
 
@@ -161,6 +166,7 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
     if (!newOpen) {
       setEditingPayment(null)
       setSelectedCustomerInForm('')
+      setCustomerComboboxOpen(false)
     }
   }
 
@@ -221,24 +227,56 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="customerId">Customer *</Label>
-                    <Select 
-                      name="customerId" 
-                      required 
-                      defaultValue={editingPayment?.customerId}
-                      onValueChange={(value) => setSelectedCustomerInForm(value)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select customer" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {customers.map((customer) => (
-                          <SelectItem key={customer.id} value={customer.id}>
-                            {customer.name}
-                          </SelectItem>
-                        ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                    <Popover open={customerComboboxOpen} onOpenChange={setCustomerComboboxOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={customerComboboxOpen}
+                          className="w-full justify-between"
+                        >
+                          {selectedCustomerInForm
+                            ? customers.find((customer) => customer.id === selectedCustomerInForm)?.name
+                            : "Select customer..."}
+                          <CaretUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-full p-0" align="start">
+                        <Command>
+                          <CommandInput placeholder="Search customer..." className="h-9" />
+                          <CommandList>
+                            <CommandEmpty>No customer found.</CommandEmpty>
+                            <CommandGroup>
+                              {customers.map((customer) => (
+                                <CommandItem
+                                  key={customer.id}
+                                  value={customer.name}
+                                  onSelect={() => {
+                                    setSelectedCustomerInForm(customer.id)
+                                    setCustomerComboboxOpen(false)
+                                  }}
+                                >
+                                  {customer.name}
+                                  <Check
+                                    className={cn(
+                                      "ml-auto h-4 w-4",
+                                      selectedCustomerInForm === customer.id ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                    <input
+                      type="hidden"
+                      name="customerId"
+                      value={selectedCustomerInForm}
+                      required
+                    />
+                  </div>
 
                     {selectedCustomerInForm && (
                       <div className="p-3 rounded-lg bg-primary/5 border border-primary/20">
