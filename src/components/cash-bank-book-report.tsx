@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -33,10 +33,12 @@ import {
 } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import { Counter, CashBankTransaction } from '@/lib/cash-bank-types'
+import { CustomerPayment } from '@/lib/types'
 
 interface CashBankBookReportProps {
   counters: Counter[]
   transactions: CashBankTransaction[]
+  customerPayments: CustomerPayment[]
   onUpdateAll: (counters: Counter[], transactions: CashBankTransaction[]) => void
   isLocked?: boolean
 }
@@ -44,12 +46,29 @@ interface CashBankBookReportProps {
 export default function CashBankBookReport({
   counters,
   transactions,
+  customerPayments,
   onUpdateAll,
   isLocked = false
 }: CashBankBookReportProps) {
   const [editingTxnId, setEditingTxnId] = useState<string | null>(null)
   const [editAmount, setEditAmount] = useState('')
   const [editNarration, setEditNarration] = useState('')
+
+  const allTransactions = useMemo(() => {
+    const customerPaymentTransactions: CashBankTransaction[] = customerPayments.map(cp => ({
+      id: `customer-payment-${cp.id}`,
+      date: cp.paymentDate,
+      counterId: cp.counterId,
+      counterName: cp.counterName,
+      type: 'In' as const,
+      amount: cp.amount,
+      narration: `Customer Payment${cp.notes ? `: ${cp.notes}` : ''}`
+    }))
+
+    return [...transactions, ...customerPaymentTransactions].sort((a, b) => 
+      new Date(b.date).getTime() - new Date(a.date).getTime()
+    )
+  }, [transactions, customerPayments])
 
   const handleDeleteTxn = (txn: CashBankTransaction) => {
     if (isLocked) {
@@ -243,154 +262,163 @@ export default function CashBankBookReport({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {transactions.length === 0 ? (
+                {allTransactions.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
                       No transactions recorded yet
                     </TableCell>
                   </TableRow>
                 ) : (
-                  transactions.map((txn) => (
-                    <TableRow key={txn.id} className="hover:bg-muted/30">
-                      <TableCell className="font-mono text-sm text-muted-foreground">
-                        {new Date(txn.date).toLocaleDateString('en-IN', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric'
-                        })}
-                      </TableCell>
-                      <TableCell>
-                        {txn.type === 'Transfer' ? (
-                          <Badge 
-                            variant="outline" 
-                            className="bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-400 dark:border-blue-800 font-medium"
-                          >
-                            {txn.counterName} ➔ {txn.toCounterName}
-                          </Badge>
-                        ) : (
-                          <span className="font-semibold text-foreground">{txn.counterName}</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {editingTxnId === txn.id ? (
-                          <Input
-                            type="text"
-                            value={editNarration}
-                            onChange={(e) => setEditNarration(e.target.value)}
-                            className="h-8 text-sm"
-                            placeholder="Enter narration"
-                          />
-                        ) : (
-                          <span className="text-muted-foreground italic">
-                            {txn.narration || '—'}
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {editingTxnId === txn.id && txn.type === 'In' ? (
-                          <Input
-                            type="number"
-                            value={editAmount}
-                            onChange={(e) => setEditAmount(e.target.value)}
-                            className="h-8 text-sm text-right w-32 ml-auto"
-                            step="0.01"
-                            min="0.01"
-                          />
-                        ) : txn.type === 'In' ? (
-                          <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                            ₹{txn.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </span>
-                        ) : (
-                          ''
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {editingTxnId === txn.id && txn.type === 'Out' ? (
-                          <Input
-                            type="number"
-                            value={editAmount}
-                            onChange={(e) => setEditAmount(e.target.value)}
-                            className="h-8 text-sm text-right w-32 ml-auto"
-                            step="0.01"
-                            min="0.01"
-                          />
-                        ) : txn.type === 'Out' ? (
-                          <span className="font-bold text-rose-600 dark:text-rose-400">
-                            ₹{txn.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </span>
-                        ) : (
-                          ''
-                        )}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <div className="flex items-center justify-center gap-1">
-                          {editingTxnId === txn.id ? (
-                            <>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleSaveEditTxn(txn)}
-                                disabled={isLocked}
-                                className="h-8 px-2 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950"
-                              >
-                                <Check className="h-4 w-4" weight="bold" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={cancelEdit}
-                                disabled={isLocked}
-                                className="h-8 px-2 text-muted-foreground hover:text-foreground hover:bg-muted"
-                              >
-                                <X className="h-4 w-4" weight="bold" />
-                              </Button>
-                            </>
+                  allTransactions.map((txn) => {
+                    const isCustomerPayment = txn.id.startsWith('customer-payment-')
+                    return (
+                      <TableRow key={txn.id} className="hover:bg-muted/30">
+                        <TableCell className="font-mono text-sm text-muted-foreground">
+                          {new Date(txn.date).toLocaleDateString('en-IN', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric'
+                          })}
+                        </TableCell>
+                        <TableCell>
+                          {txn.type === 'Transfer' ? (
+                            <Badge 
+                              variant="outline" 
+                              className="bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-400 dark:border-blue-800 font-medium"
+                            >
+                              {txn.counterName} ➔ {txn.toCounterName}
+                            </Badge>
                           ) : (
-                            <>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => startEditTxn(txn)}
-                                disabled={isLocked}
-                                className="h-8 px-2 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950"
-                              >
-                                <Pencil className="h-4 w-4" />
-                              </Button>
-                              <AlertDialog>
-                                <AlertDialogTrigger asChild>
+                            <span className="font-semibold text-foreground">{txn.counterName}</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {editingTxnId === txn.id && !isCustomerPayment ? (
+                            <Input
+                              type="text"
+                              value={editNarration}
+                              onChange={(e) => setEditNarration(e.target.value)}
+                              className="h-8 text-sm"
+                              placeholder="Enter narration"
+                            />
+                          ) : (
+                            <span className="text-muted-foreground italic">
+                              {txn.narration || '—'}
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {editingTxnId === txn.id && txn.type === 'In' && !isCustomerPayment ? (
+                            <Input
+                              type="number"
+                              value={editAmount}
+                              onChange={(e) => setEditAmount(e.target.value)}
+                              className="h-8 text-sm text-right w-32 ml-auto"
+                              step="0.01"
+                              min="0.01"
+                            />
+                          ) : txn.type === 'In' ? (
+                            <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                              ₹{txn.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                          ) : (
+                            ''
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {editingTxnId === txn.id && txn.type === 'Out' && !isCustomerPayment ? (
+                            <Input
+                              type="number"
+                              value={editAmount}
+                              onChange={(e) => setEditAmount(e.target.value)}
+                              className="h-8 text-sm text-right w-32 ml-auto"
+                              step="0.01"
+                              min="0.01"
+                            />
+                          ) : txn.type === 'Out' ? (
+                            <span className="font-bold text-rose-600 dark:text-rose-400">
+                              ₹{txn.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                          ) : (
+                            ''
+                          )}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {isCustomerPayment ? (
+                            <span className="text-xs text-muted-foreground italic">
+                              Customer Payment
+                            </span>
+                          ) : (
+                            <div className="flex items-center justify-center gap-1">
+                              {editingTxnId === txn.id ? (
+                                <>
                                   <Button
                                     variant="ghost"
                                     size="sm"
+                                    onClick={() => handleSaveEditTxn(txn)}
                                     disabled={isLocked}
-                                    className="h-8 px-2 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950"
+                                    className="h-8 px-2 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950"
                                   >
-                                    <Trash className="h-4 w-4" />
+                                    <Check className="h-4 w-4" weight="bold" />
                                   </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                  <AlertDialogHeader>
-                                    <AlertDialogTitle>Delete Transaction</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                      Are you sure you want to delete this transaction? The counter balance will be automatically recalculated. This action cannot be undone.
-                                    </AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                    <AlertDialogAction
-                                      onClick={() => handleDeleteTxn(txn)}
-                                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                    >
-                                      Delete Transaction
-                                    </AlertDialogAction>
-                                  </AlertDialogFooter>
-                                </AlertDialogContent>
-                              </AlertDialog>
-                            </>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={cancelEdit}
+                                    disabled={isLocked}
+                                    className="h-8 px-2 text-muted-foreground hover:text-foreground hover:bg-muted"
+                                  >
+                                    <X className="h-4 w-4" weight="bold" />
+                                  </Button>
+                                </>
+                              ) : (
+                                <>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => startEditTxn(txn)}
+                                    disabled={isLocked}
+                                    className="h-8 px-2 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950"
+                                  >
+                                    <Pencil className="h-4 w-4" />
+                                  </Button>
+                                  <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        disabled={isLocked}
+                                        className="h-8 px-2 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950"
+                                      >
+                                        <Trash className="h-4 w-4" />
+                                      </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                      <AlertDialogHeader>
+                                        <AlertDialogTitle>Delete Transaction</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                          Are you sure you want to delete this transaction? The counter balance will be automatically recalculated. This action cannot be undone.
+                                        </AlertDialogDescription>
+                                      </AlertDialogHeader>
+                                      <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction
+                                          onClick={() => handleDeleteTxn(txn)}
+                                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                        >
+                                          Delete Transaction
+                                        </AlertDialogAction>
+                                      </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                  </AlertDialog>
+                                </>
+                              )}
+                            </div>
                           )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })
                 )}
               </TableBody>
             </Table>

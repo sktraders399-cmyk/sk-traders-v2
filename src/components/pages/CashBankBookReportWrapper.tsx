@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import CashBankBookReport from '@/components/cash-bank-book-report'
+import { CustomerPayment } from '@/lib/types'
+import { CashBankTransaction } from '@/lib/cash-bank-types'
 
 interface CashBankBookReportWrapperProps {
   activeCompanyId: string
@@ -14,11 +16,14 @@ export default function CashBankBookReportWrapper({
 }: CashBankBookReportWrapperProps) {
   const [counters, setCounters] = useState<any[]>([])
   const [transactions, setTransactions] = useState<any[]>([])
+  const [customerPayments, setCustomerPayments] = useState<CustomerPayment[]>([])
   const getStorageKey = () => `cashbank_${activeCompanyId}_${activeFY}`
 
   useEffect(() => {
     setCounters([])
     setTransactions([])
+    setCustomerPayments([])
+    
     const storageKey = getStorageKey()
     const storedData = localStorage.getItem(storageKey)
     if (storedData) {
@@ -28,6 +33,17 @@ export default function CashBankBookReportWrapper({
         setTransactions(parsedData.transactions || [])
       } catch (error) {
         console.error('Failed to load cash & bank data:', error)
+      }
+    }
+
+    const tenantDataKey = `data_${activeCompanyId}_${activeFY}`
+    const tenantData = localStorage.getItem(tenantDataKey)
+    if (tenantData) {
+      try {
+        const parsedTenantData = JSON.parse(tenantData)
+        setCustomerPayments(parsedTenantData.customerPayments || [])
+      } catch (error) {
+        console.error('Failed to load customer payments:', error)
       }
     }
   }, [activeCompanyId, activeFY])
@@ -47,6 +63,7 @@ export default function CashBankBookReportWrapper({
     <CashBankBookReport
       counters={counters}
       transactions={transactions}
+      customerPayments={customerPayments}
       onUpdateAll={handleUpdateAll}
       isLocked={isLocked}
     />
