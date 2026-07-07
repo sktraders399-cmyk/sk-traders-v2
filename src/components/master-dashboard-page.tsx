@@ -114,12 +114,19 @@ export default function MasterDashboardPage({
     return totalSalesAmount - totalReceived
   }, [salesInvoices, customerPayments])
 
-  const totalStockMT = useMemo(() => {
-    return inventoryData.reduce((sum, item) => sum + item.balanceMT, 0)
-  }, [inventoryData])
-
   const totalStockValue = useMemo(() => {
     return inventoryData.reduce((sum, item) => sum + item.currentStockValue, 0)
+  }, [inventoryData])
+
+  const stockSummary = useMemo(() => {
+    const byUnit: { [unit: string]: number } = {}
+    inventoryData.forEach(item => {
+      if (!byUnit[item.unit]) {
+        byUnit[item.unit] = 0
+      }
+      byUnit[item.unit] += item.balanceMT
+    })
+    return byUnit
   }, [inventoryData])
 
   const netProfit = useMemo(() => {
@@ -266,25 +273,43 @@ export default function MasterDashboardPage({
     return (netProfit / totalSalesRevenue) * 100
   }, [netProfit, salesInvoices])
 
-  const totalPurchaseVolume = useMemo(() => {
-    return purchaseInvoices.reduce((sum, inv) => sum + inv.quantityMT, 0)
+  const purchaseVolumeByUnit = useMemo(() => {
+    const byUnit: { [unit: string]: number } = {}
+    purchaseInvoices.forEach(inv => {
+      if (inv.items && Array.isArray(inv.items)) {
+        inv.items.forEach(item => {
+          const itemData = items.find(i => i.id === item.itemId)
+          const unit = itemData?.unit || 'MT'
+          if (!byUnit[unit]) byUnit[unit] = 0
+          byUnit[unit] += item.quantityMT
+        })
+      }
+    })
+    return byUnit
+  }, [purchaseInvoices, items])
+
+  const salesVolumeByUnit = useMemo(() => {
+    const byUnit: { [unit: string]: number } = {}
+    salesInvoices.forEach(inv => {
+      if (inv.items && Array.isArray(inv.items)) {
+        inv.items.forEach(item => {
+          const itemData = items.find(i => i.id === item.itemId)
+          const unit = itemData?.unit || 'MT'
+          if (!byUnit[unit]) byUnit[unit] = 0
+          byUnit[unit] += item.quantityMT
+        })
+      }
+    })
+    return byUnit
+  }, [salesInvoices, items])
+
+  const totalPurchaseValue = useMemo(() => {
+    return purchaseInvoices.reduce((sum, inv) => sum + inv.invoiceAmount, 0)
   }, [purchaseInvoices])
 
-  const totalSalesVolume = useMemo(() => {
-    return salesInvoices.reduce((sum, inv) => sum + inv.quantityMT, 0)
+  const totalSalesValue = useMemo(() => {
+    return salesInvoices.reduce((sum, inv) => sum + inv.invoiceAmount, 0)
   }, [salesInvoices])
-
-  const avgPurchaseRate = useMemo(() => {
-    if (totalPurchaseVolume === 0) return 0
-    const totalAmount = purchaseInvoices.reduce((sum, inv) => sum + inv.invoiceAmount, 0)
-    return totalAmount / totalPurchaseVolume
-  }, [purchaseInvoices, totalPurchaseVolume])
-
-  const avgSalesRate = useMemo(() => {
-    if (totalSalesVolume === 0) return 0
-    const totalAmount = salesInvoices.reduce((sum, inv) => sum + inv.invoiceAmount, 0)
-    return totalAmount / totalSalesVolume
-  }, [salesInvoices, totalSalesVolume])
 
   const recentTransactions = useMemo(() => {
     const allTransactions: Array<{
@@ -400,25 +425,29 @@ export default function MasterDashboardPage({
         <AnimatedCard className="border-l-4 border-l-success bg-gradient-to-br from-success/8 to-transparent rounded-lg border border-border/60 bg-card text-card-foreground shadow-md hover:shadow-lg transition-shadow">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-responsive-sm font-semibold text-muted-foreground tracking-tight">Stock on Hand</CardTitle>
+              <CardTitle className="text-responsive-sm font-semibold text-muted-foreground tracking-tight">Total Stock Value</CardTitle>
               <Package className="h-5 w-5 text-success" weight="duotone" />
             </div>
           </CardHeader>
           <CardContent>
             <AnimatedValue 
-              value={totalStockMT} 
-              formatFn={formatMT}
+              value={totalStockValue} 
+              formatFn={formatCurrency}
               className="text-responsive-2xl font-bold text-foreground tracking-tight"
             />
-            <motion.p 
-              className="text-responsive-xs text-muted-foreground mt-1 font-medium"
-              key={totalStockValue}
+            <motion.div 
+              className="text-responsive-xs text-muted-foreground mt-1 font-medium space-y-0.5"
+              key={Object.keys(stockSummary).join(',')}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3 }}
             >
-              Value: {formatCurrency(totalStockValue)}
-            </motion.p>
+              {Object.entries(stockSummary).map(([unit, qty]) => (
+                <div key={unit}>
+                  {qty.toFixed(3)} {unit}
+                </div>
+              ))}
+            </motion.div>
           </CardContent>
         </AnimatedCard>
 
@@ -497,58 +526,62 @@ export default function MasterDashboardPage({
               formatFn={formatCurrency}
               className="text-responsive-2xl font-bold text-foreground tracking-tight"
             />
-            <motion.p 
-              className="text-responsive-xs text-muted-foreground mt-1 font-medium"
+            <motion.div 
+              className="text-responsive-xs text-muted-foreground mt-1 font-medium space-y-0.5"
               key={salesInvoices.length}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3 }}
             >
-              {salesInvoices.length} invoices • {formatMT(totalSalesVolume)}
-            </motion.p>
+              <div>{salesInvoices.length} invoices</div>
+              {Object.entries(salesVolumeByUnit).map(([unit, qty]) => (
+                <div key={unit}>{qty.toFixed(3)} {unit}</div>
+              ))}
+            </motion.div>
           </CardContent>
         </AnimatedCard>
 
         <AnimatedCard className="bg-gradient-to-br from-accent/8 to-transparent rounded-lg border border-border/60 bg-card text-card-foreground shadow-md hover:shadow-lg transition-shadow">
           <CardHeader className="pb-3">
-            <CardTitle className="text-responsive-sm font-semibold text-muted-foreground tracking-tight">Purchase Volume</CardTitle>
+            <CardTitle className="text-responsive-sm font-semibold text-muted-foreground tracking-tight">Purchase Value</CardTitle>
           </CardHeader>
           <CardContent>
             <AnimatedValue 
-              value={totalPurchaseVolume} 
-              formatFn={formatMT}
+              value={totalPurchaseValue} 
+              formatFn={formatCurrency}
               className="text-responsive-2xl font-bold text-foreground tracking-tight"
             />
-            <motion.p 
-              className="text-responsive-xs text-muted-foreground mt-1 font-medium"
-              key={avgPurchaseRate}
+            <motion.div 
+              className="text-responsive-xs text-muted-foreground mt-1 font-medium space-y-0.5"
+              key={purchaseInvoices.length}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3 }}
             >
-              Avg Rate: {formatCurrency(avgPurchaseRate)}/MT
-            </motion.p>
+              <div>{purchaseInvoices.length} invoices</div>
+              {Object.entries(purchaseVolumeByUnit).map(([unit, qty]) => (
+                <div key={unit}>{qty.toFixed(3)} {unit}</div>
+              ))}
+            </motion.div>
           </CardContent>
         </AnimatedCard>
 
         <AnimatedCard className="bg-gradient-to-br from-success/8 to-transparent rounded-lg border border-border/60 bg-card text-card-foreground shadow-md hover:shadow-lg transition-shadow">
           <CardHeader className="pb-3">
-            <CardTitle className="text-responsive-sm font-semibold text-muted-foreground tracking-tight">Sales Volume</CardTitle>
+            <CardTitle className="text-responsive-sm font-semibold text-muted-foreground tracking-tight">Inventory Items</CardTitle>
           </CardHeader>
           <CardContent>
-            <AnimatedValue 
-              value={totalSalesVolume} 
-              formatFn={formatMT}
-              className="text-responsive-2xl font-bold text-foreground tracking-tight"
-            />
+            <div className="text-responsive-2xl font-bold text-foreground tracking-tight">
+              {items.length}
+            </div>
             <motion.p 
               className="text-responsive-xs text-muted-foreground mt-1 font-medium"
-              key={avgSalesRate}
+              key={items.length}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3 }}
             >
-              Avg Rate: {formatCurrency(avgSalesRate)}/MT
+              Items in catalog
             </motion.p>
           </CardContent>
         </AnimatedCard>
