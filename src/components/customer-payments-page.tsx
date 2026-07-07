@@ -534,19 +534,22 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                       .map((payment) => (
                         <TableRow key={payment.id}>
                           <TableCell>{new Date(payment.paymentDate).toLocaleDateString('en-IN')}</TableCell>
-                          <TableCell className="font-medium">{getCustomerName(payment.customerId)}</TableCell>
+                          <TableCell className="font-medium">
+                            {getCustomerName(payment.customerId)}
+                          </TableCell>
                           <TableCell>
+                            <Badge variant="outline" className="text-xs">
                               {payment.counterName || 'Not Set'}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-right font-mono font-medium text-success">
-                            {formatCurrency(payment.amount)}
                           <TableCell className="text-right font-mono font-medium text-success">
                             {formatCurrency(payment.amount)}
                           </TableCell>
                           <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
                             {payment.notes || '-'}
                           </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-1">
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -554,14 +557,6 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                                 className="text-primary hover:text-primary hover:bg-primary/10"
                               >
                                 <PencilSimple size={16} weight="bold" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDeleteClick(payment)}
-                                className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                              >
-                                <Trash size={16} weight="bold" />
                               </Button>
                             </div>
                           </TableCell>
