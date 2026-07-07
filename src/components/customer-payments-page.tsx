@@ -525,9 +525,8 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                 <TableBody>
                   {fyPayments.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                         No customer payments recorded for FY {currentFY}.
-                      </TableCell>
+                        No customer payments recorded for FY {currentFY}.
                     </TableRow>
                   ) : (
                     filteredPayments
@@ -537,18 +536,17 @@ export default function CustomerPaymentsPage({ customerPayments, setCustomerPaym
                           <TableCell>{new Date(payment.paymentDate).toLocaleDateString('en-IN')}</TableCell>
                           <TableCell className="font-medium">{getCustomerName(payment.customerId)}</TableCell>
                           <TableCell>
-                            <Badge variant="outline" className="text-xs">
                               {payment.counterName || 'Not Set'}
                             </Badge>
                           </TableCell>
+                          <TableCell className="text-right font-mono font-medium text-success">
+                            {formatCurrency(payment.amount)}
                           <TableCell className="text-right font-mono font-medium text-success">
                             {formatCurrency(payment.amount)}
                           </TableCell>
                           <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
                             {payment.notes || '-'}
                           </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-1">
                               <Button
                                 variant="ghost"
                                 size="sm"
